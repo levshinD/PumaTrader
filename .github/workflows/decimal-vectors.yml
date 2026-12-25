@@ -1,0 +1,46 @@
+# Rebuilds the rust_decimal vectors with the pinned toolchain and checks they match the
+# committed file, so the expected values of DecimalVectorTest cannot drift (ADR 0004).
+name: decimal-vectors
+
+on:
+  pull_request:
+    paths:
+      - oracle/decimal-vectors/**
+      - puma-core/src/test/resources/decimal/**
+      - .github/workflows/decimal-vectors.yml
+  push:
+    branches: [main]
+    paths:
+      - oracle/decimal-vectors/**
+      - puma-core/src/test/resources/decimal/**
+      - .github/workflows/decimal-vectors.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: oracle/decimal-vectors
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+      - name: Generate and compare
+        run: |
+          cargo run --locked -q --release -- 5000 > /tmp/vectors.csv
+          gzip -dc ../../puma-core/src/test/resources/decimal/rust_decimal-1.43.0.csv.gz > /tmp/committed.csv
+          if ! cmp -s /tmp/vectors.csv /tmp/committed.csv; then
+            echo "::error::The committed vectors differ from what rust_decimal generates. Regenerate them (oracle/README.md)."
+            diff /tmp/committed.csv /tmp/vectors.csv | head -20
+            exit 1
+          fi
+          echo "$(wc -l < /tmp/vectors.csv) lines match."

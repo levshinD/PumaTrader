@@ -12,11 +12,28 @@ fun lib(alias: String) = libs.findLibrary(alias).get()
 fun version(alias: String) = libs.findVersion(alias).get().requiredVersion
 
 group = "io.pumatrader"
-version = "0.1.0-SNAPSHOT"
+// Release builds pass the tag's version: ./gradlew build -Ppuma.version=0.1.0
+version = providers.gradleProperty("puma.version").getOrElse("0.1.0-SNAPSHOT")
 
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
+    }
+    // LGPL-3.0: every released binary jar ships with its source jar.
+    withSourcesJar()
+}
+
+// Every jar carries the license and the attribution notice.
+tasks.withType<Jar>().configureEach {
+    from(rootProject.layout.projectDirectory) {
+        include("LICENSE", "LICENSE-GPL-3.0", "NOTICE")
+        into("META-INF")
+    }
+    manifest {
+        attributes(
+            "Implementation-Title" to project.name,
+            "Implementation-Version" to project.version,
+        )
     }
 }
 
