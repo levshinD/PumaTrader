@@ -65,6 +65,8 @@ class EnumsTest {
                     e -> ((SettlementType) e).value()),
             spec("TimeInForce", TimeInForce.values(), TimeInForce::parse, TimeInForce::fromValue,
                     e -> ((TimeInForce) e).value()),
+            spec("TrailingOffsetType", TrailingOffsetType.values(), TrailingOffsetType::parse,
+                    TrailingOffsetType::fromValue, e -> ((TrailingOffsetType) e).value()),
             spec("TriggerType", TriggerType.values(), TriggerType::parse, TriggerType::fromValue,
                     e -> ((TriggerType) e).value()));
 
@@ -98,6 +100,7 @@ class EnumsTest {
             Map.entry("SettlementType", "1 CASH, 2 PHYSICAL"),
             Map.entry("TimeInForce", "1 GTC, 2 IOC, 3 FOK, 4 GTD, 5 DAY, 6 AT_THE_OPEN,"
                     + " 7 AT_THE_CLOSE"),
+            Map.entry("TrailingOffsetType", "1 PRICE, 2 BASIS_POINTS, 3 TICKS, 4 PRICE_TIER"),
             Map.entry("TriggerType", "1 DEFAULT, 2 LAST_PRICE, 3 MARK_PRICE, 4 INDEX_PRICE,"
                     + " 5 BID_ASK, 6 DOUBLE_LAST, 7 DOUBLE_BID_ASK, 8 LAST_OR_BID_ASK,"
                     + " 9 MID_POINT"));
@@ -159,6 +162,9 @@ class EnumsTest {
         assertThat(PositionSide.format(null)).isEqualTo("NO_POSITION_SIDE");
         assertThat(ContingencyType.format(null)).isEqualTo("NO_CONTINGENCY");
         assertThat(TriggerType.format(null)).isEqualTo("NO_TRIGGER");
+        assertThat(TrailingOffsetType.format(null)).isEqualTo("NO_TRAILING_OFFSET");
+        assertThat(TrailingOffsetType.parseOptional("no_trailing_offset")).isNull();
+        assertThat(TrailingOffsetType.parseOptional("TICKS")).isEqualTo(TrailingOffsetType.TICKS);
         assertThat(TriggerType.format(TriggerType.LAST_PRICE)).isEqualTo("LAST_PRICE");
         assertThat(OrderSide.parseOptional("NO_ORDER_SIDE")).isNull();
         assertThat(OrderSide.parseOptional("no_order_side")).isNull();
