@@ -118,6 +118,7 @@ final class Currencies {
             new Currency("USDC.e", 6, 0, "USD Coin (PoS)", CurrencyType.CRYPTO),
             new Currency("USDG", 8, 0, "Global Dollar", CurrencyType.CRYPTO),
             new Currency("USDP", 8, 0, "Pax Dollar", CurrencyType.CRYPTO),
+            new Currency("pUSD", 6, 0, "Polymarket USD", CurrencyType.CRYPTO),
             new Currency("ZEC", 8, 0, "Zcash", CurrencyType.CRYPTO));
     }
 }

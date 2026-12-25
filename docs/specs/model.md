@@ -70,18 +70,25 @@ Port only what orders, positions and instruments need: `OrderSide`, `OrderType`,
 
 ### Instruments
 
-- A sealed `Instrument` interface with three records: `CryptoPerpetual`, `CryptoFuture`, `CryptoOption`, with the fields from the Rust structs (id, raw symbol, currencies, `isInverse`, price and size precision and increments, multiplier, lot size, margin rates, min and max quantity, notional and price, `tsEvent`, `tsInit`; futures and options add activation and expiration; options add kind, strike price and strike currency).
-- Margin rates are `Decimal`, as upstream.
-- Constructors validate as the upstream `new_checked` does: precisions match increments, increments are positive, and so on. Port those checks.
-- Port these operations from the `Instrument` trait: `makePrice`, `makeQty` (with the round-down option), `normalizePrice`, `normalizeQty`, `calculateNotionalValue`, `calculateBaseQuantity`.
-- Notional value (`try_notional_value`): `qty × multiplier × price` for linear instruments; `qty × multiplier ÷ price` for inverse ones, unless the quote currency is requested; the result goes to `Money.fromDecimal` in the right currency (base for inverse, settlement for quanto, quote otherwise). The calculation runs in `Decimal`, so the 28-digit division matches upstream. This matters for Deribit: BTC and ETH perpetuals and futures are inverse.
+- A sealed `Instrument` interface permitting three final classes: `CryptoPerpetual`, `CryptoFuture`, `CryptoOption`. Combos are added to the `permits` list later.
+- Fields as the Rust structs: id, raw symbol, currencies, `isInverse`, price and size precision and increments, multiplier, lot size, margin rates, min and max quantity, notional and price, `tsEvent`, `tsInit`. Futures and options add the underlying currency, activation and expiration. Options add kind, strike price, strike currency, and the optional underlying instrument ID, premium style, exercise style and settlement type (new enums `OptionPremiumStyle`, `ExerciseStyle`, `SettlementType`).
+- Instances are built with a builder, as upstream's `bon` builder: about 25 terms, nine optional. Multiplier and lot size default to 1, margin rates to 0. `toBuilder()` derives a changed copy. An unset required term throws `IllegalStateException`.
+- Equality and hash use the instrument ID and the type only, as upstream.
+- Fixed per type: asset class `CRYPTOCURRENCY`; instrument class `SWAP`, `FUTURE`, `OPTION`; the base currency is the perpetual's base or the future's and option's underlying.
+- Construction checks exactly what upstream's `new_checked` checks, in its order and with its messages: price and size precision equal their increments' precision; then the price increment, the strike (options), the size increment, the multiplier and the lot size are positive. Upstream's constructors do not call `validate_instrument_common`; it is ported as the static `Instrument.validateCommon`, as upstream only its tests call it.
+- Trait defaults ported as default methods: `costCurrency` (base when inverse, settlement when quanto, quote otherwise), `isQuanto` (USD and the USD stablecoins BUSD, FDUSD, pUSD, TUSD, USDC, USDC.e, USDP, USDT count as one currency), `hasExpiration`, `allowsNegativePrice` (not when inverse valuation divides by price), `minPriceIncrementPrecision`, `minSizeIncrementPrecision`.
+- `makePrice` rounds half to even to the increment's precision without trailing zeros, at the instrument's price precision; it does not snap to the increment grid, as upstream. `makeQty` does the same, or rounds towards zero with `roundDown`, and throws "value rounded to zero for quantity" if a positive value rounds to zero. The `double` overloads go through the double's shortest text (`Check.f64`, Rust's `Display`) and `Decimal`, as upstream.
+- `normalizePrice` and `normalizeQty` restate a value at the instrument's precision, keeping the raw value, and reject sentinels, values needing rounding, and values off the increment grid, with upstream's messages.
+- `calculateNotionalValue` (`try_notional_value`): with `useQuoteForInverse` on an inverse instrument, the quantity itself in the quote currency; inverse and not premium-based, `qty × multiplier ÷ price` (positive price required); otherwise `qty × multiplier × price`. Options are premium-based, so an inverse option's premium is multiplied and counted in the base currency. The result is in the cost currency, through `Money.fromDecimal`. The calculation runs in `Decimal`, so the 28-digit division matches upstream. This matters for Deribit: BTC and ETH perpetuals and futures are inverse.
+- `calculateBaseQuantity`: `qty ÷ lastPrice` rounded half to even to the size increment's precision.
+- Tick navigation on the fixed price increment: `nextBidPrice(s)` and `nextAskPrice(s)` from a `double` (floor or ceil of `value ÷ increment`, then `n` steps), and `nextPrice(side, Decimal, n)` (`next_price_from_decimal`, on the raw grid after rounding the value to 9 decimals in the step's direction). Both return empty for a negative `n`, an unrepresentable value, or a price outside the min and max price.
 
 ## Upstream tests to port
 
 - `core/src/nanos.rs` (139 tests), `uuid.rs` (46), `correctness.rs` (62): port all that cover behaviour kept here.
 - `model/src/types/fixed.rs` (98), `price.rs` (115), `quantity.rs` (139), `money.rs` (108), `currency.rs`: port all except those for `defi`, high precision, Python, serde and Arrow.
 - `model/src/identifiers/*.rs`: validation and parsing tests.
-- `model/src/instruments/{mod,crypto_perpetual,crypto_future,crypto_option}.rs`: construction, validation, `make_qty`, `make_price`, notional tests.
+- `model/src/instruments/{mod,crypto_perpetual,crypto_future,crypto_option}.rs`: construction, validation, `make_qty`, `make_price`, normalize, notional, base quantity and tick navigation tests. The `mod.rs` tests written on spot currency pairs run on linear perpetuals with the same grid, limits and margins.
 
 Tests written for high precision only (16 digits) are skipped and listed in the PR, with the reason.
 
@@ -91,6 +98,7 @@ Tests written for high precision only (16 digits) are skipped and listed in the 
 - `a + b − b == a` when no overflow; overflow always throws, never wraps.
 - `Quantity` never goes negative through any operation.
 - Ordering agrees with `Decimal` ordering of the same values.
+- Made prices and quantities normalize unchanged; linear and inverse notional match `BigDecimal`; tick steps land on the grid on the correct side of the value.
 - `Decimal` matches vectors generated by real `rust_decimal` 1.43.0 (`oracle/decimal-vectors`), and agrees with `BigDecimal` where results are exact (test code only, ADR 0004).
 
 ## Deliberate differences from NautilusTrader
@@ -107,3 +115,8 @@ Tests written for high precision only (16 digits) are skipped and listed in the 
 - `AccountId.issuer()` validates the issuer as a `Venue`; upstream skips that check, so an issuer of only whitespace, which upstream accepts, throws here.
 - No high-precision mode, no `defi` feature.
 - `Option<T>` fields become `@Nullable` fields inside the model and `Optional` in public accessors (CLAUDE.md).
+- Instruments are final classes with a builder, not records (CLAUDE.md's porting table): a record would expose its 25-argument constructor and could not keep optional terms as `@Nullable` fields behind `Optional` accessors.
+- Not ported on instruments: tick schemes (the `tick_scheme` field, named schemes and their tests; stepping uses the fixed increment), the free-form `info` parameters, `isin`, `exchange` and `strategy_type` (always empty on crypto instruments), and the non-crypto instrument types, including upstream's `CurrencyPair` test fixtures.
+- Upstream's paired `try_x` and `x` instrument methods are one method that throws: `IllegalArgumentException` where `try_x` returns an error, `ArithmeticException` on decimal overflow. Tick navigation returns `Optional`.
+- `makePrice` and `makeQty` from a `double` refuse a double whose shortest text has more than 28 decimals, where `rust_decimal` rounds it (strict `Decimal.parse`, above). Only magnitudes below about 1e-12 with many significant digits are affected.
+- `normalizePrice` does not check that raw scales match: every precision here is at most 9, so they always do (the mismatch needs `defi` wei values).
