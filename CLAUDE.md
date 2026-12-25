@@ -154,3 +154,6 @@ Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and 
 - When a decision changes, update `docs/plan.md` or the spec in the same change, so later sessions
   do not follow old guidance.
 - Never weaken, skip or delete a test to make a build pass.
+- Changes reach `main` only through a pull request from a branch. The `build` check (`ci.yml`) must
+  pass before a merge (ADR 0005). Never push to `main` directly, and never merge without the user's OK.
+- Releases come from tags `v<major>.<minor>.<patch>`; `release.yml` builds and publishes them.

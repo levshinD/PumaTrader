@@ -23,3 +23,9 @@ tasks.named<JavaCompile>("jmhCompileGeneratedClasses") {
     options.errorprone.enabled = false
     options.compilerArgs.remove("-Werror")
 }
+
+// Modules get the plugin before they have benchmarks; JMH fails when it finds none.
+tasks.named("jmh") {
+    val benchmarks = fileTree("src/jmh") { include("**/*.java") }
+    onlyIf("the module has benchmarks") { !benchmarks.isEmpty }
+}
