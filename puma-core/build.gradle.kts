@@ -1,3 +1,3 @@
 plugins {
-    id("puma.java-conventions")
+    id("puma.jmh-conventions")
 }

@@ -17,3 +17,10 @@ Public License Version 3, which it supplements, is in LICENSE-GPL-3.0.
 
 PumaTrader is not affiliated with or endorsed by Nautech Systems. NautilusTrader is a
 registered trademark of Nautech Systems Pty Ltd.
+
+The arithmetic in puma-core's io.pumatrader.core.Decimal is ported from rust_decimal 1.43.0:
+
+  rust_decimal
+  Copyright (c) 2016 Paul Mason
+  https://github.com/paupino/rust-decimal
+  Licensed under the MIT License; the full text is in licenses/rust_decimal-MIT.txt.

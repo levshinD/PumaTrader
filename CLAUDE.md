@@ -41,7 +41,14 @@ It is licensed LGPL-3.0-only as a derivative of NautilusTrader. Strategies are w
   This is NautilusTrader's standard precision.
 - `Quantity` stores a non-negative `long` raw value. Check that it stays non-negative on every operation.
 - Never use `double` or `BigDecimal` in engine arithmetic. Convert only at the edges: parsing venue
-  messages, display, and the Python boundary.
+  messages, display, and the Python boundary. `BigDecimal` is allowed in test code as a reference.
+- Derived values (average prices, notional, PnL, margin rates) use `io.pumatrader.core.Decimal`, which
+  reproduces `rust_decimal` 1.43.0 exactly, because NautilusTrader computes them with `rust_decimal`
+  (ADR 0004). It is the only non-fixed-point number type allowed in engine arithmetic. Keep it off
+  market data hot paths, and compute unrealized PnL lazily, not on every quote.
+- Any change to `Decimal` must pass `DecimalVectorTest`, which replays vectors from real `rust_decimal`
+  (`oracle/decimal-vectors`). Regenerate the vectors only when the pinned `rust_decimal` version changes.
+- The one allowed `double` in the model is `Position.realizedReturn`, a reporting ratio, as upstream.
 - Timestamps are `long` nanoseconds since the Unix epoch (`UnixNanos`).
 - Value types are immutable records. On hot paths (book deltas, quotes), use the documented
   flyweights instead of allocating.

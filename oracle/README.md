@@ -24,6 +24,17 @@ oracle/.venv/bin/python oracle/run_example.py
 
 Test data is downloaded from the NautilusTrader GitHub repository at the release tag of the installed wheel.
 
+## Decimal vectors
+
+`decimal-vectors/` is a Rust program pinned to `rust_decimal = 1.43.0`, the version NautilusTrader uses. It writes the test vectors that `puma-core`'s `DecimalVectorTest` replays (ADR 0004). Its `rust-toolchain.toml` pins Rust 1.101.0, which rustup installs for that folder only.
+
+```bash
+cd oracle/decimal-vectors
+cargo run -q --release -- 5000 | gzip -9n > ../../puma-core/src/test/resources/decimal/rust_decimal-1.43.0.csv.gz
+```
+
+The seed is fixed, so the output is the same on every run.
+
 ## Notes for the parity harness
 
 - Two runs give identical output apart from UUIDs (`init_id`, event ids), which are random. Mask UUIDs, or compare on deterministic ids such as `client_order_id`, when diffing.

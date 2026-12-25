@@ -1,0 +1,11 @@
+[package]
+name = "decimal-vectors"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Generates test vectors from rust_decimal for PumaTrader's Decimal (ADR 0004)"
+license = "LGPL-3.0-only"
+
+[dependencies]
+# Pinned to the version NautilusTrader uses at commit 3bc9d273.
+rust_decimal = { version = "=1.43.0", default-features = false, features = ["std"] }
