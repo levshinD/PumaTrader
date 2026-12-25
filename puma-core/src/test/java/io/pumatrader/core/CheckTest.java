@@ -10,6 +10,7 @@
 
 package io.pumatrader.core;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -109,14 +110,48 @@ class CheckTest {
         assertThatThrownBy(() -> Check.nonNegative(-0.5, "x"))
                 .hasMessage("invalid f64 for 'x' negative, was -0.5");
         assertThatThrownBy(() -> Check.inRangeInclusive(Double.POSITIVE_INFINITY, 0.0, 1.0, "x"))
-                .hasMessage("invalid f64 for 'x', was Infinity");
+                .hasMessage("invalid f64 for 'x', was inf");
         assertThatThrownBy(() -> Check.inRangeInclusive(1.1, 0.0, 1.0, "x"))
-                .hasMessage("invalid f64 for 'x' not in range [0.0, 1.0], was 1.1");
+                .hasMessage("invalid f64 for 'x' not in range [0, 1], was 1.1");
         assertThatThrownBy(() -> Check.inRangeInclusive(-0.1, 0.0, 1.0, "x"))
-                .hasMessage("invalid f64 for 'x' not in range [0.0, 1.0], was -0.1");
+                .hasMessage("invalid f64 for 'x' not in range [0, 1], was -0.1");
         assertThatThrownBy(() -> Check.inRangeInclusive(-1, 0, 10, "n"))
                 .hasMessage("invalid long for 'n' not in range [0, 10], was -1");
         assertThatThrownBy(() -> Check.equal(1L, 2, "lhs", "rhs"))
                 .hasMessage("'lhs' Long of 1 was not equal to 'rhs' Integer of 2");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "0.0, 0", "-0.0, -0", "1.0, 1", "1.5, 1.5", "-2.25, -2.25", "100.0, 100",
+        "9223372036.0, 9223372036", "9223372036.1, 9223372036.1", "1.0E21, 1000000000000000000000",
+        "1.0E-7, 0.0000001", "1.5E-10, 0.00000000015", "0.1, 0.1", "123456.789, 123456.789",
+    })
+    void f64FormatsAsRustDisplay(double value, String expected) {
+        assertThat(Check.f64(value)).isEqualTo(expected);
+    }
+
+    @Test
+    void f64FormatsSpecialValuesAsRust() {
+        assertThat(Check.f64(Double.NaN)).isEqualTo("NaN");
+        assertThat(Check.f64(Double.POSITIVE_INFINITY)).isEqualTo("inf");
+        assertThat(Check.f64(Double.NEGATIVE_INFINITY)).isEqualTo("-inf");
+        // Rust prints the smallest subnormal as 0.000…0005, 326 characters.
+        assertThat(Check.f64(Double.MIN_VALUE)).hasSize(326).endsWith("5").startsWith("0.000");
+    }
+
+    @Test
+    void whitespaceIsUnicodeWhiteSpaceAsInRust() {
+        int[] white = {0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2000, 0x200A, 0x2028,
+            0x2029, 0x202F, 0x205F, 0x3000};
+        for (int c : white) {
+            assertThat(Check.isWhitespace(c)).as("U+%04X", c).isTrue();
+        }
+        int[] notWhite = {0x1C, 0x1D, 0x1E, 0x1F, 0x08, 0x200B, 0xFEFF, 'a', '_'};
+        for (int c : notWhite) {
+            assertThat(Check.isWhitespace(c)).as("U+%04X", c).isFalse();
+        }
+        // Not whitespace in Rust, so a string of it is valid.
+        assertThatCode(() -> Check.validStringUtf8("\u001C", "value")).doesNotThrowAnyException();
     }
 }

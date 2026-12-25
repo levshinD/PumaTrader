@@ -193,6 +193,99 @@ public final class Decimal implements Comparable<Decimal> {
         return fromParts(mantissa[0], mantissa[1], mantissa[2], negative, scale);
     }
 
+    /**
+     * Parses scientific notation such as {@code "1.5e3"} or {@code "5E-3"}, as rust_decimal's
+     * {@code Decimal::from_scientific} does. A negative exponent raises the scale. A positive
+     * exponent lowers it, or multiplies the mantissa by ten when the scale runs out; the result is
+     * then normalized. The base is parsed by {@link #parse}, which rejects inputs that rust_decimal
+     * would round.
+     *
+     * @throws NumberFormatException with rust_decimal's message if the string is malformed or
+     *     the result does not fit
+     */
+    public static Decimal parseScientific(String value) {
+        int e = indexOfExponent(value);
+        if (e < 0) {
+            throw new NumberFormatException("Failed to parse");
+        }
+        Decimal base = parse(value.substring(0, e));
+        String exponent = value.substring(e + 1);
+        int scale = base.scale();
+        if (exponent.startsWith("-")) {
+            long exp = parseU32(exponent.substring(1));
+            if (exp > MAX_SCALE) {
+                throw scaleExceeds(exp);
+            }
+            return base.withScale(scale + exp);
+        }
+        long exp = parseU32(exponent);
+        if (exp <= scale) {
+            return base.withScale(scale - exp);
+        }
+        if (exp > MAX_SCALE) {
+            throw scaleExceeds(exp);
+        }
+        Decimal result = base;
+        long remaining = exp;
+        while (remaining > 0) {
+            // rust_decimal BIG_POWERS_10 holds 10^1 to 10^19.
+            int step = (int) Math.min(remaining, 19);
+            remaining -= step;
+            Decimal power = Decimal.ofParts(
+                    (int) POW10_LONG[step], (int) (POW10_LONG[step] >>> 32), 0, false, 0);
+            Decimal product = result.checkedMultiply(power);
+            if (product == null) {
+                throw new NumberFormatException(
+                        "Number exceeds maximum value that can be represented.");
+            }
+            result = product;
+        }
+        return result.normalize();
+    }
+
+    private static int indexOfExponent(String value) {
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c == 'e' || c == 'E') {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Rust's {@code u32::from_str}: digits with an optional leading {@code +}. */
+    private static long parseU32(String text) {
+        String digits = text.startsWith("+") ? text.substring(1) : text;
+        if (digits.isEmpty() || digits.length() > 10) {
+            throw new NumberFormatException("Failed to parse");
+        }
+        long value = 0;
+        for (int i = 0; i < digits.length(); i++) {
+            char c = digits.charAt(i);
+            if (c < '0' || c > '9') {
+                throw new NumberFormatException("Failed to parse");
+            }
+            value = value * 10 + (c - '0');
+        }
+        if (value > 0xFFFF_FFFFL) {
+            throw new NumberFormatException("Failed to parse");
+        }
+        return value;
+    }
+
+    private static NumberFormatException scaleExceeds(long scale) {
+        return new NumberFormatException(
+                "Scale exceeds the maximum precision allowed: " + scale + " > " + MAX_SCALE);
+    }
+
+    /** rust_decimal's {@code set_scale}: the same mantissa and sign at another scale. */
+    private Decimal withScale(long scale) {
+        if (scale > MAX_SCALE) {
+            throw scaleExceeds(scale);
+        }
+        return new Decimal(lo, mid, hi, flags(isSignNegative(), (int) scale));
+    }
+
     // ---------------------------------------------------------------------------------------------
     // Accessors
     // ---------------------------------------------------------------------------------------------

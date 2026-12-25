@@ -36,9 +36,9 @@ Out of scope: `Clock` and timers (phase 2), the `defi` feature and wei precision
 - Raw scale is 10^9 (`FIXED_PRECISION = 9`), stored in a `long`. A value with precision `p` must have a raw value that is a multiple of 10^(9 − p); constructors from raw values reject extra digits rather than round them.
 - `Price` and `Money` are signed. Range is ±9,223,372,036 (`PRICE_MAX`, `MONEY_MAX` in standard precision).
 - `Quantity` is unsigned upstream (`u64`, max 18,446,744,073). Java stores a signed `long`, so the Java maximum is 9,223,372,036, half the upstream range. This is enough for Deribit contract counts and sizes. Every operation checks the result stays at or above zero.
-- Sentinels: `Price.UNDEF` (raw `Long.MAX_VALUE`, precision 0), `Price.ERROR` (raw `Long.MIN_VALUE`, sorts below every price), `Quantity.UNDEF`. Sentinels survive negation, and checked arithmetic on them returns empty.
-- Equality and ordering compare raw values only, so `Price.of("1.0")` equals `Price.of("1.00")` (standard-precision behaviour). Hash codes must agree with that, so hash the raw value, not the precision.
-- Addition and subtraction give the larger precision of the two operands. Overflow throws `ArithmeticException`. `Money` arithmetic throws on a currency mismatch.
+- Sentinels: `Price.UNDEF` (raw `Price.RAW_UNDEF` = `Long.MAX_VALUE`, precision 0), the error raw value `Price.RAW_ERROR` (`Long.MIN_VALUE`, sorts below every price) and `Quantity.UNDEF`. Sentinels survive negation, and checked arithmetic on them returns null. Sentinels print like any raw value at their precision (`Price.UNDEF` prints `9223372036`), as upstream.
+- Equality and ordering compare raw values only, so `Price.parse("1.0")` equals `Price.parse("1.00")` (standard-precision behaviour). Hash codes must agree with that, so hash the raw value, not the precision.
+- Addition and subtraction give the larger precision of the two operands. Plain `add`/`subtract` may pass the value range, as upstream allows for intermediates, and throw `ArithmeticException` only on `long` overflow (or, for `Quantity`, a negative result). `checkedAdd`/`checkedSubtract` return null for sentinels and for results outside the range. `Money` arithmetic throws `IllegalArgumentException` on a currency mismatch.
 - `Quantity × Quantity` uses the split multiply-divide from `checked_mul_div_raw`, so it cannot overflow in the middle, and gives the larger precision. The result can hold finer raw digits than its declared precision; that is upstream behaviour and must be kept.
 - Parsing from strings follows `FromStr`: underscores are ignored, the precision is the number of fractional digits, and scientific notation is accepted. Formatting prints exactly `precision` fractional digits.
 - Converting from a `double` (only at the edges) rounds `value × 10^p` half away from zero, then scales up, as `f64_to_fixed_i64` does. Converting from a `Decimal` uses banker's rounding (`bankers_round`). Keep both rules, because upstream uses both.
@@ -47,7 +47,9 @@ Out of scope: `Clock` and timers (phase 2), the `defi` feature and wei precision
 
 ### Currency
 
-- A record: code, precision, ISO 4217 number, name, `CurrencyType`. Start with BTC, ETH, USDC and USDT (all precision 8, ISO number 0, `Crypto`) and USD (precision 2, ISO 840, `Fiat`), as defined in `currencies.rs`. Upstream deliberately gives USDC and USDT 8 decimals, not their on-chain 6. Look up by code from a static registry, and allow registering new currencies at startup (Deribit's instrument list can introduce more).
+- A record: code, precision, ISO 4217 number, name, `CurrencyType`. Equality and hashing use the code only, as upstream.
+- The registry starts with all 91 built-in currencies of `currencies.rs`, in `Currencies` (generated from that file; regenerate it when the upstream pin moves). Upstream deliberately gives USDC and USDT 8 decimals, not their on-chain 6. `Currency` has constants for USD, EUR, BTC, ETH, SOL, USDT and USDC; others are found with `fromCode`.
+- New currencies can be registered at startup (Deribit's instrument list can introduce more). `getOrCreateCrypto` creates an unknown code with precision 8, as upstream.
 
 ### Identifiers
 
@@ -86,6 +88,12 @@ Tests written for high precision only (16 digits) are skipped and listed in the 
 
 ## Deliberate differences from NautilusTrader
 
-- `Quantity` maximum is 9,223,372,036, not 18,446,744,073.
+- `Quantity` maximum is 9,223,372,036, not 18,446,744,073. Upstream tests that use the `u64` range are scaled to this range (for example, the intermediate-overflow multiply uses 4e9 × (2 + 1e-9) instead of 9e9 × (2 + 1e-9)).
+- Upstream's `ERROR_PRICE` (raw 0, precision 255) is an FFI marker and is not ported; precision 255 is not a valid Java `Price`. The raw sentinel `PRICE_ERROR` is ported as `Price.RAW_ERROR`.
+- Upstream has a panicking and a checked constructor for most values (`new` and `new_checked`, `from_raw` and `from_raw_checked`). Java has one method that throws `IllegalArgumentException` with the checked variant's message, without upstream's `Condition failed: ` panic prefix.
+- `Quantity.saturatingSubtract` and `Currency.getOrCreateCryptoWithContext` do not log yet; upstream logs a warning. Logging comes with `puma-common`.
+- `Money` has no operators with `Decimal` or `double` operands (upstream's `Money + Decimal` gives a `Decimal`). Use `asDecimal()` instead.
+- `Decimal.parse` is strict and rejects inputs with more digits than fit, where `rust_decimal`'s `from_str` rounds them. Value-type parsing does not go through `Decimal.parse`, so it is not affected.
+- Upstream tests for the `defi` feature, high precision, Python, serde, Arrow, FFI and memory layout are not ported.
 - No high-precision mode, no `defi` feature.
 - `Option<T>` fields become `@Nullable` fields inside the model and `Optional` in public accessors (CLAUDE.md).

@@ -14,6 +14,10 @@ CLAUDE.md bans `double` and `BigDecimal` in engine arithmetic, for speed and det
 1. **A `Decimal` value type in `puma-core` that reproduces `rust_decimal`**: 96-bit mantissa, sign and scale 0–28 in four `int`s (the same layout as `rust_decimal`), with the same rounding on multiply, divide and rescale. Immutable. Allocates one small object per result, but these calculations run per fill, not per market data tick.
 2. **`BigDecimal` with a `MathContext` set to imitate `rust_decimal`**: quicker to write, but `rust_decimal` limits by mantissa bits and by scale, not by significant digits, so a `MathContext` gives different answers near the limits. Slower, and against CLAUDE.md.
 3. **Fixed-point only**, rounding derived values straight to 9 decimals: simplest and fastest, but average prices and inverse PnL would differ from NautilusTrader in their last digits, and the parity test would fail.
+4. **decimal4j**: fast fixed-point arithmetic on a `long`, with a scale of 0–18 set by the type or arithmetic instance. It has the same parity problem as option 3: `5 ÷ 3` is at best `1.666666666666666667`. The range is also too small at high scales: at scale 18 a `long` reaches only about ±9.22, so a BTC price does not fit. Its defaults (half-up, silent wrap on overflow) also differ from `rust_decimal`, though both can be configured. It could sit under `Price`, `Quantity` and `Money`, but those mostly need checked `long` arithmetic, which the JDK provides, so it is not worth a dependency in `puma-core`.
+5. **Chronicle libraries**: we know of no decimal arithmetic type in them. They store and serialize primitives, and the Chronicle Wire docs suggest a scaled integer for exact prices, which `Price` and `Quantity` already use. Chronicle Queue remains an option for the event journal (ADR 0003).
+
+If exact parity with NautilusTrader is ever dropped, reconsider options 3 and 4.
 
 ## Decision
 
