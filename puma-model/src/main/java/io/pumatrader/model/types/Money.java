@@ -12,6 +12,7 @@ package io.pumatrader.model.types;
 
 import io.pumatrader.core.Check;
 import io.pumatrader.core.Decimal;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -85,19 +86,19 @@ public record Money(long raw, Currency currency) implements Comparable<Money> {
         if (mantissa == 0) {
             return zero(currency);
         }
-        Int128 raw;
+        BigInteger raw;
         try {
-            raw = FixedPoint.mantissaExponentToFixed(Int128.of(mantissa), exponent,
+            raw = FixedPoint.mantissaExponentToFixed(BigInteger.valueOf(mantissa), exponent,
                     currency.precision());
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException(
                     "Overflow in Money::from_mantissa_exponent: " + e.getMessage(), e);
         }
-        if (!raw.fitsLong()) {
+        if (!FixedPoint.fitsLong(raw)) {
             throw new IllegalArgumentException(
                     "Raw value exceeds MoneyRaw range in Money::from_mantissa_exponent");
         }
-        return fromRaw(raw.toLong(), currency);
+        return fromRaw(raw.longValue(), currency);
     }
 
     /**
@@ -107,13 +108,13 @@ public record Money(long raw, Currency currency) implements Comparable<Money> {
      * @throws IllegalArgumentException if the result is out of range
      */
     public static Money fromDecimal(Decimal decimal, Currency currency) {
-        Int128 raw = FixedPoint.mantissaExponentToFixed(
-                Int128.ofMantissa(decimal), -decimal.scale(), currency.precision());
-        if (!raw.fitsLong()) {
+        BigInteger raw = FixedPoint.mantissaExponentToFixed(
+                FixedPoint.mantissaOf(decimal), -decimal.scale(), currency.precision());
+        if (!FixedPoint.fitsLong(raw)) {
             throw new IllegalArgumentException(
                     "Decimal value exceeds MoneyRaw range [" + RAW_MIN + ", " + RAW_MAX + "]");
         }
-        long value = raw.toLong();
+        long value = raw.longValue();
         if (value < RAW_MIN || value > RAW_MAX) {
             throw new IllegalArgumentException("Raw value " + value + " exceeded bounds ["
                     + RAW_MIN + ", " + RAW_MAX + "] for Money");
@@ -140,7 +141,7 @@ public record Money(long raw, Currency currency) implements Comparable<Money> {
      *     is out of range
      */
     public static Money fromDecimalExact(Decimal decimal, Currency currency) {
-        return fromExactParts(Int128.ofMantissa(decimal), decimal.scale(), currency);
+        return fromExactParts(FixedPoint.mantissaOf(decimal), decimal.scale(), currency);
     }
 
     /**
@@ -204,7 +205,7 @@ public record Money(long raw, Currency currency) implements Comparable<Money> {
         }
         FixedPoint.Mantissa parsed = FixedPoint.parseDecimalMantissa(clean);
         int exponent = -FixedPoint.checkExponent(parsed.precision());
-        long raw = FixedPoint.mantissaExponentToRaw(parsed.value(), exponent, currency.precision(),
+        long raw = parsed.toRaw(exponent, currency.precision(),
                 "Money::from_str", "MoneyRaw", "Money", false);
         return fromRaw(raw, currency);
     }
@@ -325,16 +326,20 @@ public record Money(long raw, Currency currency) implements Comparable<Money> {
     }
 
     /** Upstream's {@code from_exact_parts}: {@code mantissa × 10^−precision}, kept exactly. */
-    private static Money fromExactParts(Int128 mantissa, int precision, Currency currency) {
+    private static Money fromExactParts(BigInteger mantissa, int precision, Currency currency) {
         FixedPoint.checkFixedPrecision(currency.precision());
         int targetPrecision = Math.max(currency.precision(), FixedPoint.FIXED_PRECISION);
-        if (mantissa.isZero()) {
+        if (mantissa.signum() == 0) {
             return zero(currency);
         }
-        Int128 value = mantissa;
+        BigInteger value = mantissa;
         int scale = precision;
-        while (scale > targetPrecision && value.lastDigit() == 0) {
-            value = value.divideByTen();
+        while (scale > targetPrecision) {
+            BigInteger[] parts = value.divideAndRemainder(BigInteger.TEN);
+            if (parts[1].signum() != 0) {
+                break;
+            }
+            value = parts[0];
             scale--;
         }
         if (scale > targetPrecision) {

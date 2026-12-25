@@ -12,6 +12,7 @@ package io.pumatrader.model.types;
 
 import io.pumatrader.core.Check;
 import io.pumatrader.core.Decimal;
+import java.math.BigInteger;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -131,7 +132,7 @@ public record Price(long raw, byte precision) implements Comparable<Price> {
                     + "' as Decimal: " + e.getMessage(), e);
         }
         int exponent = -FixedPoint.checkExponent(parsed.precision());
-        long raw = FixedPoint.mantissaExponentToRaw(parsed.value(), exponent, parsed.precision(),
+        long raw = parsed.toRaw(exponent, parsed.precision(),
                 "Price::from_str", "PriceRaw", "Price", false);
         return fromRaw(raw, parsed.precision());
     }
@@ -143,13 +144,13 @@ public record Price(long raw, byte precision) implements Comparable<Price> {
      * @throws IllegalArgumentException if the precision is invalid or the result is out of range
      */
     public static Price fromDecimalDp(Decimal decimal, int precision) {
-        Int128 raw = FixedPoint.mantissaExponentToFixed(
-                Int128.ofMantissa(decimal), -decimal.scale(), precision);
-        if (!raw.fitsLong()) {
+        BigInteger raw = FixedPoint.mantissaExponentToFixed(
+                FixedPoint.mantissaOf(decimal), -decimal.scale(), precision);
+        if (!FixedPoint.fitsLong(raw)) {
             throw new IllegalArgumentException(
                     "Decimal value exceeds PriceRaw range [" + RAW_MIN + ", " + RAW_MAX + "]");
         }
-        long value = raw.toLong();
+        long value = raw.longValue();
         if (value < RAW_MIN || value > RAW_MAX) {
             throw new IllegalArgumentException("Raw value " + value + " outside valid range ["
                     + RAW_MIN + ", " + RAW_MAX + "] for Price");
@@ -174,7 +175,7 @@ public record Price(long raw, byte precision) implements Comparable<Price> {
      *     out of range
      */
     public static Price fromMantissaExponent(long mantissa, int exponent, int precision) {
-        long raw = FixedPoint.mantissaExponentToRaw(Int128.of(mantissa),
+        long raw = FixedPoint.mantissaExponentToRaw(mantissa,
                 FixedPoint.checkExponent(exponent), precision, "Price::from_mantissa_exponent",
                 "PriceRaw", "Price", false);
         return fromRaw(raw, precision);

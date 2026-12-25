@@ -13,6 +13,7 @@ NautilusTrader stores Price, Quantity and Money as fixed-point integers. Standar
 - `Quantity`: a `long` raw value checked to stay non-negative on every operation, in place of Nautilus's unsigned type.
 - No `double` or `BigDecimal` in engine arithmetic; convert only at the edges.
 - If a venue ever needs more than 9 decimals, add a two-`long` `Int128` behind the same API in a new ADR.
+- Upstream converts strings, decimals and mantissas to raw values through `i128`. Here those conversions use `long` arithmetic and fall back to `BigInteger` when a step does not fit, with explicit checks at the `i128` limits so overflow errors match upstream. No custom 128-bit type is needed for this.
 
 ## Consequences
 
