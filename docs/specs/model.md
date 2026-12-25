@@ -53,13 +53,20 @@ Out of scope: `Clock` and timers (phase 2), the `defi` feature and wei precision
 
 ### Identifiers
 
-- Records over a `String`, each validated with `Check.validString`. Port: `TraderId` (must contain `-` with a non-empty name and tag), `StrategyId`, `Symbol`, `Venue`, `InstrumentId`, `ClientOrderId`, `VenueOrderId`, `TradeId` (at most 36 characters), `PositionId`, `AccountId` (must contain `-`, as `<issuer>-<number>`), `ClientId`.
-- `InstrumentId` is a `Symbol` and a `Venue`, with string form `SYMBOL.VENUE`. Parsing splits on the **last** `.`, so symbols may contain dots. Leave the option-series parsing and `parse_parent_components` for later.
+- Records over a `String`, validated in the compact constructor as upstream's `new_checked`. `toString` is the value; equality and hashing use the value; ordering is by code point, which is Rust's UTF-8 byte order.
+- ASCII (`Check.validStringAscii`): `TraderId`, `StrategyId`, `AccountId`, `Venue`, `ClientOrderId`, `VenueOrderId`, `ClientId`, `OrderListId`, `ComponentId`, `ExecAlgorithmId`. Any non-blank text (`Check.validStringUtf8`): `Symbol`, `PositionId`.
+- `TraderId` and `StrategyId` must contain `-` with a non-empty name and tag around the **last** `-`; `StrategyId` also accepts `EXTERNAL`. `AccountId` (`<issuer>-<number>`) splits on the **first** `-`.
+- `TradeId` follows upstream's 36-byte `StackStr`: non-empty, at most 36 bytes, ASCII, no NUL, not all ASCII whitespace, checked in that order with upstream's messages.
+- `InstrumentId` is a `Symbol` and a `Venue`, with string form `SYMBOL.VENUE`, ordered by symbol then venue. Parsing splits on the **last** `.`, so symbols may contain dots; the venue is validated first. Leave the option-series parsing and `parse_parent_components` for later.
 - Deribit option symbols such as `BTC-27DEC24-100000-C` must parse as plain symbols.
 
 ### Enums
 
-Port only what orders, positions and instruments need, with their upstream string forms (used in reports and parity fixtures): `OrderSide` (plus `NO_ORDER_SIDE`), `OrderType`, `OrderStatus`, `TimeInForce`, `TriggerType`, `LiquiditySide`, `PositionSide`, `OmsType`, `AccountType`, `ContingencyType`, `CurrencyType`, `AssetClass`, `InstrumentClass`, `OptionKind`. Keep the upstream order of the constants, because some upstream code compares them.
+Port only what orders, positions and instruments need: `OrderSide`, `OrderType`, `OrderStatus`, `TimeInForce`, `TriggerType`, `LiquiditySide`, `PositionSide`, `OmsType`, `AccountType`, `ContingencyType`, `CurrencyType`, `AssetClass`, `InstrumentClass`, `OptionKind`.
+
+- Keep the upstream order of the constants and their numeric values (`value()`, `fromValue`), because some upstream code compares them and events carry them. `EnumsTest` pins both, and the names, against the oracle.
+- `toString` is upstream's string form (the constant name, `SCREAMING_SNAKE_CASE`); `parse` ignores ASCII case only, as `strum`'s `ascii_case_insensitive`.
+- There is no `NO_ORDER_SIDE` constant: upstream v2 uses `Option<OrderSide>`, so a missing side is a null `OrderSide`. Where upstream serializes a missing value as a token (`NO_ORDER_SIDE`, `NO_POSITION_SIDE`, `NO_CONTINGENCY`, `NO_TRIGGER`), the enum has `NONE_TOKEN`, `format(@Nullable)` and `parseOptional`.
 
 ### Instruments
 
@@ -95,5 +102,8 @@ Tests written for high precision only (16 digits) are skipped and listed in the 
 - `Money` has no operators with `Decimal` or `double` operands (upstream's `Money + Decimal` gives a `Decimal`). Use `asDecimal()` instead.
 - `Decimal.parse` is strict and rejects inputs with more digits than fit, where `rust_decimal`'s `from_str` rounds them. Value-type parsing does not go through `Decimal.parse`, so it is not affected.
 - Upstream tests for the `defi` feature, high precision, Python, serde, Arrow, FFI and memory layout are not ported.
+- Identifiers are plain records over `String`, not interned (`Ustr`) values; equality compares the text.
+- Not ported yet: `Venue.from_code` and its venue map (CME and other MIC codes), `TradeId::from_bytes` (Arrow and FFI), `ActorId`, option-series and futures identifiers.
+- `AccountId.issuer()` validates the issuer as a `Venue`; upstream skips that check, so an issuer of only whitespace, which upstream accepts, throws here.
 - No high-precision mode, no `defi` feature.
 - `Option<T>` fields become `@Nullable` fields inside the model and `Optional` in public accessors (CLAUDE.md).

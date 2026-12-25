@@ -10,15 +10,44 @@
 
 package io.pumatrader.model.enums;
 
+import java.util.Optional;
+
 /**
- * The type of a currency. Upstream's string form is the constant name ({@code CRYPTO}, {@code
- * FIAT}, {@code COMMODITY_BACKED}), in upstream order.
+ * The broad currency type.
+ *
+ * <p>Constants are in upstream order with upstream's numeric values; {@link #toString} is
+ * upstream's string form, and {@link #parse} ignores ASCII case, as upstream.
  */
 public enum CurrencyType {
-    /** A cryptocurrency or crypto token. */
-    CRYPTO,
-    /** A government-issued currency. */
-    FIAT,
-    /** A currency backed by a commodity, such as gold. */
-    COMMODITY_BACKED,
+    /** A type of cryptocurrency or crypto token. */
+    CRYPTO(1),
+    /** A type of currency issued by governments which is not backed by a commodity. */
+    FIAT(2),
+    /** A type of currency that is based on the value of an underlying commodity. */
+    COMMODITY_BACKED(3);
+
+    private final int value;
+
+    CurrencyType(int value) {
+        this.value = value;
+    }
+
+    /** Upstream's numeric value. */
+    public int value() {
+        return value;
+    }
+
+    /** The constant with upstream's numeric {@code value}, or empty. */
+    public static Optional<CurrencyType> fromValue(int value) {
+        return EnumStrings.fromValue(values(), value, CurrencyType::value);
+    }
+
+    /**
+     * Parses upstream's string form, ignoring ASCII case.
+     *
+     * @throws IllegalArgumentException if no constant matches
+     */
+    public static CurrencyType parse(String value) {
+        return EnumStrings.parse(values(), value);
+    }
 }
