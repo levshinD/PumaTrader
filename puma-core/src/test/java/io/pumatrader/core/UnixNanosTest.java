@@ -111,6 +111,30 @@ class UnixNanosTest {
         assertThat(UnixNanos.asMillis(1_700_000_000_123_456_789L)).isEqualTo(1_700_000_000_123L);
     }
 
+    @Test
+    void negativeDurationsAndClamping() {
+        assertThat(UnixNanos.add(100, -40)).isEqualTo(60);
+        assertThatThrownBy(() -> UnixNanos.add(10, -11)).hasMessage("UnixNanos below zero: -1");
+        assertThat(UnixNanos.subtract(100, 40)).isEqualTo(60);
+        assertThat(UnixNanos.saturatingAdd(10, -11)).isZero();
+        assertThat(UnixNanos.saturatingAdd(10, Long.MIN_VALUE)).isZero();
+        assertThat(UnixNanos.saturatingAdd(10, 5)).isEqualTo(15);
+    }
+
+    @Test
+    void coarserUnits() {
+        assertThat(UnixNanos.asMicros(1_700_000_000_123_456_789L)).isEqualTo(1_700_000_000_123_456L);
+        assertThat(UnixNanos.asSecs(1_700_000_000_123_456_789L)).isEqualTo(1_700_000_000L);
+        assertThat(UnixNanos.asSecsDouble(1_500_000_000L)).isEqualTo(1.5);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1969-12-31T23:59:59Z", "1969-12-31", "2300-01-01T00:00:00Z", "2300-01-01"})
+    void parseRejectsDatesOutsideTheRange(String input) {
+        assertThatThrownBy(() -> UnixNanos.parse(input)).isInstanceOf(IllegalArgumentException.class)
+                .hasMessageStartingWith("Unix timestamp");
+    }
+
     @Property
     void rfc3339RoundTrips(@ForAll @LongRange(min = 0, max = 4_102_444_800_000_000_000L) long nanos) {
         assertThat(UnixNanos.parse(UnixNanos.toRfc3339(nanos).replace("+00:00", "Z"))).isEqualTo(nanos);

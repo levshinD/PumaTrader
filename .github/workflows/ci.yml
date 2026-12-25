@@ -29,6 +29,25 @@ jobs:
       # Also validates the Gradle wrapper jar against Gradle's published checksums.
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew build --console=plain
+      - name: Coverage summary
+        if: success()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import csv, glob
+          print("| Module | Lines | Branches |")
+          print("| --- | ---: | ---: |")
+          total = [0, 0, 0, 0]
+          for path in sorted(glob.glob("*/build/reports/jacoco/test/jacocoTestReport.csv")):
+              n = [0, 0, 0, 0]
+              for r in csv.DictReader(open(path)):
+                  for i, k in enumerate(("LINE_COVERED", "LINE_MISSED", "BRANCH_COVERED", "BRANCH_MISSED")):
+                      n[i] += int(r[k])
+              total = [t + v for t, v in zip(total, n)]
+              pct = lambda c, m: f"{100 * c / (c + m):.1f}% ({c}/{c + m})" if c + m else "–"
+              print(f"| {path.split('/')[0]} | {pct(n[0], n[1])} | {pct(n[2], n[3])} |")
+          pct = lambda c, m: f"{100 * c / (c + m):.1f}%" if c + m else "–"
+          print(f"| **Total** | **{pct(total[0], total[1])}** | **{pct(total[2], total[3])}** |")
+          PY
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -3,6 +3,7 @@ import net.ltgt.gradle.errorprone.errorprone
 
 plugins {
     `java-library`
+    jacoco
     id("net.ltgt.errorprone")
     id("info.solidsoft.pitest")
 }
@@ -65,6 +66,23 @@ tasks.withType<JavaCompile>().configureEach {
 
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
+}
+
+// Coverage is reported, not enforced (ADR 0005). CI prints the totals in its run summary.
+jacoco {
+    toolVersion = version("jacoco")
+}
+
+tasks.named<JacocoReport>("jacocoTestReport") {
+    reports {
+        xml.required = true
+        csv.required = true
+        html.required = true
+    }
+}
+
+tasks.named("test") {
+    finalizedBy("jacocoTestReport")
 }
 
 pitest {
