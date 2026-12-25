@@ -1,0 +1,19 @@
+PumaTrader
+Copyright (C) 2026 PumaTrader contributors.
+
+PumaTrader is a translation into Java of NautilusTrader, and is a derivative work of it.
+
+  NautilusTrader
+  Copyright (C) 2015-2026 Nautech Systems Pty Ltd. All rights reserved.
+  https://github.com/nautechsystems/nautilus_trader
+  Licensed under the GNU Lesser General Public License Version 3.0 only (LGPL-3.0-only).
+
+Ported from NautilusTrader `develop` at commit 3bc9d273aa472d18c5b5a9a5ddc0c604e56a234c
+(2026-12-24, Rust workspace 0.71.0). Each ported source file names the Rust file it was
+translated from, and is marked as modified.
+
+PumaTrader is licensed under LGPL-3.0-only. The license text is in LICENSE; the GNU General
+Public License Version 3, which it supplements, is in LICENSE-GPL-3.0.
+
+PumaTrader is not affiliated with or endorsed by Nautech Systems. NautilusTrader is a
+registered trademark of Nautech Systems Pty Ltd.

@@ -1,0 +1,6 @@
+certifi==2026.11.20
+nautilus-trader==2.0.0rc11
+numpy==2.5.5
+pandas==3.1.2
+python-dateutil==4.0.0
+tzdata==2026.6

@@ -1,0 +1,31 @@
+# Oracle: NautilusTrader as the comparison engine
+
+The oracle runs NautilusTrader backtests and exports their results, so the Java engine's results can be diffed against them. It lives in its own Python 3.13 environment. Never install it into the Jep environment.
+
+## Setup
+
+```bash
+brew install uv
+uv venv oracle/.venv --python 3.13
+VIRTUAL_ENV=oracle/.venv uv pip install -r oracle/requirements.txt
+```
+
+`requirements.txt` pins `nautilus-trader==2.0.0rc11`. Upgrading it is a deliberate decision: record it in `docs/decisions/`.
+
+## Runs
+
+| Script | Strategy and data | Output |
+| --- | --- | --- |
+| `run_example.py` | Upstream EMA-cross example (`strategies/ema_cross.py`) on Binance ETHUSDT trade ticks, 250-tick bars | `output/ema_cross_ethusdt/{fills,positions,account}.csv` |
+
+```bash
+oracle/.venv/bin/python oracle/run_example.py
+```
+
+Test data is downloaded from the NautilusTrader GitHub repository at the release tag of the installed wheel.
+
+## Notes for the parity harness
+
+- Two runs give identical output apart from UUIDs (`init_id`, event ids), which are random. Mask UUIDs, or compare on deterministic ids such as `client_order_id`, when diffing.
+- The wheel is the `2.0.0rc11` release, while the Java port is pinned to `develop` at `3bc9d273`. Check that the two agree on the behaviour under test before you read a parity difference as a Java bug.
+- The wheel may default to high precision (16 decimals); PumaTrader uses 9 (ADR 0002). Settle how values are compared before phase 4.
