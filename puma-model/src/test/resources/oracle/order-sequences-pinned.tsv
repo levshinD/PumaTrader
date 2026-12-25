@@ -1,0 +1,8 @@
+# Steps where the pinned upstream source (3bc9d273) differs from the oracle wheel (2.0.0rc11).
+# Each row replaces the oracle row with the same case and step; OrderSequenceOracleTest fails
+# once the oracle agrees, so the row can be dropped. Columns as in order-sequences.tsv.
+#
+# limit-zero-leaves-update 4: an update down to the filled quantity closes the order
+# (settle_after_amendment_outcome; pinned by test_amendment_fill_before_downsize_update_closes_order
+# and test_amendment_legacy_zero_leaves_update_followed_by_terminal_or_pending_cancel_replays).
+limit-zero-leaves-update	limit	4	update:40	ok	FILLED	40	40	0	1.00000	40	LimitOrder(BUY 40 AUD/USD.SIM LIMIT @ 1.00000 GTC, status=FILLED, client_order_id=O-19700101-000000-001-001-1, venue_order_id=V-001, position_id=None, exec_algorithm_id=None, exec_spawn_id=None, tags=None)

@@ -8,6 +8,7 @@
 
 package io.pumatrader.model.events.order;
 
+import io.pumatrader.core.RustDebug;
 import io.pumatrader.model.types.Money;
 import io.pumatrader.model.types.Price;
 import java.util.Collections;
@@ -55,39 +56,8 @@ final class EventStrings {
             return NONE;
         }
         return values.entrySet().stream()
-                .map(e -> debugUstr(e.getKey()) + ": " + debugUstr(e.getValue()))
+                .map(e -> RustDebug.ustr(e.getKey()) + ": " + RustDebug.ustr(e.getValue()))
                 .collect(Collectors.joining(", ", "{", "}"));
-    }
-
-    private static String debugUstr(String value) {
-        return "u!(" + debugStr(value) + ")";
-    }
-
-    /**
-     * Rust's {@code Debug} of a {@code str}: quoted, with quotes, backslashes and control
-     * characters escaped. Rust also escapes some non-control characters it deems unprintable;
-     * those pass through here unescaped.
-     */
-    static String debugStr(String value) {
-        StringBuilder sb = new StringBuilder(value.length() + 2).append('"');
-        value.codePoints().forEach(c -> {
-            switch (c) {
-                case '"' -> sb.append("\\\"");
-                case '\\' -> sb.append("\\\\");
-                case '\n' -> sb.append("\\n");
-                case '\r' -> sb.append("\\r");
-                case '\t' -> sb.append("\\t");
-                case 0 -> sb.append("\\0");
-                default -> {
-                    if (Character.isISOControl(c)) {
-                        sb.append("\\u{").append(Integer.toHexString(c)).append('}');
-                    } else {
-                        sb.appendCodePoint(c);
-                    }
-                }
-            }
-        });
-        return sb.append('"').toString();
     }
 
     /** An unmodifiable copy, or null. */

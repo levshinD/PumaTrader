@@ -69,10 +69,27 @@ From `OrderCore::filled`:
 
 Add one generated test per row of the transition table, plus one per status checking that every event outside the table is rejected.
 
+## Step 8a and 8b
+
+Step 8 lands as two PRs.
+
+- **8a** (`model/orders`): `OrderStatusTransitions`, `OrderCore` (a port of `OrderCore::apply` with its handlers: pending commands and their causation ids, pending quantity upsizes, amendment outcomes, restated fills, overfills, fill-report orders, commissions, slippage), the sealed `Order` interface, `OrderBase` and the four types, `Order.fromInit` and `Order.fromEvents`, and `OrderException` with upstream's error kinds and messages.
+- **8b**: `OrderFillVoided` handling (`apply` throws `INVALID_ORDER_EVENT` for it in 8a), `fill_totals_through`, the `Voided` settle paths, and the upstream tests that use voids (`test_amendment_*void*`, the restated-fill void parts, `test_matching_liquidity_side`).
+- Not ported, with no later step yet: `prepend_events`, `to_order_status_report` and `to_own_book_order` (the execution engine and order book bring them), serde round trips (the event journal, phase 6) and upstream's legacy serde tuple test.
+
+Tests in 8a:
+
+- The upstream tests of `orders/mod.rs` that 8a covers, and of the four type files (`OrderTypesTest`). Upstream's serde comparisons become `OrderTestKit.state`, a snapshot of every field including the pending-command state, compared between the live order and its replay through `fromEvents`.
+- `OrderStatusTransitionsTest`: the 90 rules, extracted from upstream's source into `orders/order-status-transitions.csv`, one test each, plus every unlisted pair per status.
+- `OrderStateMachinePropertiesTest` (jqwik): the properties below over random sequences of every event kind and the four types.
+- `OrderSequenceOracleTest`: 22 scripted sequences run through NautilusTrader (`oracle/order_sequences.py`) and compared step by step: refusal and message, status, quantities, average price, `ts_closed` and `Display`. Where the oracle wheel (2.0.0rc11) is behind the pinned commit, `order-sequences-pinned.tsv` holds the pinned result with the upstream tests that pin it, and the test fails once the oracle agrees so the row can go. One row so far: an update down to the filled quantity closes the order at `3bc9d273`, while rc11 keeps it partly filled.
+
 ## Properties (jqwik)
 
-- Random event sequences through the state machine never reach a status the table does not allow, and a rejected event never changes the order.
-- `filledQty + leavesQty == quantity` while there is no overfill.
+- A refused event leaves the whole order state unchanged, and an accepted one appends exactly that event.
+- Replaying an order's events through `Order.fromEvents` rebuilds the same state.
+- Closed orders hold no pending commands or pending upsizes, and open orders have no `tsClosed` unless a pending command keeps the close time of a zero-leaves update for a refusal to restore.
+- `leavesQty == max(quantity - filledQty, 0)` and `overfillQty == max(filledQty - quantity, 0)` (no voids in 8a).
 - Average price lies between the lowest and highest fill price.
 
 ## Deliberate differences from NautilusTrader
@@ -81,4 +98,6 @@ Add one generated test per row of the transition table, plus one per status chec
 - No `OrderAny` enum dispatch: a sealed `Order` interface over the four final classes does the same.
 - `OrderEvent` has only the common fields. Upstream's trait has about 50 accessors that return `None` for events without the field; Java callers switch on the sealed type instead.
 - No `OrderEventAny`: the sealed `OrderEvent` interface does the same.
-- `EventStrings.debugStr` escapes quotes, backslashes and control characters as Rust's `str` `Debug` does, but not the other characters Rust deems unprintable. It is only used for `exec_algorithm_params` in strings.
+- `RustDebug.str` (`puma-core`) escapes quotes, backslashes and control characters as Rust's `str` `Debug` does, but not the other characters Rust deems unprintable. Event strings use it for `exec_algorithm_params`, and order strings use `RustDebug.optionUstrList` for `tags`.
+- Upstream's `test_calculate_avg_px_high_precision` uses 16 decimals; PumaTrader keeps standard precision (9 decimals, CLAUDE.md), so the port checks the same quotient behaviour at 9.
+- Order equality is by client order id across types, as upstream's `OrderAny` `PartialEq`.

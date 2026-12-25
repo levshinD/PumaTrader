@@ -1,0 +1,789 @@
+// -------------------------------------------------------------------------------------------------
+//  PumaTrader. Derived from NautilusTrader, Copyright (C) 2015-2026 Nautech Systems Pty Ltd.
+//  Modifications Copyright (C) 2026 PumaTrader contributors.
+//  Ported from: nautilus_trader/crates/model/src/orders/stubs.rs @ 3bc9d273
+//
+//  Licensed under the GNU Lesser General Public License Version 3.0 (the "License");
+//  You may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at https://www.gnu.org/licenses/lgpl-3.0.en.html
+// -------------------------------------------------------------------------------------------------
+
+package io.pumatrader.model.orders;
+
+import io.pumatrader.core.UUID4;
+import io.pumatrader.model.enums.ContingencyType;
+import io.pumatrader.model.enums.LiquiditySide;
+import io.pumatrader.model.enums.OrderSide;
+import io.pumatrader.model.enums.OrderType;
+import io.pumatrader.model.enums.TimeInForce;
+import io.pumatrader.model.enums.TriggerType;
+import io.pumatrader.model.events.order.OrderAccepted;
+import io.pumatrader.model.events.order.OrderCancelDenied;
+import io.pumatrader.model.events.order.OrderCancelRejected;
+import io.pumatrader.model.events.order.OrderCanceled;
+import io.pumatrader.model.events.order.OrderDenied;
+import io.pumatrader.model.events.order.OrderEmulated;
+import io.pumatrader.model.events.order.OrderExpired;
+import io.pumatrader.model.events.order.OrderFilled;
+import io.pumatrader.model.events.order.OrderModifyDenied;
+import io.pumatrader.model.events.order.OrderModifyRejected;
+import io.pumatrader.model.events.order.OrderPendingCancel;
+import io.pumatrader.model.events.order.OrderPendingUpdate;
+import io.pumatrader.model.events.order.OrderRejected;
+import io.pumatrader.model.events.order.OrderReleased;
+import io.pumatrader.model.events.order.OrderSubmitted;
+import io.pumatrader.model.events.order.OrderTriggered;
+import io.pumatrader.model.events.order.OrderUpdated;
+import io.pumatrader.model.identifiers.AccountId;
+import io.pumatrader.model.identifiers.ClientOrderId;
+import io.pumatrader.model.identifiers.ExecAlgorithmId;
+import io.pumatrader.model.identifiers.InstrumentId;
+import io.pumatrader.model.identifiers.OrderListId;
+import io.pumatrader.model.identifiers.PositionId;
+import io.pumatrader.model.identifiers.StrategyId;
+import io.pumatrader.model.identifiers.TradeId;
+import io.pumatrader.model.identifiers.TraderId;
+import io.pumatrader.model.identifiers.VenueOrderId;
+import io.pumatrader.model.types.Currency;
+import io.pumatrader.model.types.Money;
+import io.pumatrader.model.types.Price;
+import io.pumatrader.model.types.Quantity;
+import java.util.List;
+import java.util.Map;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Upstream's order test fixtures: {@code OrderTestBuilder}, {@code TestOrderEventStubs},
+ * {@code OrderFilledTestBuilder} and {@code TestOrderStubs}, with the event specs' defaults.
+ */
+final class OrderTestKit {
+
+    private OrderTestKit() {}
+
+    static final TraderId TRADER_ID = new TraderId("TRADER-001");
+    static final StrategyId STRATEGY_ID = new StrategyId("S-001");
+    static final InstrumentId AUDUSD_SIM = InstrumentId.parse("AUD/USD.SIM");
+    static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
+    static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
+    static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
+    static final UUID4 TEST_UUID = UUID4.parse("16578139-a945-4b65-b46c-bc131a15d8e7");
+
+    static Quantity qty(String value) {
+        return Quantity.parse(value);
+    }
+
+    static Price px(String value) {
+        return Price.parse(value);
+    }
+
+    static UUID4 uuid(int n) {
+        return UUID4.parse(String.format("00000000-0000-4000-8000-%012d", n));
+    }
+
+    // --- Orders ------------------------------------------------------------------------------
+
+    static OrderBuilder order(OrderType kind) {
+        return new OrderBuilder(kind);
+    }
+
+    static OrderBuilder market() {
+        return order(OrderType.MARKET).quantity(qty("100000"));
+    }
+
+    static OrderBuilder limit() {
+        return order(OrderType.LIMIT).quantity(qty("100000")).price(px("1.00000"));
+    }
+
+    /** Upstream's {@code OrderTestBuilder}: AUD/USD.SIM, BUY, GTC and test IDs by default. */
+    static final class OrderBuilder {
+        OrderType kind;
+        TraderId traderId = TRADER_ID;
+        StrategyId strategyId = STRATEGY_ID;
+        InstrumentId instrumentId = AUDUSD_SIM;
+        ClientOrderId clientOrderId = CLIENT_ORDER_ID;
+        OrderSide side = OrderSide.BUY;
+        @Nullable Quantity quantity;
+        @Nullable Price price;
+        @Nullable Price triggerPrice;
+        TriggerType triggerType = TriggerType.DEFAULT;
+        TimeInForce timeInForce = TimeInForce.GTC;
+        @Nullable Long expireTime;
+        boolean reduceOnly;
+        boolean postOnly;
+        boolean quoteQuantity;
+        @Nullable Quantity displayQty;
+        @Nullable TriggerType emulationTrigger;
+        @Nullable InstrumentId triggerInstrumentId;
+        @Nullable ContingencyType contingencyType;
+        @Nullable OrderListId orderListId;
+        @Nullable List<ClientOrderId> linkedOrderIds;
+        @Nullable ClientOrderId parentOrderId;
+        @Nullable ExecAlgorithmId execAlgorithmId;
+        @Nullable Map<String, String> execAlgorithmParams;
+        @Nullable ClientOrderId execSpawnId;
+        @Nullable List<String> tags;
+        UUID4 initId = TEST_UUID;
+        long tsInit;
+        boolean submit;
+        boolean reconciliation;
+
+        OrderBuilder(OrderType kind) {
+            this.kind = kind;
+        }
+
+        OrderBuilder kind(OrderType value) {
+            kind = value;
+            return this;
+        }
+
+        OrderBuilder traderId(TraderId value) {
+            traderId = value;
+            return this;
+        }
+
+        OrderBuilder strategyId(StrategyId value) {
+            strategyId = value;
+            return this;
+        }
+
+        OrderBuilder instrumentId(InstrumentId value) {
+            instrumentId = value;
+            return this;
+        }
+
+        OrderBuilder clientOrderId(ClientOrderId value) {
+            clientOrderId = value;
+            return this;
+        }
+
+        OrderBuilder clientOrderId(String value) {
+            return clientOrderId(new ClientOrderId(value));
+        }
+
+        OrderBuilder side(OrderSide value) {
+            side = value;
+            return this;
+        }
+
+        OrderBuilder quantity(Quantity value) {
+            quantity = value;
+            return this;
+        }
+
+        OrderBuilder quantity(String value) {
+            return quantity(qty(value));
+        }
+
+        OrderBuilder price(Price value) {
+            price = value;
+            return this;
+        }
+
+        OrderBuilder price(String value) {
+            return price(px(value));
+        }
+
+        OrderBuilder triggerPrice(Price value) {
+            triggerPrice = value;
+            return this;
+        }
+
+        OrderBuilder triggerPrice(String value) {
+            return triggerPrice(px(value));
+        }
+
+        OrderBuilder triggerType(TriggerType value) {
+            triggerType = value;
+            return this;
+        }
+
+        OrderBuilder timeInForce(TimeInForce value) {
+            timeInForce = value;
+            return this;
+        }
+
+        OrderBuilder expireTime(@Nullable Long value) {
+            expireTime = value;
+            return this;
+        }
+
+        OrderBuilder reduceOnly(boolean value) {
+            reduceOnly = value;
+            return this;
+        }
+
+        OrderBuilder postOnly(boolean value) {
+            postOnly = value;
+            return this;
+        }
+
+        OrderBuilder quoteQuantity(boolean value) {
+            quoteQuantity = value;
+            return this;
+        }
+
+        OrderBuilder displayQty(@Nullable Quantity value) {
+            displayQty = value;
+            return this;
+        }
+
+        OrderBuilder emulationTrigger(@Nullable TriggerType value) {
+            emulationTrigger = value;
+            return this;
+        }
+
+        OrderBuilder triggerInstrumentId(@Nullable InstrumentId value) {
+            triggerInstrumentId = value;
+            return this;
+        }
+
+        OrderBuilder contingencyType(@Nullable ContingencyType value) {
+            contingencyType = value;
+            return this;
+        }
+
+        OrderBuilder orderListId(@Nullable OrderListId value) {
+            orderListId = value;
+            return this;
+        }
+
+        OrderBuilder linkedOrderIds(@Nullable List<ClientOrderId> value) {
+            linkedOrderIds = value;
+            return this;
+        }
+
+        OrderBuilder parentOrderId(@Nullable ClientOrderId value) {
+            parentOrderId = value;
+            return this;
+        }
+
+        OrderBuilder execAlgorithmId(@Nullable ExecAlgorithmId value) {
+            execAlgorithmId = value;
+            return this;
+        }
+
+        OrderBuilder execAlgorithmParams(@Nullable Map<String, String> value) {
+            execAlgorithmParams = value;
+            return this;
+        }
+
+        OrderBuilder execSpawnId(@Nullable ClientOrderId value) {
+            execSpawnId = value;
+            return this;
+        }
+
+        OrderBuilder tags(@Nullable List<String> value) {
+            tags = value;
+            return this;
+        }
+
+        OrderBuilder initId(UUID4 value) {
+            initId = value;
+            return this;
+        }
+
+        OrderBuilder tsInit(long value) {
+            tsInit = value;
+            return this;
+        }
+
+        /** Marks the order's {@code OrderInitialized} as created by reconciliation. */
+        OrderBuilder reconciliation(boolean value) {
+            reconciliation = value;
+            return this;
+        }
+
+        /** Applies an {@code OrderSubmitted} for account ACCOUNT-001 after building. */
+        OrderBuilder submit(boolean value) {
+            submit = value;
+            return this;
+        }
+
+        <B extends OrderBase.Builder<B, ?>> B common(B builder) {
+            builder.traderId(traderId).strategyId(strategyId).instrumentId(instrumentId)
+                    .clientOrderId(clientOrderId).orderSide(side)
+                    .quantity(java.util.Objects.requireNonNull(quantity, "quantity not set"))
+                    .timeInForce(timeInForce).reduceOnly(reduceOnly).quoteQuantity(quoteQuantity)
+                    .contingencyType(contingencyType).orderListId(orderListId)
+                    .linkedOrderIds(linkedOrderIds).parentOrderId(parentOrderId)
+                    .execAlgorithmId(execAlgorithmId).execAlgorithmParams(execAlgorithmParams)
+                    .execSpawnId(execSpawnId).tags(tags).initId(initId).tsInit(tsInit);
+            return builder;
+        }
+
+        <B extends OrderBase.RestingBuilder<B, ?>> B resting(B builder) {
+            return common(builder).expireTime(expireTime).displayQty(displayQty)
+                    .emulationTrigger(emulationTrigger).triggerInstrumentId(triggerInstrumentId);
+        }
+
+        OrderBase build() {
+            OrderBase order = switch (kind) {
+                case MARKET -> common(MarketOrder.builder()).build();
+                case LIMIT -> resting(LimitOrder.builder())
+                        .price(java.util.Objects.requireNonNull(price, "price not set"))
+                        .postOnly(postOnly).build();
+                case STOP_MARKET -> resting(StopMarketOrder.builder())
+                        .triggerPrice(java.util.Objects.requireNonNull(triggerPrice,
+                                "trigger price not set"))
+                        .triggerType(triggerType).build();
+                case STOP_LIMIT -> resting(StopLimitOrder.builder())
+                        .price(java.util.Objects.requireNonNull(price, "price not set"))
+                        .triggerPrice(java.util.Objects.requireNonNull(triggerPrice,
+                                "trigger price not set"))
+                        .triggerType(triggerType).postOnly(postOnly).build();
+                default -> throw new IllegalArgumentException("unsupported in 8a: " + kind);
+            };
+            if (reconciliation) {
+                order = (OrderBase) Order.fromInit(withReconciliation(order.initEvent()));
+            }
+            if (submit) {
+                order.apply(event(order).account(new AccountId("ACCOUNT-001")).submitted());
+            }
+            return order;
+        }
+    }
+
+    /** The order's observable state, which two orders with the same history share. */
+    record State(String status, String quantities, String prices, String commissions,
+            String timestamps, String ids, String pending, String flags, int events) {}
+
+    static State state(OrderBase order) {
+        return new State(
+                order.status() + " prev=" + order.previousStatus(),
+                order.quantity() + " filled=" + order.filledQty() + " leaves=" + order.leavesQty()
+                        + " over=" + order.overfillQty() + " voided=" + order.voidedQty(),
+                order.price() + " trigger=" + order.triggerPrice() + " avg=" + order.avgPx()
+                        + " slip=" + order.slippage(),
+                order.commissions().toString(),
+                order.tsSubmitted() + " " + order.tsAccepted() + " " + order.tsClosed() + " "
+                        + order.tsLast(),
+                order.venueOrderId() + " " + order.venueOrderIds() + " " + order.accountId()
+                        + " " + order.positionId() + " " + order.tradeIds() + " "
+                        + order.lastTradeId(),
+                order.core.pendingState() + " limit=" + order.pendingFillQuantityLimit()
+                        + " update=" + order.hasPendingUpdateCommand() + " cancel="
+                        + order.hasPendingCancelCommand(),
+                order.liquiditySide() + " " + order.isQuoteQuantity() + " "
+                        + order.emulationTrigger() + " " + order.tags() + " "
+                        + order.isTriggered(),
+                order.eventCount());
+    }
+
+    /** The order rebuilt from its own history. */
+    static OrderBase replay(Order order) {
+        return (OrderBase) Order.fromEvents(order.events());
+    }
+
+    /** {@code init} as reconciliation would have created it. */
+    static io.pumatrader.model.events.order.OrderInitialized withReconciliation(
+            io.pumatrader.model.events.order.OrderInitialized init) {
+        return new io.pumatrader.model.events.order.OrderInitialized(
+                init.traderId(), init.strategyId(), init.instrumentId(), init.clientOrderId(),
+                init.orderSide(), init.orderType(), init.quantity(), init.timeInForce(),
+                init.postOnly(), init.reduceOnly(), init.quoteQuantity(), true, init.eventId(),
+                init.tsEvent(), init.tsInit(), init.price(), init.activationPrice(),
+                init.triggerPrice(), init.triggerType(), init.limitOffset(),
+                init.trailingOffset(), init.trailingOffsetType(), init.expireTime(),
+                init.displayQty(), init.emulationTrigger(), init.triggerInstrumentId(),
+                init.contingencyType(), init.orderListId(), init.linkedOrderIds(),
+                init.parentOrderId(), init.execAlgorithmId(), init.execAlgorithmParams(),
+                init.execSpawnId(), init.tags(), init.causationId());
+    }
+
+    // --- Events ------------------------------------------------------------------------------
+
+    /** An event builder with the order's IDs and upstream's spec defaults. */
+    static EventBuilder event(Order order) {
+        return new EventBuilder(order);
+    }
+
+    /** Upstream's {@code TestOrderStubs::make_accepted_order}. */
+    static <T extends Order> T accepted(T order) {
+        order.apply(event(order).account(ACCOUNT_ID).venueOrderId("V-001").accepted());
+        return order;
+    }
+
+    /** Upstream's {@code TestOrderStubs::make_filled_order}. */
+    static <T extends Order> T filled(T order, LiquiditySide liquiditySide) {
+        accepted(order);
+        order.apply(fill(order).liquiditySide(liquiditySide).build());
+        return order;
+    }
+
+    /** Upstream's {@code OrderFilledTestBuilder}. */
+    static FillBuilder fill(Order order) {
+        return new FillBuilder(order);
+    }
+
+    static final class EventBuilder {
+        final Order order;
+        @Nullable AccountId accountId;
+        @Nullable VenueOrderId venueOrderId;
+        @Nullable UUID4 causationId;
+        @Nullable Quantity quantity;
+        @Nullable Price price;
+        @Nullable Price triggerPrice;
+        @Nullable Price protectionPrice;
+        @Nullable String reason;
+        UUID4 eventId = TEST_UUID;
+        long tsEvent;
+        long tsInit;
+        boolean reconciliation;
+        boolean isQuoteQuantity;
+        boolean duePostOnly;
+        Price releasedPrice = px("1.00000");
+
+        EventBuilder(Order order) {
+            this.order = order;
+        }
+
+        EventBuilder account(AccountId value) {
+            accountId = value;
+            return this;
+        }
+
+        EventBuilder account(String value) {
+            return account(new AccountId(value));
+        }
+
+        EventBuilder venueOrderId(@Nullable VenueOrderId value) {
+            venueOrderId = value;
+            return this;
+        }
+
+        EventBuilder venueOrderId(String value) {
+            return venueOrderId(new VenueOrderId(value));
+        }
+
+        EventBuilder causation(@Nullable UUID4 value) {
+            causationId = value;
+            return this;
+        }
+
+        EventBuilder quantity(@Nullable Quantity value) {
+            quantity = value;
+            return this;
+        }
+
+        EventBuilder quantity(String value) {
+            return quantity(qty(value));
+        }
+
+        EventBuilder price(@Nullable Price value) {
+            price = value;
+            return this;
+        }
+
+        EventBuilder price(String value) {
+            return price(px(value));
+        }
+
+        EventBuilder triggerPrice(@Nullable Price value) {
+            triggerPrice = value;
+            return this;
+        }
+
+        EventBuilder triggerPrice(String value) {
+            return triggerPrice(px(value));
+        }
+
+        EventBuilder protectionPrice(@Nullable Price value) {
+            protectionPrice = value;
+            return this;
+        }
+
+        EventBuilder reason(String value) {
+            reason = value;
+            return this;
+        }
+
+        EventBuilder eventId(UUID4 value) {
+            eventId = value;
+            return this;
+        }
+
+        EventBuilder ts(long value) {
+            tsEvent = value;
+            return this;
+        }
+
+        EventBuilder tsInit(long value) {
+            tsInit = value;
+            return this;
+        }
+
+        EventBuilder reconciliation(boolean value) {
+            reconciliation = value;
+            return this;
+        }
+
+        EventBuilder isQuoteQuantity(boolean value) {
+            isQuoteQuantity = value;
+            return this;
+        }
+
+        EventBuilder duePostOnly(boolean value) {
+            duePostOnly = value;
+            return this;
+        }
+
+        EventBuilder releasedPrice(Price value) {
+            releasedPrice = value;
+            return this;
+        }
+
+        private AccountId accountOrDefault() {
+            return accountId != null ? accountId : ACCOUNT_ID;
+        }
+
+        private String reasonOrDefault() {
+            return reason != null ? reason : "TEST";
+        }
+
+        OrderSubmitted submitted() {
+            return new OrderSubmitted(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), accountOrDefault(), eventId, tsEvent, tsInit,
+                    causationId);
+        }
+
+        OrderAccepted accepted() {
+            return new OrderAccepted(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), venueOrderId != null ? venueOrderId : VENUE_ORDER_ID,
+                    accountOrDefault(), eventId, tsEvent, tsInit, reconciliation, causationId);
+        }
+
+        OrderRejected rejected() {
+            return new OrderRejected(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), accountOrDefault(), reasonOrDefault(), eventId, tsEvent,
+                    tsInit, reconciliation, duePostOnly, causationId);
+        }
+
+        OrderDenied denied() {
+            return new OrderDenied(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), reasonOrDefault(), eventId, tsEvent, tsInit,
+                    causationId);
+        }
+
+        OrderEmulated emulated() {
+            return new OrderEmulated(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), eventId, tsEvent, tsInit, causationId);
+        }
+
+        OrderReleased released() {
+            return new OrderReleased(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), releasedPrice, eventId, tsEvent, tsInit, causationId);
+        }
+
+        OrderCanceled canceled() {
+            return new OrderCanceled(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
+                    accountId, reason, causationId);
+        }
+
+        OrderExpired expired() {
+            return new OrderExpired(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
+                    accountId, causationId);
+        }
+
+        OrderTriggered triggered() {
+            return new OrderTriggered(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
+                    accountId, causationId);
+        }
+
+        OrderPendingUpdate pendingUpdate() {
+            return new OrderPendingUpdate(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), accountId, eventId, tsEvent,
+                    tsInit, reconciliation, venueOrderId, causationId, quantity);
+        }
+
+        OrderPendingCancel pendingCancel() {
+            return new OrderPendingCancel(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), accountId, eventId, tsEvent,
+                    tsInit, reconciliation, venueOrderId, causationId);
+        }
+
+        OrderModifyRejected modifyRejected() {
+            return new OrderModifyRejected(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
+                    tsEvent, tsInit, reconciliation, venueOrderId, accountId, causationId);
+        }
+
+        OrderCancelRejected cancelRejected() {
+            return new OrderCancelRejected(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
+                    tsEvent, tsInit, reconciliation, venueOrderId, accountId, causationId);
+        }
+
+        OrderModifyDenied modifyDenied() {
+            return new OrderModifyDenied(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
+                    tsEvent, tsInit, venueOrderId, accountId, causationId);
+        }
+
+        OrderCancelDenied cancelDenied() {
+            return new OrderCancelDenied(order.traderId(), order.strategyId(),
+                    order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
+                    tsEvent, tsInit, venueOrderId, accountId, causationId);
+        }
+
+        /** An {@code OrderUpdated}; the quantity defaults to the spec's 100,000. */
+        OrderUpdated updated() {
+            return new OrderUpdated(order.traderId(), order.strategyId(), order.instrumentId(),
+                    order.clientOrderId(), venueOrderId, accountId,
+                    quantity != null ? quantity : qty("100000"), price, triggerPrice,
+                    protectionPrice, isQuoteQuantity, eventId, tsEvent, tsInit, reconciliation,
+                    causationId);
+        }
+    }
+
+    /**
+     * Upstream's {@code OrderFilledTestBuilder}: the trade ID is the client order ID with O
+     * replaced by E, the quantity the order's, the price 1.0, MAKER, and 2 USD commission.
+     */
+    static final class FillBuilder {
+        final Order order;
+        @Nullable TradeId tradeId;
+        @Nullable PositionId positionId;
+        boolean withoutPositionId;
+        @Nullable Price lastPx;
+        @Nullable Quantity lastQty;
+        LiquiditySide liquiditySide = LiquiditySide.MAKER;
+        @Nullable Money commission;
+        boolean withoutCommission;
+        long tsEvent;
+        @Nullable AccountId accountId;
+        @Nullable VenueOrderId venueOrderId;
+        Currency currency = Currency.USD;
+        boolean reconciliation;
+        @Nullable UUID4 causationId;
+        @Nullable InstrumentId instrumentId;
+        @Nullable OrderSide side;
+        UUID4 eventId = TEST_UUID;
+
+        FillBuilder(Order order) {
+            this.order = order;
+        }
+
+        FillBuilder tradeId(String value) {
+            tradeId = new TradeId(value);
+            return this;
+        }
+
+        FillBuilder positionId(String value) {
+            positionId = new PositionId(value);
+            withoutPositionId = false;
+            return this;
+        }
+
+        FillBuilder withoutPositionId() {
+            withoutPositionId = true;
+            return this;
+        }
+
+        FillBuilder lastPx(Price value) {
+            lastPx = value;
+            return this;
+        }
+
+        FillBuilder lastPx(String value) {
+            return lastPx(px(value));
+        }
+
+        FillBuilder lastQty(Quantity value) {
+            lastQty = value;
+            return this;
+        }
+
+        FillBuilder lastQty(String value) {
+            return lastQty(qty(value));
+        }
+
+        FillBuilder liquiditySide(LiquiditySide value) {
+            liquiditySide = value;
+            return this;
+        }
+
+        FillBuilder commission(Money value) {
+            commission = value;
+            withoutCommission = false;
+            return this;
+        }
+
+        FillBuilder commission(String value) {
+            return commission(Money.parse(value));
+        }
+
+        FillBuilder withoutCommission() {
+            withoutCommission = true;
+            return this;
+        }
+
+        FillBuilder ts(long value) {
+            tsEvent = value;
+            return this;
+        }
+
+        FillBuilder account(String value) {
+            accountId = new AccountId(value);
+            return this;
+        }
+
+        FillBuilder venueOrderId(String value) {
+            venueOrderId = new VenueOrderId(value);
+            return this;
+        }
+
+        FillBuilder currency(Currency value) {
+            currency = value;
+            return this;
+        }
+
+        FillBuilder reconciliation(boolean value) {
+            reconciliation = value;
+            return this;
+        }
+
+        FillBuilder causation(@Nullable UUID4 value) {
+            causationId = value;
+            return this;
+        }
+
+        FillBuilder instrumentId(InstrumentId value) {
+            instrumentId = value;
+            return this;
+        }
+
+        FillBuilder eventId(UUID4 value) {
+            eventId = value;
+            return this;
+        }
+
+        FillBuilder side(OrderSide value) {
+            side = value;
+            return this;
+        }
+
+        OrderFilled build() {
+            VenueOrderId venue = venueOrderId != null ? venueOrderId
+                    : order.venueOrderId() != null ? order.venueOrderId() : VENUE_ORDER_ID;
+            AccountId account = accountId != null ? accountId
+                    : order.accountId() != null ? order.accountId() : ACCOUNT_ID;
+            TradeId trade = tradeId != null ? tradeId
+                    : new TradeId(order.clientOrderId().value().replace('O', 'E'));
+            PositionId position = withoutPositionId ? null
+                    : positionId != null ? positionId
+                    : order.positionId() != null ? order.positionId() : new PositionId("1");
+            Money fee = withoutCommission ? null
+                    : commission != null ? commission : Money.parse("2 USD");
+            return new OrderFilled(order.traderId(), order.strategyId(),
+                    instrumentId != null ? instrumentId : order.instrumentId(),
+                    order.clientOrderId(), venue, account, trade,
+                    side != null ? side : order.orderSide(), order.orderType(),
+                    lastQty != null ? lastQty : order.quantity(),
+                    lastPx != null ? lastPx : px("1.0"), currency, liquiditySide, eventId,
+                    tsEvent, 0, reconciliation, position, fee, null, causationId);
+        }
+    }
+}
