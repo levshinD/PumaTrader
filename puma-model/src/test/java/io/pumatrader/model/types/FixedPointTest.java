@@ -13,8 +13,10 @@ package io.pumatrader.model.types;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.pumatrader.core.Decimal;
 import java.math.BigInteger;
 import java.math.RoundingMode;
+import java.util.function.LongSupplier;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
@@ -51,8 +53,12 @@ class FixedPointTest {
         "65, 1, 6", "75, 1, 8", "5, 0, 5", "12345, 39, 0",
     })
     void bankersRound(long mantissa, int excess, long expected) {
-        assertThat(FixedPoint.bankersRound(Int128.of(mantissa), excess)).isEqualTo(Int128.of(expected));
-        assertThat(FixedPoint.bankersRound(Int128.of(-mantissa), excess)).isEqualTo(Int128.of(-expected));
+        assertThat(FixedPoint.bankersRound(BigInteger.valueOf(mantissa), excess)).isEqualTo(BigInteger.valueOf(expected));
+        assertThat(FixedPoint.bankersRound(BigInteger.valueOf(-mantissa), excess)).isEqualTo(BigInteger.valueOf(-expected));
+        if (excess <= 18) {
+            assertThat(FixedPoint.bankersRound(mantissa, excess)).isEqualTo(expected);
+            assertThat(FixedPoint.bankersRound(-mantissa, excess)).isEqualTo(-expected);
+        }
     }
 
     @Property
@@ -60,8 +66,11 @@ class FixedPointTest {
             @ForAll long mantissa, @ForAll @IntRange(min = 0, max = 25) int excess) {
         BigInteger expected = new java.math.BigDecimal(BigInteger.valueOf(mantissa), excess)
                 .setScale(0, RoundingMode.HALF_EVEN).toBigIntegerExact();
-        assertThat(FixedPoint.bankersRound(Int128.of(mantissa), excess).toString())
+        assertThat(FixedPoint.bankersRound(BigInteger.valueOf(mantissa), excess).toString())
                 .isEqualTo(expected.toString());
+        if (excess <= 18) {
+            assertThat(FixedPoint.bankersRound(mantissa, excess)).isEqualTo(expected.longValueExact());
+        }
     }
 
     @ParameterizedTest
@@ -122,9 +131,9 @@ class FixedPointTest {
 
     @Test
     void mantissaExponentAllowsTheLargestScaleFactor() {
-        assertThat(FixedPoint.mantissaExponentToFixed(Int128.of(1), 29, 0).toString())
+        assertThat(FixedPoint.mantissaExponentToFixed(BigInteger.valueOf(1), 29, 0).toString())
                 .isEqualTo("1" + "0".repeat(38));
-        assertThatThrownBy(() -> FixedPoint.mantissaExponentToFixed(Int128.of(1), 30, 0))
+        assertThatThrownBy(() -> FixedPoint.mantissaExponentToFixed(BigInteger.valueOf(1), 30, 0))
                 .hasMessage("Exponent 30 produces scale factor 10^39 which exceeds i128 range");
     }
 
@@ -216,24 +225,58 @@ class FixedPointTest {
     }
 
     @Test
-    void int128ArithmeticAtTheLimits() {
-        Int128 max = FixedPoint.parseDecimalMantissa(I128_MAX).value();
-        assertThat(max.timesTenPlus(0, false)).isNull();
-        assertThat(max.toString()).isEqualTo(I128_MAX);
-        assertThat(max.fitsLong()).isFalse();
-        assertThat(Int128.of(Long.MIN_VALUE).fitsLong()).isTrue();
-        assertThat(Int128.of(Long.MIN_VALUE).toLong()).isEqualTo(Long.MIN_VALUE);
-        assertThat(Int128.of(-120).divideByTen()).isEqualTo(Int128.of(-12));
-        assertThat(Int128.of(-123).lastDigit()).isEqualTo(3);
-        assertThat(Int128.of(0).negate()).isEqualTo(Int128.ZERO);
+    void scalingKeepsTheI128Limits() {
+        BigInteger max = new BigInteger(I128_MAX);
+        BigInteger min = new BigInteger(I128_MIN);
+        // Nine decimals in, nine out: no scaling, so the limits themselves pass.
+        assertThat(FixedPoint.mantissaExponentToFixed(max, -9, 9)).isEqualTo(max);
+        assertThat(FixedPoint.mantissaExponentToFixed(min, -9, 9)).isEqualTo(min);
+        BigInteger largest = max.divide(BigInteger.TEN);
+        assertThat(FixedPoint.mantissaExponentToFixed(largest, -8, 8))
+                .isEqualTo(largest.multiply(BigInteger.TEN));
+        for (BigInteger tooBig : new BigInteger[] {
+            largest.add(BigInteger.ONE), largest.add(BigInteger.ONE).negate()}) {
+            assertThatThrownBy(() -> FixedPoint.mantissaExponentToFixed(tooBig, -8, 8))
+                    .hasMessage("Overflow when scaling mantissa to fixed precision");
+        }
+    }
+
+    @Test
+    void mantissaIsWideOnlyBeyondLong() {
+        for (long limit : new long[] {Long.MIN_VALUE, Long.MAX_VALUE}) {
+            FixedPoint.Mantissa parsed = FixedPoint.parseDecimalMantissa(Long.toString(limit));
+            assertThat(parsed.wide()).isNull();
+            assertThat(parsed.small()).isEqualTo(limit);
+        }
+        assertThat(FixedPoint.parseDecimalMantissa("9223372036854775808").wide()).isNotNull();
+        assertThat(FixedPoint.parseDecimalMantissa("-9223372036854775809").signum()).isEqualTo(-1);
     }
 
     @Property
-    void int128MatchesBigInteger(@ForAll long a, @ForAll @IntRange(min = 0, max = 19) int exponent) {
-        Int128 scaled = Int128.of(a).timesPow10(exponent);
-        BigInteger expected = BigInteger.valueOf(a).multiply(BigInteger.TEN.pow(exponent));
-        assertThat(scaled).isNotNull();
-        assertThat(scaled.toString()).isEqualTo(expected.toString());
-        assertThat(scaled.fitsLong()).isEqualTo(expected.bitLength() < 64);
+    void longPathMatchesBigIntegerPath(@ForAll long mantissa,
+            @ForAll @IntRange(min = 0, max = 18) int shrink,
+            @ForAll @IntRange(min = -40, max = 40) int exponent,
+            @ForAll @IntRange(min = 0, max = 9) int precision, @ForAll boolean unsigned) {
+        long value = mantissa / FixedPoint.pow10(shrink);
+        assertThat(rawOrError(() -> FixedPoint.mantissaExponentToRaw(
+                        value, exponent, precision, "test", "Raw", "Value", unsigned)))
+                .isEqualTo(rawOrError(() -> FixedPoint.mantissaExponentToRaw(
+                        BigInteger.valueOf(value), exponent, precision, "test", "Raw", "Value",
+                        unsigned)));
+    }
+
+    private static String rawOrError(LongSupplier conversion) {
+        try {
+            return Long.toString(conversion.getAsLong());
+        } catch (IllegalArgumentException e) {
+            return String.valueOf(e.getMessage());
+        }
+    }
+
+    @Property
+    void mantissaOfReadsAllDecimalWords(@ForAll int lo, @ForAll int mid, @ForAll int hi,
+            @ForAll boolean negative) {
+        Decimal decimal = Decimal.ofParts(lo, mid, hi, negative, 0);
+        assertThat(FixedPoint.mantissaOf(decimal)).isEqualTo(new BigInteger(decimal.toString()));
     }
 }

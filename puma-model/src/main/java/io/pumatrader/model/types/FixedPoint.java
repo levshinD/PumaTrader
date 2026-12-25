@@ -11,6 +11,8 @@
 package io.pumatrader.model.types;
 
 import io.pumatrader.core.Decimal;
+import java.math.BigInteger;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Fixed-point helpers shared by {@link Price}, {@link Quantity} and {@link Money}: raw values are
@@ -27,6 +29,12 @@ public final class FixedPoint {
     public static final long FIXED_SCALAR = 1_000_000_000L;
 
     private static final long[] POWERS_OF_10 = new long[19];
+
+    /** Bits in the magnitude of Rust's {@code i128}; {@link BigInteger#bitLength} excludes the sign. */
+    private static final int I128_BITS = 127;
+
+    /** Returned by the {@code long} path when the value needs the {@link BigInteger} path. */
+    private static final long NEEDS_WIDE = Long.MIN_VALUE;
 
     static {
         long power = 1;
@@ -136,21 +144,19 @@ public final class FixedPoint {
     /**
      * Rust's {@code mantissa_exponent_to_fixed_i128}: rounds {@code mantissa × 10^exponent} to
      * {@code precision} decimals with banker's rounding and returns the raw value at nine
-     * decimals.
+     * decimals. The range checks keep upstream's {@code i128} overflow points.
      *
      * @throws IllegalArgumentException with upstream's message if the precision is invalid or the
      *     result leaves the i128 range
      */
-    static Int128 mantissaExponentToFixed(Int128 mantissa, int exponent, int precision) {
+    static BigInteger mantissaExponentToFixed(BigInteger mantissa, int exponent, int precision) {
         checkFixedPrecision(precision);
-        int targetScale = Math.max(FIXED_PRECISION, precision);
         int fractionDigits = -exponent;
-        Int128 value = mantissa;
+        BigInteger value = mantissa;
         if (fractionDigits > precision) {
-            value = value.bankersRound(fractionDigits - precision);
+            value = bankersRound(value, fractionDigits - precision);
         }
-        int scaleAfterRounding = Math.min(fractionDigits, precision);
-        int scaleExponent = targetScale - scaleAfterRounding;
+        int scaleExponent = FIXED_PRECISION - Math.min(fractionDigits, precision);
         if (scaleExponent == 0) {
             return value;
         }
@@ -158,37 +164,92 @@ public final class FixedPoint {
             throw new IllegalArgumentException("Exponent " + exponent + " produces scale factor 10^"
                     + scaleExponent + " which exceeds i128 range");
         }
-        Int128 scaled = value.timesPow10(scaleExponent);
-        if (scaled == null) {
+        BigInteger scaled = value.multiply(BigInteger.TEN.pow(scaleExponent));
+        if (scaled.bitLength() > I128_BITS) {
             throw new IllegalArgumentException("Overflow when scaling mantissa to fixed precision");
         }
         return scaled;
     }
 
     /**
-     * Rust's {@code mantissa_exponent_to_raw_checked} for a {@code long} raw type: converts, then
-     * requires the result to fit.
+     * {@link #mantissaExponentToFixed} in {@code long} arithmetic, or {@link #NEEDS_WIDE} when a
+     * step does not fit. A genuine result of {@code Long.MIN_VALUE} also takes the wide path.
      */
-    static long mantissaExponentToRaw(Int128 mantissa, int exponent, int precision,
+    private static long mantissaExponentToFixedLong(long mantissa, int exponent, int precision) {
+        int fractionDigits = -exponent;
+        long value = mantissa;
+        if (fractionDigits > precision) {
+            int excess = fractionDigits - precision;
+            if (excess >= POWERS_OF_10.length) {
+                return NEEDS_WIDE;
+            }
+            value = bankersRound(value, excess);
+        }
+        int scaleExponent = FIXED_PRECISION - Math.min(fractionDigits, precision);
+        if (scaleExponent >= POWERS_OF_10.length) {
+            return NEEDS_WIDE;
+        }
+        long scale = POWERS_OF_10[scaleExponent];
+        long low = value * scale;
+        return Math.multiplyHigh(value, scale) == low >> 63 ? low : NEEDS_WIDE;
+    }
+
+    /**
+     * Rust's {@code mantissa_exponent_to_raw_checked} for a {@code long} raw type: converts, then
+     * requires the result to fit. Falls back to {@link BigInteger} when a step overflows a
+     * {@code long}, and for every error.
+     */
+    static long mantissaExponentToRaw(long mantissa, int exponent, int precision,
             String context, String rawTypeName, String valueTypeName, boolean unsigned) {
         checkFixedPrecision(precision);
-        Int128 raw;
-        if (mantissa.isZero()) {
-            raw = Int128.ZERO;
-        } else {
-            try {
-                raw = mantissaExponentToFixed(mantissa, exponent, precision);
-            } catch (IllegalArgumentException e) {
-                throw new IllegalArgumentException("Overflow in " + context + " (mantissa="
-                        + mantissa + ", exponent=" + exponent + ", precision=" + precision + ")",
-                        e);
-            }
+        if (mantissa == 0) {
+            return 0;
         }
-        if (!raw.fitsLong() || (unsigned && raw.negative())) {
+        long raw = mantissaExponentToFixedLong(mantissa, exponent, precision);
+        if (raw != NEEDS_WIDE && !(unsigned && raw < 0)) {
+            return raw;
+        }
+        return mantissaExponentToRaw(BigInteger.valueOf(mantissa), exponent, precision, context,
+                rawTypeName, valueTypeName, unsigned);
+    }
+
+    /** As the {@code long} overload, for a mantissa of any i128 size. */
+    static long mantissaExponentToRaw(BigInteger mantissa, int exponent, int precision,
+            String context, String rawTypeName, String valueTypeName, boolean unsigned) {
+        checkFixedPrecision(precision);
+        if (mantissa.signum() == 0) {
+            return 0;
+        }
+        BigInteger raw;
+        try {
+            raw = mantissaExponentToFixed(mantissa, exponent, precision);
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Overflow in " + context + " (mantissa="
+                    + mantissa + ", exponent=" + exponent + ", precision=" + precision + ")", e);
+        }
+        if (!fitsLong(raw) || (unsigned && raw.signum() < 0)) {
             throw new IllegalArgumentException(
                     "Raw value " + raw + " exceeds " + rawTypeName + " range for " + valueTypeName);
         }
-        return raw.toLong();
+        return raw.longValue();
+    }
+
+    static boolean fitsLong(BigInteger value) {
+        return value.bitLength() < Long.SIZE;
+    }
+
+    /** The signed mantissa of a {@link Decimal}, as rust_decimal's {@code mantissa()}. */
+    static BigInteger mantissaOf(Decimal value) {
+        long low = (value.lo() & 0xFFFF_FFFFL) | ((long) value.mid() << 32);
+        BigInteger magnitude;
+        if (value.hi() == 0 && low >= 0) {
+            magnitude = BigInteger.valueOf(low);
+        } else {
+            magnitude = BigInteger.valueOf(value.hi() & 0xFFFF_FFFFL).shiftLeft(32)
+                    .or(BigInteger.valueOf(low >>> 32)).shiftLeft(32)
+                    .or(BigInteger.valueOf(low & 0xFFFF_FFFFL));
+        }
+        return value.isSignNegative() ? magnitude.negate() : magnitude;
     }
 
     /** Checks Rust's {@code i8} range for an exponent. */
@@ -199,8 +260,39 @@ public final class FixedPoint {
         return exponent;
     }
 
-    /** A parsed decimal string: the signed mantissa and the number of fractional digits. */
-    record Mantissa(Int128 value, int precision) {}
+    /**
+     * A parsed decimal string: the signed mantissa and the number of fractional digits.
+     *
+     * @param small the mantissa when {@code wide} is null, otherwise zero
+     * @param wide the mantissa when it does not fit a {@code long}, otherwise null
+     * @param precision the number of fractional digits
+     */
+    record Mantissa(long small, @Nullable BigInteger wide, int precision) {
+
+        static Mantissa of(BigInteger value, int precision) {
+            return fitsLong(value)
+                    ? new Mantissa(value.longValue(), null, precision)
+                    : new Mantissa(0, value, precision);
+        }
+
+        BigInteger value() {
+            return wide != null ? wide : BigInteger.valueOf(small);
+        }
+
+        int signum() {
+            return wide != null ? wide.signum() : Long.signum(small);
+        }
+
+        /** {@link FixedPoint#mantissaExponentToRaw} with this mantissa. */
+        long toRaw(int exponent, int targetPrecision, String context, String rawTypeName,
+                String valueTypeName, boolean unsigned) {
+            return wide != null
+                    ? mantissaExponentToRaw(wide, exponent, targetPrecision, context, rawTypeName,
+                            valueTypeName, unsigned)
+                    : mantissaExponentToRaw(small, exponent, targetPrecision, context, rawTypeName,
+                            valueTypeName, unsigned);
+        }
+    }
 
     /**
      * Rust's {@code parse_decimal_mantissa}: an optional sign, digits, and an optional point and
@@ -232,16 +324,27 @@ public final class FixedPoint {
         if (shortForm && !allAsciiDigits(digits)) {
             throw new IllegalArgumentException("Invalid decimal value '" + value + "'");
         }
-        Int128 mantissa = Int128.ZERO;
-        for (int i = 0; i < digits.length(); i++) {
-            Int128 next = mantissa.timesTenPlus(digits.charAt(i) - '0', negative);
-            if (next == null) {
-                throw new IllegalArgumentException(
-                        "Decimal value '" + value + "' exceeds i128 range");
-            }
-            mantissa = next;
+        int start = 0;
+        while (start < digits.length() && digits.charAt(start) == '0') {
+            start++;
         }
-        return new Mantissa(mantissa, precision);
+        int significant = digits.length() - start;
+        if (significant < POWERS_OF_10.length) {
+            long mantissa = 0;
+            for (int i = start; i < digits.length(); i++) {
+                mantissa = mantissa * 10 + (digits.charAt(i) - '0');
+            }
+            return new Mantissa(negative ? -mantissa : mantissa, null, precision);
+        }
+        // i128 holds at most 39 digits; checking first keeps very long input cheap.
+        BigInteger mantissa = significant > 39 ? null : new BigInteger(digits.substring(start));
+        if (mantissa != null && negative) {
+            mantissa = mantissa.negate();
+        }
+        if (mantissa == null || mantissa.bitLength() > I128_BITS) {
+            throw new IllegalArgumentException("Decimal value '" + value + "' exceeds i128 range");
+        }
+        return Mantissa.of(mantissa, precision);
     }
 
     private static boolean allAsciiDigits(String digits) {
@@ -374,8 +477,34 @@ public final class FixedPoint {
         return out.append(digits, integer.length(), digits.length()).toString();
     }
 
-    /** Rust's {@code bankers_round}, exposed for tests of the rounding rule itself. */
-    static Int128 bankersRound(Int128 mantissa, int excess) {
-        return mantissa.bankersRound(excess);
+    /**
+     * Rust's {@code bankers_round(mantissa, excess)}: drops {@code excess} decimal digits, rounding
+     * half to even.
+     */
+    static BigInteger bankersRound(BigInteger mantissa, int excess) {
+        if (excess == 0) {
+            return mantissa;
+        }
+        if (excess >= 39) {
+            return BigInteger.ZERO;
+        }
+        BigInteger divisor = BigInteger.TEN.pow(excess);
+        BigInteger[] parts = mantissa.divideAndRemainder(divisor);
+        int half = parts[1].abs().shiftLeft(1).compareTo(divisor);
+        boolean roundAway = half > 0 || (half == 0 && parts[0].testBit(0));
+        return roundAway ? parts[0].add(BigInteger.valueOf(mantissa.signum())) : parts[0];
+    }
+
+    /** {@link #bankersRound(BigInteger, int)} for {@code excess} from 0 to 18. */
+    static long bankersRound(long mantissa, int excess) {
+        if (excess == 0) {
+            return mantissa;
+        }
+        long divisor = POWERS_OF_10[excess];
+        long quotient = mantissa / divisor;
+        long remainder = Math.abs(mantissa % divisor);
+        long half = divisor / 2;
+        boolean roundAway = remainder > half || (remainder == half && (quotient & 1) != 0);
+        return roundAway ? quotient + Long.signum(mantissa) : quotient;
     }
 }

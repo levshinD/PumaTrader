@@ -12,6 +12,7 @@ package io.pumatrader.model.types;
 
 import io.pumatrader.core.Check;
 import io.pumatrader.core.Decimal;
+import java.math.BigInteger;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -136,12 +137,12 @@ public record Quantity(long raw, byte precision) implements Comparable<Quantity>
             throw new IllegalArgumentException("Error parsing `input` string '" + value
                     + "' as Decimal: " + e.getMessage(), e);
         }
-        if (parsed.value().signum() < 0) {
+        if (parsed.signum() < 0) {
             throw new IllegalArgumentException("Decimal value '" + clean
                     + "' is negative, Quantity must be non-negative");
         }
         int exponent = -FixedPoint.checkExponent(parsed.precision());
-        long raw = FixedPoint.mantissaExponentToRaw(parsed.value(), exponent, parsed.precision(),
+        long raw = parsed.toRaw(exponent, parsed.precision(),
                 "Quantity::from_str", "QuantityRaw", "Quantity", true);
         return fromRaw(raw, parsed.precision());
     }
@@ -158,13 +159,13 @@ public record Quantity(long raw, byte precision) implements Comparable<Quantity>
             throw new IllegalArgumentException("Decimal value '" + decimal
                     + "' is negative, Quantity must be non-negative");
         }
-        Int128 raw = FixedPoint.mantissaExponentToFixed(
-                Int128.ofMantissa(decimal), -decimal.scale(), precision);
-        if (!raw.fitsLong() || raw.negative()) {
+        BigInteger raw = FixedPoint.mantissaExponentToFixed(
+                FixedPoint.mantissaOf(decimal), -decimal.scale(), precision);
+        if (!FixedPoint.fitsLong(raw) || raw.signum() < 0) {
             throw new IllegalArgumentException(
                     "Decimal value exceeds QuantityRaw range [0, " + RAW_MAX + "]");
         }
-        long value = raw.toLong();
+        long value = raw.longValue();
         if (value > RAW_MAX) {
             throw new IllegalArgumentException(
                     "Raw value " + value + " exceeds QUANTITY_RAW_MAX=" + RAW_MAX + " for Quantity");
@@ -190,7 +191,7 @@ public record Quantity(long raw, byte precision) implements Comparable<Quantity>
             throw new IllegalArgumentException(
                     "Quantity mantissa must be non-negative, was " + mantissa);
         }
-        long raw = FixedPoint.mantissaExponentToRaw(Int128.of(mantissa),
+        long raw = FixedPoint.mantissaExponentToRaw(mantissa,
                 FixedPoint.checkExponent(exponent), precision, "Quantity::from_mantissa_exponent",
                 "QuantityRaw", "Quantity", true);
         return fromRaw(raw, precision);
