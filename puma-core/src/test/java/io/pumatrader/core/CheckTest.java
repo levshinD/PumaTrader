@@ -58,4 +58,65 @@ class CheckTest {
         assertThatThrownBy(() -> Check.equal("a", "b", "lhs", "rhs"))
                 .hasMessage("'lhs' String of a was not equal to 'rhs' String of b");
     }
+
+    @Test
+    void predicates() {
+        assertThatCode(() -> Check.predicateTrue(true, "msg")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> Check.predicateTrue(false, "msg")).hasMessage("msg");
+        assertThatCode(() -> Check.predicateFalse(false, "msg")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> Check.predicateFalse(true, "msg")).hasMessage("msg");
+    }
+
+    @Test
+    void validStringUtf8Rejects() {
+        assertThatThrownBy(() -> Check.validStringUtf8("", "value"))
+                .hasMessage("invalid string for 'value', was empty");
+        assertThatThrownBy(() -> Check.validStringUtf8(" \u2003 ", "value"))
+                .hasMessage("invalid string for 'value', was all whitespace");
+    }
+
+    @Test
+    void validStringAsciiOptional() {
+        assertThatCode(() -> Check.validStringAsciiOptional(null, "value")).doesNotThrowAnyException();
+        assertThatCode(() -> Check.validStringAsciiOptional("ok", "value")).doesNotThrowAnyException();
+        assertThatThrownBy(() -> Check.validStringAsciiOptional(" ", "value"))
+                .hasMessage("invalid string for 'value', was all whitespace");
+    }
+
+    @Test
+    void passingChecksDoNotThrow() {
+        assertThatCode(() -> {
+            Check.stringContains("TRADER-001", "-", "value");
+            Check.equal("a", "a", "lhs", "rhs");
+            Check.positive(1, "qty");
+            Check.positive(Decimal.parse("0.1"), "qty");
+            Check.nonNegative(0L, "qty");
+            Check.nonNegative(0.0, "x");
+            Check.inRangeInclusive(0, 0, 10, "n");
+            Check.inRangeInclusive(10, 0, 10, "n");
+            Check.inRangeInclusive(0.0 - 1e-16, 0.0, 1.0, "x");
+        }).doesNotThrowAnyException();
+    }
+
+    @Test
+    void decimalAndDoubleMessages() {
+        assertThatThrownBy(() -> Check.positive(Decimal.parse("0.00"), "qty"))
+                .hasMessage("invalid Decimal for 'qty' not positive, was 0.00");
+        assertThatThrownBy(() -> Check.positive(Decimal.parse("-1"), "qty"))
+                .hasMessage("invalid Decimal for 'qty' not positive, was -1");
+        assertThatThrownBy(() -> Check.nonNegative(Double.NaN, "x"))
+                .hasMessage("invalid f64 for 'x', was NaN");
+        assertThatThrownBy(() -> Check.nonNegative(-0.5, "x"))
+                .hasMessage("invalid f64 for 'x' negative, was -0.5");
+        assertThatThrownBy(() -> Check.inRangeInclusive(Double.POSITIVE_INFINITY, 0.0, 1.0, "x"))
+                .hasMessage("invalid f64 for 'x', was Infinity");
+        assertThatThrownBy(() -> Check.inRangeInclusive(1.1, 0.0, 1.0, "x"))
+                .hasMessage("invalid f64 for 'x' not in range [0.0, 1.0], was 1.1");
+        assertThatThrownBy(() -> Check.inRangeInclusive(-0.1, 0.0, 1.0, "x"))
+                .hasMessage("invalid f64 for 'x' not in range [0.0, 1.0], was -0.1");
+        assertThatThrownBy(() -> Check.inRangeInclusive(-1, 0, 10, "n"))
+                .hasMessage("invalid long for 'n' not in range [0, 10], was -1");
+        assertThatThrownBy(() -> Check.equal(1L, 2, "lhs", "rhs"))
+                .hasMessage("'lhs' Long of 1 was not equal to 'rhs' Integer of 2");
+    }
 }

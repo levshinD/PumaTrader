@@ -116,6 +116,66 @@ class DecimalTest {
         assertThatThrownBy(Decimal.MAX::unscaledValueExact).isInstanceOf(ArithmeticException.class);
     }
 
+    // Division paths that random operands almost never reach. Inputs found by fuzzing an
+    // instrumented copy, or built by hand; results from rust_decimal 1.43.0 directly.
+
+    @ParameterizedTest(name = "{0} / {1} = {2}")
+    @CsvSource({
+        // Long division guesses a digit one too high and adds the divisor back (Knuth D6).
+        "7922816.2495817593519834398720, 792281.62495817593521981882367, 9.999999999999999999728949457",
+        "396140.81275578912868334043135, 39614.081275578912868334043136, 10.00000000000000000000",
+        "39614.081257132168794624491530, 396140.81257132168796771975167, 0.0999999999999999999945789892",
+        "39614081.266355540833626750976, 3961408126635554083577423462.3, 0.000000000000000000010",
+        // Hacker's Delight's divmnu test case for the add-back step.
+        "604462910088780974129152, 140737488420863, 4294967295.9999694824218892106",
+        // The quotient passes 2^96 while taking in more digits, and is scaled back by ten.
+        "396.14081257132168796771975168, 0.000000000000005, 79228162514264337.59354395034",
+        "396140.81257132168796771975169, 0.0000000000000000005, 792281625142643375935439.5034",
+        "396140812571321.68796771975168, 0.0000000005, 792281625142643375935439.5034",
+        // The quotient is 2^96 − 1 at scale 28 and rounds up past it.
+        "7.9228162514264337593543950328, 0.9999999999999999999999999999, 7.922816251426433759354395034",
+        "7.9228162514264337593543950320, 0.9999999999999999999999999998, 7.922816251426433759354395034",
+    })
+    void rareDivisionPathsMatchRustDecimal(String a, String b, String expected) {
+        assertThat(d(a).divide(d(b)).toString()).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "79228162514264337593543950335, 0.1",
+        "79228162514264337593543950335, 0.9999999999999999999999999999",
+    })
+    void divisionOverflowIsReported(String a, String b) {
+        assertThat(d(a).checkedDivide(d(b))).isNull();
+        assertThatThrownBy(() -> d(a).divide(d(b))).isInstanceOf(ArithmeticException.class);
+    }
+
+    @ParameterizedTest(name = "{0} at {1} dp")
+    @CsvSource({
+        // value, dp, AWAY_FROM_ZERO, TO_ZERO, MIDPOINT_AWAY_FROM_ZERO, MIDPOINT_TOWARD_ZERO
+        "2.5, 0, 3, 2, 3, 2",
+        "-2.5, 0, -3, -2, -3, -2",
+        "1.0001, 2, 1.01, 1.00, 1.00, 1.00",
+        "-1.0001, 2, -1.01, -1.00, -1.00, -1.00",
+        "1.20, 1, 1.2, 1.2, 1.2, 1.2",
+        "0.000, 1, 0.0, 0.0, 0.0, 0.0",
+    })
+    void roundingStrategiesMatchRustDecimal(String value, int dp, String away, String toZero,
+            String midAway, String midToward) {
+        Decimal x = d(value);
+        assertThat(x.roundDp(dp, Decimal.RoundingStrategy.AWAY_FROM_ZERO).toString()).isEqualTo(away);
+        assertThat(x.roundDp(dp, Decimal.RoundingStrategy.TO_ZERO).toString()).isEqualTo(toZero);
+        assertThat(x.roundDp(dp, Decimal.RoundingStrategy.MIDPOINT_AWAY_FROM_ZERO).toString())
+                .isEqualTo(midAway);
+        assertThat(x.roundDp(dp, Decimal.RoundingStrategy.MIDPOINT_TOWARD_ZERO).toString())
+                .isEqualTo(midToward);
+    }
+
+    @Test
+    void roundDpRejectsNegativePlaces() {
+        assertThatThrownBy(() -> d("1.5").roundDp(-1)).hasMessage("`dp` must be non-negative, was -1");
+    }
+
     // Properties against BigDecimal, for results that rust_decimal computes exactly.
 
     @Provide
