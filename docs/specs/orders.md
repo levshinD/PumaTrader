@@ -14,19 +14,24 @@ Out of scope: `MarketToLimit`, `MarketIfTouched`, `LimitIfTouched`, trailing sto
 | Java | Rust |
 | --- | --- |
 | `io.pumatrader.model.events.order.*` | `crates/model/src/events/order/*.rs` |
-| `io.pumatrader.model.events.order.OrderDeniedReason` | `crates/model/src/events/order/denied_reason.rs` |
 | `io.pumatrader.model.orders.OrderStatusTransitions` | `crates/model/src/orders/mod.rs` (`OrderStatus::transition`, lines 225–320) |
 | `io.pumatrader.model.orders.OrderCore` and `Order` | `crates/model/src/orders/mod.rs` (`Order` trait, `OrderCore`) |
 | `io.pumatrader.model.orders.{MarketOrder,LimitOrder,StopMarketOrder,StopLimitOrder}` | `crates/model/src/orders/{market,limit,stop_market,stop_limit}.rs` |
 
 ## Events
 
-- A sealed `OrderEvent` interface, one record per event: `OrderInitialized`, `OrderDenied`, `OrderEmulated`, `OrderReleased`, `OrderSubmitted`, `OrderAccepted`, `OrderRejected`, `OrderCanceled`, `OrderExpired`, `OrderTriggered`, `OrderPendingUpdate`, `OrderPendingCancel`, `OrderModifyRejected`, `OrderCancelRejected`, `OrderUpdated`, `OrderFilled`, `OrderFillVoided`. Also port `OrderCancelDenied` and `OrderModifyDenied`, which are not in the transition table (they are rejections before the order reaches the venue).
-- Every event carries `traderId`, `strategyId`, `instrumentId`, `clientOrderId`, `eventId` (`UUID4`), `tsEvent`, `tsInit`, `reconciliation`, and nullable `causationId`. Venue-side events add `venueOrderId` and `accountId` where upstream has them.
-- `OrderFilled` carries `tradeId`, `orderSide`, `orderType`, `lastQty`, `lastPx`, `currency`, `liquiditySide`, nullable `positionId` and `commission`, and nullable `info`.
-- `OrderInitialized` carries the full order definition (side, type, quantity, time in force, post-only, reduce-only, quote quantity, price, trigger price and type, expire time, display quantity, and the out-of-scope fields as nullable).
-- Events are immutable records. Validate in compact constructors as the upstream `new_checked` methods do.
-- `info` and the exec-algorithm params are insertion-ordered maps (`LinkedHashMap` wrapped unmodifiable), matching upstream `IndexMap` (CLAUDE.md determinism rules).
+Step 7. Package `io.pumatrader.model.events.order`.
+
+- A sealed `OrderEvent` interface with only the fields every event has: `traderId`, `strategyId`, `instrumentId`, `clientOrderId`, `eventId` (`UUID4`), `tsEvent`, `tsInit`, `reconciliation`, nullable `causationId`, plus `kind()` (an `OrderEventType`), `typeName()` and `toDebugString()`.
+- One record per event: `OrderInitialized`, `OrderDenied`, `OrderEmulated`, `OrderReleased`, `OrderSubmitted`, `OrderAccepted`, `OrderRejected`, `OrderCanceled`, `OrderExpired`, `OrderTriggered`, `OrderPendingUpdate`, `OrderPendingCancel`, `OrderModifyDenied`, `OrderModifyRejected`, `OrderCancelDenied`, `OrderCancelRejected`, `OrderUpdated`, `OrderFilled`, `OrderFillVoided`. Each has upstream's fields in upstream's order, and `recordsHaveUpstreamFieldsInUpstreamOrder` pins them.
+- Event-specific fields are kept as upstream has them: `releasedPrice`, `duePostOnly`, `protectionPrice`, `isQuoteQuantity`, `correctionId`, `isReopened`, `commissionVoided`, `info`, and on `OrderInitialized` the trailing, contingency, exec-algorithm and `tags` fields. Events without a `reconciliation` field (denials, emulation, release, submission) return false, as upstream.
+- Optional fields are nullable record components, and `expireTime` is a nullable `Long`. Events are internal engine messages, and a record cannot hide a nullable field behind an `Optional` accessor without renaming it.
+- `OrderInitialized` validates as upstream's `new_checked`: "`linked_order_ids` is required for contingent orders" and "`exec_spawn_id` is required when `exec_algorithm_id` is set" (`IllegalArgumentException`).
+- `linkedOrderIds` and `tags` are unmodifiable list copies; `info` and `execAlgorithmParams` are unmodifiable `LinkedHashMap` copies, matching upstream `IndexMap` (CLAUDE.md determinism rules). Null stays null, and an empty list stays empty, because upstream prints the two differently.
+- `toString()` is upstream's `Display` and `toDebugString()` its `Debug`. Both are checked against the oracle for every event (`oracle/order_event_strings.py`, `OrderEventStringsTest`).
+- `OrderEventType` lists upstream's 20 kinds. `PARTIALLY_FILLED` is never an event's kind: a fill is `FILLED`, and the order decides whether it is partly filled.
+- `OrderDeniedReason` (49 typed denial reasons) moves to phase 3 with the risk engine, its only user. `OrderDenied` stores its reason as text, as upstream.
+- `OrderFilled.splitForPositionFlip` moves to phase 3 with the execution engine, as the positions spec already places the split there. It needs the position arithmetic from step 9.
 
 ## State machine
 
@@ -60,7 +65,7 @@ From `OrderCore::filled`:
 
 - `orders/mod.rs` (162 tests): the transition table, fills, average price, voids, duplicates, pending-state restores, slippage.
 - `orders/{market,limit,stop_market,stop_limit}.rs` (about 12 each): construction and validation.
-- `events/order/*.rs`: construction, validation and string forms.
+- `events/order/*.rs`: construction, validation and string forms. The serialization tests wait for the event journal (phase 6); `denied_reason.rs`, the batch events and `snapshot.rs` are out of scope.
 
 Add one generated test per row of the transition table, plus one per status checking that every event outside the table is rejected.
 
@@ -74,3 +79,6 @@ Add one generated test per row of the transition table, plus one per status chec
 
 - Four order types only; the rest join as strategies need them.
 - No `OrderAny` enum dispatch: a sealed `Order` interface over the four final classes does the same.
+- `OrderEvent` has only the common fields. Upstream's trait has about 50 accessors that return `None` for events without the field; Java callers switch on the sealed type instead.
+- No `OrderEventAny`: the sealed `OrderEvent` interface does the same.
+- `EventStrings.debugStr` escapes quotes, backslashes and control characters as Rust's `str` `Debug` does, but not the other characters Rust deems unprintable. It is only used for `exec_algorithm_params` in strings.

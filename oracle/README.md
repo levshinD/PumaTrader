@@ -24,6 +24,16 @@ oracle/.venv/bin/python oracle/run_example.py
 
 Test data is downloaded from the NautilusTrader GitHub repository at the release tag of the installed wheel.
 
+## Order event strings
+
+`order_event_strings.py` writes NautilusTrader's `str` and `repr` of every order event, one case per row, for `puma-model`'s `OrderEventStringsTest`:
+
+```bash
+oracle/.venv/bin/python -I oracle/order_event_strings.py > puma-model/src/test/resources/oracle/order-event-strings.tsv
+```
+
+The Java test builds the same event for each case name, so change both together.
+
 ## Decimal vectors
 
 `decimal-vectors/` is a Rust program pinned to `rust_decimal = 1.43.0`, the version NautilusTrader uses. It writes the test vectors that `puma-core`'s `DecimalVectorTest` replays (ADR 0004). Its `rust-toolchain.toml` pins Rust 1.101.0, which rustup installs for that folder only.
