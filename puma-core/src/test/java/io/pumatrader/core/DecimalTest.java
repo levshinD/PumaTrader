@@ -176,6 +176,31 @@ class DecimalTest {
         assertThatThrownBy(() -> d("1.5").roundDp(-1)).hasMessage("`dp` must be non-negative, was -1");
     }
 
+    @ParameterizedTest(name = "{0}")
+    @CsvSource({
+        // From rust_decimal 1.43.0 Decimal::from_scientific: input, result, scale.
+        "1e7, 10000000, 0", "1.5e3, 1500, 0", "1.234e-2, 0.01234, 5", "5E-3, 0.005, 3",
+        "1.50e1, 15.0, 1", "1e+5, 100000, 0", "1.2E10, 12000000000, 0",
+        "7.9e28, 79000000000000000000000000000, 0",
+    })
+    void parseScientificMatchesRustDecimal(String input, String expected, int scale) {
+        Decimal value = Decimal.parseScientific(input);
+        assertThat(value.toString()).isEqualTo(expected);
+        assertThat(value.scale()).isEqualTo(scale);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @CsvSource(delimiter = '|', value = {
+        "1e-29|Scale exceeds the maximum precision allowed: 29 > 28",
+        "1e29|Scale exceeds the maximum precision allowed: 29 > 28",
+        "8e28|Number exceeds maximum value that can be represented.",
+        "1e|Failed to parse", "1e1.5|Failed to parse", "abc|Failed to parse",
+    })
+    void parseScientificErrorsMatchRustDecimal(String input, String message) {
+        assertThatThrownBy(() -> Decimal.parseScientific(input))
+                .isInstanceOf(NumberFormatException.class).hasMessage(message);
+    }
+
     // Properties against BigDecimal, for results that rust_decimal computes exactly.
 
     @Provide
