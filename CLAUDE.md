@@ -70,7 +70,7 @@ Rust-shaped Java and is not accepted.
 | Ownership and borrowing | The single engine thread owns the state; messages between threads are immutable |
 | `Rc<RefCell<…>>` shared state | Owned by one component, which others reach through the cache or the bus |
 | `#[cfg(test)]` tests | JUnit 5 tests in the module's `src/test`; port the upstream tests that cover behaviour |
-| Builders and `Default` | Static factory methods or records with compact constructors that validate |
+| Builders and `Default` | Static factory methods or records with compact constructors that validate. Types with many optional terms (instruments) are final classes with a builder whose `build()` validates |
 
 Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and keep their intent.
 

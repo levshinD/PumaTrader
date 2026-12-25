@@ -160,9 +160,10 @@ public final class Check {
     /**
      * Formats a {@code double} as Rust's {@code Display} for {@code f64} does, so messages match
      * upstream: the shortest digits that round-trip, never an exponent, no {@code .0} on whole
-     * numbers, and {@code NaN}, {@code inf} and {@code -inf}. For messages only. Checked against
-     * Rust on 20,000 random doubles: one differed, in the 17th significant digit, where both
-     * strings round-trip to the same double.
+     * numbers, and {@code NaN}, {@code inf} and {@code -inf}. Used for messages, and by the
+     * instruments' {@code makePrice} and {@code makeQty}, which parse this text as upstream parses
+     * Rust's. Checked against Rust on 20,000 random doubles: one differed, in the 17th significant
+     * digit, where both strings round-trip to the same double.
      */
     public static String f64(double value) {
         if (Double.isNaN(value)) {

@@ -14,7 +14,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.pumatrader.model.enums.CurrencyType;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Predicate;
 import org.junit.jupiter.api.Test;
@@ -154,6 +157,117 @@ class CurrencyTest {
         }
     }
 
+    /** Upstream's {@code EXPECTED_CURRENCIES}: every built-in currency's metadata, sorted. */
+    private static final List<String> EXPECTED_CURRENCIES = List.of(
+            "1INCH|8|0|1inch Network|Crypto",
+            "AAVE|8|0|Aave|Crypto",
+            "ACA|8|0|Acala Token|Crypto",
+            "ADA|6|0|Cardano|Crypto",
+            "APT|8|0|Aptos|Crypto",
+            "ARB|8|0|Arbitrum|Crypto",
+            "AUD|2|36|Australian dollar|Fiat",
+            "AVAX|8|0|Avalanche|Crypto",
+            "BCH|8|0|Bitcoin Cash|Crypto",
+            "BIO|8|0|BioPassport|Crypto",
+            "BNB|8|0|Binance Coin|Crypto",
+            "BRL|2|986|Brazilian real|Fiat",
+            "BRZ|8|0|Brazilian Digital Token|Crypto",
+            "BSV|8|0|Bitcoin SV|Crypto",
+            "BTC|8|0|Bitcoin|Crypto",
+            "BTTC|8|0|BitTorrent|Crypto",
+            "BUSD|8|0|Binance USD|Crypto",
+            "CAD|2|124|Canadian dollar|Fiat",
+            "CAKE|8|0|PancakeSwap|Crypto",
+            "CHF|2|756|Swiss franc|Fiat",
+            "CNH|2|0|Chinese yuan (offshore)|Fiat",
+            "CNY|2|156|Chinese yuan|Fiat",
+            "CRV|8|0|Curve DAO Token|Crypto",
+            "CZK|2|203|Czech koruna|Fiat",
+            "DASH|8|0|Dash|Crypto",
+            "DKK|2|208|Danish krone|Fiat",
+            "DOGE|8|0|Dogecoin|Crypto",
+            "DOT|8|0|Polkadot|Crypto",
+            "ENA|8|0|Ethena|Crypto",
+            "EOS|8|0|EOS|Crypto",
+            "ETHW|8|0|EthereumPoW|Crypto",
+            "ETH|8|0|Ethereum|Crypto",
+            "EUR|2|978|Euro|Fiat",
+            "FDUSD|8|0|First Digital USD|Crypto",
+            "GBP|2|826|British Pound|Fiat",
+            "GWEI|8|0|Gwei|Crypto",
+            "HKD|2|344|Hong Kong dollar|Fiat",
+            "HUF|2|348|Hungarian forint|Fiat",
+            "HYPE|8|0|Hyperliquid|Crypto",
+            "ILS|2|376|Israeli new shekel|Fiat",
+            "INR|2|356|Indian rupee|Fiat",
+            "JOE|8|0|JOE|Crypto",
+            "JPY|0|392|Japanese yen|Fiat",
+            "KRW|0|410|South Korean won|Fiat",
+            "LINK|8|0|Chainlink|Crypto",
+            "LTC|8|0|Litecoin|Crypto",
+            "LUNA|8|0|Terra|Crypto",
+            "MAMUSD|8|0|MAMUSD|Crypto",
+            "MXN|2|484|Mexican peso|Fiat",
+            "NBT|8|0|NanoByte Token|Crypto",
+            "NOK|2|578|Norwegian krone|Fiat",
+            "NZD|2|554|New Zealand dollar|Fiat",
+            "PLN|2|985|Polish złoty|Fiat",
+            "POL|8|0|Polygon|Crypto",
+            "PROVE|8|0|Prove AI|Crypto",
+            "RLUSD|8|0|Ripple USD|Crypto",
+            "RUB|2|643|Russian ruble|Fiat",
+            "SAR|2|682|Saudi riyal|Fiat",
+            "SEK|2|752|Swedish krona|Fiat",
+            "SGD|2|702|Singapore dollar|Fiat",
+            "SHIB|8|0|Shiba Inu|Crypto",
+            "SOL|8|0|Solana|Crypto",
+            "SUI|8|0|Sui|Crypto",
+            "THB|2|764|Thai baht|Fiat",
+            "TON|8|0|Toncoin|Crypto",
+            "TRX|8|0|TRON|Crypto",
+            "TRYB|8|0|BiLira|Crypto",
+            "TRY|2|949|Turkish lira|Fiat",
+            "TUSD|8|0|TrueUSD|Crypto",
+            "TWD|2|901|New Taiwan dollar|Fiat",
+            "UNI|8|0|Uniswap|Crypto",
+            "USDC.e|6|0|USD Coin (PoS)|Crypto",
+            "USDC|8|0|USD Coin|Crypto",
+            "USDG|8|0|Global Dollar|Crypto",
+            "USDP|8|0|Pax Dollar|Crypto",
+            "USDT|8|0|Tether|Crypto",
+            "USD|2|840|United States dollar|Fiat",
+            "VTC|8|0|Vertcoin|Crypto",
+            "WBTC|8|0|Wrapped Bitcoin|Crypto",
+            "WSB|8|0|WallStreetBets DApp|Crypto",
+            "XAG|2|961|Silver (one troy ounce)|CommodityBacked",
+            "XAU|2|959|Gold (one troy ounce)|CommodityBacked",
+            "XBT|8|0|Bitcoin|Crypto",
+            "XEC|8|0|eCash|Crypto",
+            "XLM|8|0|Stellar Lumen|Crypto",
+            "XMR|8|0|Monero|Crypto",
+            "XPT|2|962|Platinum (one troy ounce)|CommodityBacked",
+            "XRP|6|0|XRP|Crypto",
+            "XTZ|6|0|Tezos|Crypto",
+            "ZAR|2|710|South African rand|Fiat",
+            "ZEC|8|0|Zcash|Crypto",
+            "pUSD|6|0|Polymarket USD|Crypto");
+
+    @Test
+    void builtInMetadataMatchesUpstreamPinnedList() {
+        List<String> actual = new ArrayList<>();
+        for (Currency c : Currencies.builtIn()) {
+            String type = switch (c.currencyType()) {
+                case CRYPTO -> "Crypto";
+                case FIAT -> "Fiat";
+                case COMMODITY_BACKED -> "CommodityBacked";
+            };
+            actual.add(c.code() + "|" + c.precision() + "|" + c.iso4217() + "|" + c.name() + "|"
+                    + type);
+        }
+        Collections.sort(actual);
+        assertThat(actual).containsExactlyElementsOf(EXPECTED_CURRENCIES);
+    }
+
     @Test
     void builtInCodesAreUniqueAndSatisfyInvariants() {
         Set<String> codes = new HashSet<>();
@@ -165,7 +279,7 @@ class CurrencyTest {
                 assertThat(currency.iso4217()).as(currency.code()).isZero();
             }
         }
-        assertThat(codes).hasSize(91);
+        assertThat(codes).hasSize(EXPECTED_CURRENCIES.size());
     }
 
     @Test

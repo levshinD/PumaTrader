@@ -41,6 +41,8 @@ class EnumsTest {
                     ContingencyType::fromValue, e -> ((ContingencyType) e).value()),
             spec("CurrencyType", CurrencyType.values(), CurrencyType::parse, CurrencyType::fromValue,
                     e -> ((CurrencyType) e).value()),
+            spec("ExerciseStyle", ExerciseStyle.values(), ExerciseStyle::parse, ExerciseStyle::fromValue,
+                    e -> ((ExerciseStyle) e).value()),
             spec("InstrumentClass", InstrumentClass.values(), InstrumentClass::parse,
                     InstrumentClass::fromValue, e -> ((InstrumentClass) e).value()),
             spec("LiquiditySide", LiquiditySide.values(), LiquiditySide::parse,
@@ -49,6 +51,8 @@ class EnumsTest {
                     e -> ((OmsType) e).value()),
             spec("OptionKind", OptionKind.values(), OptionKind::parse, OptionKind::fromValue,
                     e -> ((OptionKind) e).value()),
+            spec("OptionPremiumStyle", OptionPremiumStyle.values(), OptionPremiumStyle::parse, OptionPremiumStyle::fromValue,
+                    e -> ((OptionPremiumStyle) e).value()),
             spec("OrderSide", OrderSide.values(), OrderSide::parse, OrderSide::fromValue,
                     e -> ((OrderSide) e).value()),
             spec("OrderStatus", OrderStatus.values(), OrderStatus::parse, OrderStatus::fromValue,
@@ -57,6 +61,8 @@ class EnumsTest {
                     e -> ((OrderType) e).value()),
             spec("PositionSide", PositionSide.values(), PositionSide::parse,
                     PositionSide::fromValue, e -> ((PositionSide) e).value()),
+            spec("SettlementType", SettlementType.values(), SettlementType::parse, SettlementType::fromValue,
+                    e -> ((SettlementType) e).value()),
             spec("TimeInForce", TimeInForce.values(), TimeInForce::parse, TimeInForce::fromValue,
                     e -> ((TimeInForce) e).value()),
             spec("TriggerType", TriggerType.values(), TriggerType::parse, TriggerType::fromValue,
@@ -72,12 +78,14 @@ class EnumsTest {
                     + " 7 ALTERNATIVE"),
             Map.entry("ContingencyType", "1 OCO, 2 OTO, 3 OUO"),
             Map.entry("CurrencyType", "1 CRYPTO, 2 FIAT, 3 COMMODITY_BACKED"),
+            Map.entry("ExerciseStyle", "1 AMERICAN, 2 EUROPEAN, 3 BERMUDAN"),
             Map.entry("InstrumentClass", "1 SPOT, 2 SWAP, 3 FUTURE, 4 FUTURES_SPREAD, 5 FORWARD,"
                     + " 6 CFD, 7 BOND, 8 OPTION, 9 OPTION_SPREAD, 10 WARRANT, 11 SPORTS_BETTING,"
                     + " 12 BINARY_OPTION"),
             Map.entry("LiquiditySide", "0 NO_LIQUIDITY_SIDE, 1 MAKER, 2 TAKER"),
             Map.entry("OmsType", "0 UNSPECIFIED, 1 NETTING, 2 HEDGING"),
             Map.entry("OptionKind", "1 CALL, 2 PUT"),
+            Map.entry("OptionPremiumStyle", "1 UPFRONT, 2 FUTURES_STYLE"),
             Map.entry("OrderSide", "1 BUY, 2 SELL"),
             Map.entry("OrderStatus", "1 INITIALIZED, 2 DENIED, 3 EMULATED, 4 RELEASED, 5 SUBMITTED,"
                     + " 6 ACCEPTED, 7 REJECTED, 8 CANCELED, 9 EXPIRED, 10 TRIGGERED,"
@@ -87,6 +95,7 @@ class EnumsTest {
                     + " 5 MARKET_TO_LIMIT, 6 MARKET_IF_TOUCHED, 7 LIMIT_IF_TOUCHED,"
                     + " 8 TRAILING_STOP_MARKET, 9 TRAILING_STOP_LIMIT"),
             Map.entry("PositionSide", "1 FLAT, 2 LONG, 3 SHORT"),
+            Map.entry("SettlementType", "1 CASH, 2 PHYSICAL"),
             Map.entry("TimeInForce", "1 GTC, 2 IOC, 3 FOK, 4 GTD, 5 DAY, 6 AT_THE_OPEN,"
                     + " 7 AT_THE_CLOSE"),
             Map.entry("TriggerType", "1 DEFAULT, 2 LAST_PRICE, 3 MARK_PRICE, 4 INDEX_PRICE,"
