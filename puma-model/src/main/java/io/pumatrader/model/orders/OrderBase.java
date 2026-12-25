@@ -267,6 +267,11 @@ abstract sealed class OrderBase implements Order
     }
 
     @Override
+    public FillTotalsThrough fillTotalsThrough(long ts) {
+        return core.fillTotalsThrough(ts);
+    }
+
+    @Override
     public @Nullable Decimal slippage() {
         return core.slippage();
     }

@@ -232,15 +232,13 @@ public final class OrderCore {
      * fills, the trigger rule, the transition, then the event's handler. The event is appended to
      * the history last.
      *
-     * <p>Fill voids are not handled yet (phase 1 step 8b) and are rejected as an invalid event.
-     *
      * @throws OrderException if the order cannot apply the event; the order is then unchanged
      */
     public void apply(OrderEvent event) {
         validateEventIdentity(event);
 
-        if (event instanceof OrderFillVoided) {
-            throw OrderException.invalidOrderEvent();
+        if (event instanceof OrderFillVoided voided) {
+            validateFillVoid(voided);
         }
 
         boolean hasPriorFillVoid = false;
@@ -353,7 +351,7 @@ public final class OrderCore {
             case OrderCanceled e -> tsClosed = e.tsEvent();
             case OrderExpired e -> tsClosed = e.tsEvent();
             case OrderFilled e -> filled(e, sourceStatus);
-            case OrderFillVoided ignored -> throw OrderException.invalidOrderEvent();
+            case OrderFillVoided e -> fillVoided(e, sourceStatus);
         }
 
         recordEvent(event, hasPriorFillVoid);
@@ -1170,25 +1168,339 @@ public final class OrderCore {
         fillTotals = totals;
     }
 
-    // The fold over each trade's first fill quantity at its latest price.
+    // The fold over each trade's effective quantity at its latest price.
     private FillTotals fillTotalsFromEvents() {
+        FillTotals totals = new FillTotals();
+        for (EffectiveFill fill : effectiveFills()) {
+            totals.add(fill.quantity().asDecimal(), fill.price());
+        }
+        return totals;
+    }
+
+    // --- Fill voids --------------------------------------------------------------------------
+
+    /** One fill as it counts now: its first quantity net of voids, at its latest price. */
+    private record EffectiveFill(long tsEvent, Quantity quantity, Decimal price) { }
+
+    private List<EffectiveFill> effectiveFills() {
+        Map<TradeId, OrderFillVoided> corrections = fillCorrections(null);
+        Map<TradeId, Decimal> prices = accountingPrices();
+        List<EffectiveFill> fills = new ArrayList<>();
+        for (OrderFilled fill : quantityFills()) {
+            Quantity effective = fill.lastQty()
+                    .subtract(removedFillQty(fill, corrections.get(fill.tradeId())));
+            if (!effective.isZero()) {
+                Decimal price = prices.getOrDefault(fill.tradeId(), fill.lastPx().asDecimal());
+                fills.add(new EffectiveFill(fill.tsEvent(), effective, price));
+            }
+        }
+        return fills;
+    }
+
+    // Each trade's first fill, in history order; later fills of a trade only restate its price.
+    private List<OrderFilled> quantityFills() {
+        Set<TradeId> seen = new HashSet<>();
+        List<OrderFilled> fills = new ArrayList<>();
+        for (OrderEvent event : events) {
+            if (event instanceof OrderFilled fill && seen.add(fill.tradeId())) {
+                fills.add(fill);
+            }
+        }
+        return fills;
+    }
+
+    // Each trade's latest fill price. Looked up only.
+    private Map<TradeId, Decimal> accountingPrices() {
         Map<TradeId, Decimal> prices = new HashMap<>();
         for (OrderEvent event : events) {
             if (event instanceof OrderFilled fill) {
                 prices.put(fill.tradeId(), fill.lastPx().asDecimal());
             }
         }
-        FillTotals totals = new FillTotals();
-        Set<TradeId> seen = new HashSet<>();
+        return prices;
+    }
+
+    // Each trade's latest void, in order of the trade's first void, as upstream's IndexMap.
+    private Map<TradeId, OrderFillVoided> fillCorrections(@Nullable OrderFillVoided additional) {
+        Map<TradeId, OrderFillVoided> corrections = new LinkedHashMap<>();
         for (OrderEvent event : events) {
-            if (event instanceof OrderFilled fill && seen.add(fill.tradeId())) {
-                if (!fill.lastQty().isZero()) {
-                    totals.add(fill.lastQty().asDecimal(),
-                            Objects.requireNonNull(prices.get(fill.tradeId())));
+            if (event instanceof OrderFillVoided voided) {
+                corrections.put(voided.tradeId(), voided);
+            }
+        }
+        if (additional != null) {
+            corrections.put(additional.tradeId(), additional);
+        }
+        return corrections;
+    }
+
+    private static Quantity removedFillQty(OrderFilled fill,
+            @Nullable OrderFillVoided correction) {
+        if (correction == null) {
+            return Quantity.zero(fill.lastQty().precision());
+        }
+        return correction.voidedQty().compareTo(fill.lastQty()) <= 0
+                ? correction.voidedQty()
+                : fill.lastQty();
+    }
+
+    private void validateFillVoid(OrderFillVoided event) {
+        OrderFilled fill = null;
+        for (OrderEvent candidate : events) {
+            if (candidate instanceof OrderFilled f && f.tradeId().equals(event.tradeId())) {
+                fill = f;
+                break;
+            }
+        }
+
+        if (event.voidedQty().isZero()) {
+            throw OrderException.overVoid(event.tradeId());
+        }
+
+        OrderFillVoided previous = latestFillVoid(event.tradeId());
+        if (previous != null) {
+            if (event.voidedQty().compareTo(previous.voidedQty()) < 0) {
+                throw OrderException.staleFillVoid(event.tradeId());
+            }
+            if (event.voidedQty().equals(previous.voidedQty())
+                    && Objects.equals(event.commissionVoided(), previous.commissionVoided())
+                    && event.isReopened() == previous.isReopened()) {
+                throw OrderException.duplicateFillVoid(event.tradeId());
+            }
+        }
+
+        if (fill == null) {
+            validateUnrecordedFillVoid(event);
+            return;
+        }
+
+        if (!fill.venueOrderId().equals(event.venueOrderId())
+                || !fill.accountId().equals(event.accountId())
+                || fill.orderSide() != event.orderSide()
+                || fill.orderType() != event.orderType()
+                || !fill.lastPx().equals(event.lastPx())
+                || !fill.currency().equals(event.currency())
+                || fill.liquiditySide() != event.liquiditySide()
+                || !Objects.equals(fill.positionId(), event.positionId())) {
+            throw OrderException.invalidOrderEvent();
+        }
+
+        if (event.voidedQty().compareTo(fill.lastQty()) > 0) {
+            throw OrderException.overVoid(event.tradeId());
+        }
+
+        validateFillVoidCommission(fill, event, previous);
+    }
+
+    // A void for a fill this order never recorded, as reconciliation can report.
+    private void validateUnrecordedFillVoid(OrderFillVoided event) {
+        if (event.isReopened() || !matchesFillVoidIdentity(event)) {
+            throw OrderException.invalidOrderEvent();
+        }
+        Money commission = event.commissionVoided();
+        if (event.voidedQty().compareTo(quantity) > 0
+                || (commission != null && !commission.isZero())) {
+            throw OrderException.overVoid(event.tradeId());
+        }
+    }
+
+    private boolean matchesFillVoidIdentity(OrderFillVoided event) {
+        return event.traderId().equals(traderId)
+                && event.instrumentId().equals(instrumentId)
+                && event.orderSide() == side
+                && event.orderType() == orderType
+                && (event.venueOrderId().equals(venueOrderId)
+                        || venueOrderIds.contains(event.venueOrderId()))
+                && event.accountId().equals(accountId);
+    }
+
+    private static void validateFillVoidCommission(OrderFilled fill, OrderFillVoided event,
+            @Nullable OrderFillVoided previous) {
+        Money commission = fill.commission();
+        Money voided = event.commissionVoided();
+        Money prior = previous == null ? null : previous.commissionVoided();
+        boolean valid;
+        if (commission == null) {
+            valid = voided == null || voided.isZero();
+        } else if (voided == null) {
+            valid = prior == null;
+        } else {
+            valid = commission.currency().equals(voided.currency())
+                    && commission.isPositive() == voided.isPositive()
+                    && commission.isNegative() == voided.isNegative()
+                    && voided.abs().compareTo(commission.abs()) <= 0
+                    && (prior == null || voided.abs().compareTo(prior.abs()) >= 0);
+        }
+        if (!valid) {
+            throw OrderException.invalidFillVoidCommission(event.tradeId());
+        }
+    }
+
+    private @Nullable OrderFillVoided latestFillVoid(TradeId tradeId) {
+        for (int i = events.size() - 1; i >= 0; i--) {
+            if (events.get(i) instanceof OrderFillVoided voided
+                    && voided.tradeId().equals(tradeId)) {
+                return voided;
+            }
+        }
+        return null;
+    }
+
+    private void fillVoided(OrderFillVoided event, OrderStatus sourceStatus) {
+        boolean hasLocalFill = false;
+        for (OrderEvent candidate : events) {
+            if (candidate instanceof OrderFilled fill && fill.tradeId().equals(event.tradeId())) {
+                hasLocalFill = true;
+                break;
+            }
+        }
+        Quantity nonReopened = recomputeFillState(event);
+        Quantity unfilledQty = quantity.saturatingSubtract(filledQty);
+        Quantity workingLeaves = unfilledQty.saturatingSubtract(nonReopened);
+
+        if (sourceStatus == OrderStatus.VOIDED || (!hasLocalFill && !event.isReopened())) {
+            status = OrderStatus.VOIDED;
+            leavesQty = Quantity.zero(quantity.precision());
+        } else if (sourceStatus == OrderStatus.CANCELED || sourceStatus == OrderStatus.EXPIRED) {
+            status = sourceStatus;
+            leavesQty = unfilledQty;
+        } else if (workingLeaves.isZero()
+                && (sourceStatus.isClosed()
+                        || (event.reconciliation() && !event.isReopened())
+                        || !hasPendingUpsizeCommand())) {
+            status = OrderStatus.VOIDED;
+            leavesQty = workingLeaves;
+        } else if (sourceStatus == OrderStatus.PENDING_UPDATE
+                || sourceStatus == OrderStatus.PENDING_CANCEL) {
+            if (filledQty.isZero() && previousStatus == OrderStatus.PARTIALLY_FILLED) {
+                OrderStatus restored = pendingPreviousStatus == OrderStatus.TRIGGERED
+                        ? OrderStatus.TRIGGERED
+                        : OrderStatus.ACCEPTED;
+                previousStatus = restored;
+                if (pendingPreviousStatus != null) {
+                    pendingPreviousStatus = restored;
+                }
+            }
+            status = sourceStatus;
+            leavesQty = workingLeaves;
+        } else if (sourceStatus == OrderStatus.TRIGGERED) {
+            status = sourceStatus;
+            leavesQty = workingLeaves;
+        } else {
+            status = filledQty.isZero() ? OrderStatus.ACCEPTED : OrderStatus.PARTIALLY_FILLED;
+            leavesQty = workingLeaves;
+        }
+
+        if (status.isOpen()) {
+            tsClosed = null;
+        } else if (status.isClosed() && tsClosed == null) {
+            tsClosed = event.tsEvent();
+        }
+    }
+
+    /**
+     * Rebuilds the fill-derived state from each trade's first fill, net of its latest void, at
+     * its latest price, and returns the voided quantity that does not become working again.
+     */
+    private Quantity recomputeFillState(@Nullable OrderFillVoided additional) {
+        Map<TradeId, OrderFillVoided> corrections = fillCorrections(additional);
+        int precision = quantity.precision();
+
+        FillTotals totals = new FillTotals();
+        Quantity filled = Quantity.zero(precision);
+        Quantity voided = Quantity.zero(precision);
+        Quantity nonReopened = Quantity.zero(precision);
+        Map<Currency, Money> rebuiltCommissions = new LinkedHashMap<>();
+        List<TradeId> rebuiltTradeIds = new ArrayList<>();
+        TradeId rebuiltLastTradeId = null;
+        PositionId rebuiltPositionId = null;
+        LiquiditySide rebuiltLiquiditySide = LiquiditySide.NO_LIQUIDITY_SIDE;
+        Set<TradeId> matched = new HashSet<>();
+        Map<TradeId, Decimal> prices = accountingPrices();
+
+        for (OrderFilled fill : quantityFills()) {
+            OrderFillVoided correction = corrections.get(fill.tradeId());
+            if (correction != null) {
+                matched.add(fill.tradeId());
+            }
+            Quantity removed = removedFillQty(fill, correction);
+            Quantity effective = fill.lastQty().subtract(removed);
+            voided = voided.saturatingAdd(removed);
+            if (correction != null && !correction.isReopened()) {
+                nonReopened = nonReopened.saturatingAdd(removed);
+            }
+
+            if (!effective.isZero()) {
+                Decimal price = prices.getOrDefault(fill.tradeId(), fill.lastPx().asDecimal());
+                totals.add(effective.asDecimal(), price);
+                filled = filled.saturatingAdd(effective);
+                rebuiltTradeIds.add(fill.tradeId());
+                rebuiltLastTradeId = fill.tradeId();
+                if (fill.positionId() != null) {
+                    rebuiltPositionId = fill.positionId();
+                }
+                rebuiltLiquiditySide = fill.liquiditySide();
+            }
+
+            Money commission = fill.commission();
+            if (commission != null) {
+                Money voidedCommission = correction == null ? null : correction.commissionVoided();
+                Money surviving = voidedCommission == null || voidedCommission.isZero()
+                        ? commission
+                        : commission.subtract(voidedCommission);
+                if (!surviving.isZero()) {
+                    rebuiltCommissions.merge(surviving.currency(), surviving, Money::add);
                 }
             }
         }
-        return totals;
+
+        for (Map.Entry<TradeId, OrderFillVoided> correction : corrections.entrySet()) {
+            if (!matched.contains(correction.getKey())) {
+                voided = voided.saturatingAdd(correction.getValue().voidedQty());
+            }
+        }
+
+        filledQty = filled;
+        voidedQty = voided;
+        nonReopenedVoidedQty = nonReopened;
+        overfillQty = filledQty.saturatingSubtract(quantity);
+        avgPx = totals.average();
+        fillTotals = totals;
+        commissions.clear();
+        commissions.putAll(rebuiltCommissions);
+        tradeIds.clear();
+        tradeIds.addAll(rebuiltTradeIds);
+        lastTradeId = rebuiltLastTradeId;
+        positionId = rebuiltPositionId;
+        liquiditySide = rebuiltLiquiditySide;
+        matchingLiquiditySide = null;
+        return nonReopened;
+    }
+
+    /**
+     * The filled quantity and average price counting only fills at or before {@code ts}, net of
+     * the voids applied so far, as upstream's {@code OrderAny::fill_totals_through}.
+     */
+    Order.FillTotalsThrough fillTotalsThrough(long ts) {
+        boolean anyLater = false;
+        for (OrderEvent event : events) {
+            if (event instanceof OrderFilled fill && fill.tsEvent() > ts) {
+                anyLater = true;
+                break;
+            }
+        }
+        if (!anyLater) {
+            return new Order.FillTotalsThrough(filledQty, avgPx);
+        }
+        Quantity filled = Quantity.zero(quantity.precision());
+        FillTotals totals = new FillTotals();
+        for (EffectiveFill fill : effectiveFills()) {
+            if (fill.tsEvent() <= ts) {
+                filled = filled.saturatingAdd(fill.quantity());
+                totals.add(fill.quantity().asDecimal(), fill.price());
+            }
+        }
+        return new Order.FillTotalsThrough(filled, totals.average());
     }
 
     /** Sets the slippage of the average price against {@code price}, by side, as upstream. */
@@ -1389,6 +1701,11 @@ public final class OrderCore {
 
     void setLeavesQty(Quantity value) {
         leavesQty = value;
+    }
+
+    // For tests that stand in for upstream's edited serde snapshots
+    void setStatus(OrderStatus value) {
+        status = value;
     }
 
     Quantity overfillQty() {

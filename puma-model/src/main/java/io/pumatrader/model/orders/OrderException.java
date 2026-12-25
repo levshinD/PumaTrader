@@ -32,6 +32,14 @@ public final class OrderException extends RuntimeException {
         NO_PREVIOUS_STATE,
         /** A fill with the same trade ID and price was already applied. */
         DUPLICATE_FILL,
+        /** A fill void repeats the cumulative correction already applied to its trade. */
+        DUPLICATE_FILL_VOID,
+        /** A fill void voids less than the correction already applied to its trade. */
+        STALE_FILL_VOID,
+        /** A fill void is zero or voids more than its fill. */
+        OVER_VOID,
+        /** A fill void's commission is missing or conflicts with its fill's commission. */
+        INVALID_FILL_VOID_COMMISSION,
         /** An invariant failed, such as an event for another order or a quantity overflow. */
         INVARIANT
     }
@@ -62,6 +70,26 @@ public final class OrderException extends RuntimeException {
     static OrderException duplicateFill(TradeId tradeId) {
         return new OrderException(Kind.DUPLICATE_FILL,
                 "Duplicate fill: trade_id " + tradeId + " already applied to order");
+    }
+
+    static OrderException duplicateFillVoid(TradeId tradeId) {
+        return new OrderException(Kind.DUPLICATE_FILL_VOID, "Duplicate fill void: trade_id "
+                + tradeId + " already has this cumulative correction");
+    }
+
+    static OrderException staleFillVoid(TradeId tradeId) {
+        return new OrderException(Kind.STALE_FILL_VOID,
+                "Fill void for trade_id " + tradeId + " is older than the applied correction");
+    }
+
+    static OrderException overVoid(TradeId tradeId) {
+        return new OrderException(Kind.OVER_VOID,
+                "Fill void quantity exceeds the original fill for trade_id " + tradeId);
+    }
+
+    static OrderException invalidFillVoidCommission(TradeId tradeId) {
+        return new OrderException(Kind.INVALID_FILL_VOID_COMMISSION,
+                "Fill void commission is missing or conflicts with trade_id " + tradeId);
     }
 
     static OrderException invariant(String message) {

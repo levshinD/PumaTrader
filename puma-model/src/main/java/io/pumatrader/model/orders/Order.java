@@ -159,10 +159,13 @@ public sealed interface Order permits OrderBase {
 
     Quantity filledQty();
 
-    /** The quantity removed by fill voids (phase 1 step 8b); zero until then. */
+    /** The quantity removed by fill voids. */
     Quantity voidedQty();
 
-    /** The voided quantity that does not become working again; zero until step 8b. */
+    /**
+     * The voided quantity that does not become working again: voids not marked reopened, which
+     * {@code leavesQty} excludes.
+     */
     Quantity nonReopenedVoidedQty();
 
     Quantity leavesQty();
@@ -179,6 +182,16 @@ public sealed interface Order permits OrderBase {
 
     /** The average fill price, or null before the first fill. */
     @Nullable Decimal avgPx();
+
+    /** The filled quantity and average price of the fills up to a time. */
+    record FillTotalsThrough(Quantity filledQty, @Nullable Decimal avgPx) { }
+
+    /**
+     * The filled quantity and average price counting only fills with {@code tsEvent <= ts}, net
+     * of the voids applied so far, as upstream's {@code OrderAny::fill_totals_through}. With no
+     * later fill this is the order's own {@code filledQty} and {@code avgPx}.
+     */
+    FillTotalsThrough fillTotalsThrough(long ts);
 
     @Nullable Decimal slippage();
 

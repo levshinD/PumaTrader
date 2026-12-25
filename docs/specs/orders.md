@@ -58,7 +58,7 @@ From `OrderCore::filled`:
 - Commissions add up per currency in an insertion-ordered map.
 - Average price is a fold of `Σ(qty × px) / Σqty` in `Decimal` (ADR 0004), kept as a running total across fills. This reproduces upstream quotients such as `1.6666666666666666666666666667`.
 - A repeated fill with the same `tradeId` and the same latest price is a duplicate and is rejected. The same trade id with a new price restates that trade's contribution to the average, and leaves quantity and status unchanged.
-- `OrderFillVoided` rebuilds the fill-derived state from the fills that remain, rather than subtracting from running totals.
+- `OrderFillVoided` rebuilds the fill-derived state from the fills that remain, rather than subtracting from running totals. See "Fill voids" below.
 - Slippage derives from the average price against a reference price, by side, as `set_slippage` does.
 
 ## Upstream tests to port
@@ -74,7 +74,7 @@ Add one generated test per row of the transition table, plus one per status chec
 Step 8 lands as two PRs.
 
 - **8a** (`model/orders`): `OrderStatusTransitions`, `OrderCore` (a port of `OrderCore::apply` with its handlers: pending commands and their causation ids, pending quantity upsizes, amendment outcomes, restated fills, overfills, fill-report orders, commissions, slippage), the sealed `Order` interface, `OrderBase` and the four types, `Order.fromInit` and `Order.fromEvents`, and `OrderException` with upstream's error kinds and messages.
-- **8b**: `OrderFillVoided` handling (`apply` throws `INVALID_ORDER_EVENT` for it in 8a), `fill_totals_through`, the `Voided` settle paths, and the upstream tests that use voids (`test_amendment_*void*`, the restated-fill void parts, `test_matching_liquidity_side`).
+- **8b** (`model/fill-voids`): `OrderFillVoided` handling (8a refused it), `Order.fillTotalsThrough`, the `Voided` settle paths, and the upstream tests that use voids.
 - Not ported, with no later step yet: `prepend_events`, `to_order_status_report` and `to_own_book_order` (the execution engine and order book bring them), serde round trips (the event journal, phase 6) and upstream's legacy serde tuple test.
 
 Tests in 8a:
@@ -82,14 +82,33 @@ Tests in 8a:
 - The upstream tests of `orders/mod.rs` that 8a covers, and of the four type files (`OrderTypesTest`). Upstream's serde comparisons become `OrderTestKit.state`, a snapshot of every field including the pending-command state, compared between the live order and its replay through `fromEvents`.
 - `OrderStatusTransitionsTest`: the 90 rules, extracted from upstream's source into `orders/order-status-transitions.csv`, one test each, plus every unlisted pair per status.
 - `OrderStateMachinePropertiesTest` (jqwik): the properties below over random sequences of every event kind and the four types.
-- `OrderSequenceOracleTest`: 22 scripted sequences run through NautilusTrader (`oracle/order_sequences.py`) and compared step by step: refusal and message, status, quantities, average price, `ts_closed` and `Display`. Where the oracle wheel (2.0.0rc11) is behind the pinned commit, `order-sequences-pinned.tsv` holds the pinned result with the upstream tests that pin it, and the test fails once the oracle agrees so the row can go. One row so far: an update down to the filled quantity closes the order at `3bc9d273`, while rc11 keeps it partly filled.
+- `OrderSequenceOracleTest`: 22 scripted sequences run through NautilusTrader (`oracle/order_sequences.py`) and compared step by step: refusal and message, status, quantities, average price, `ts_closed` and `Display`. Where the oracle wheel (2.0.0rc11) is behind the pinned commit, `order-sequences-pinned.tsv` holds the pinned result with the upstream tests that pin it, and the test fails once the oracle agrees so the row can go. Two rows so far: an update down to the filled quantity closes the order at `3bc9d273`, while rc11 keeps it partly filled; and a void that leaves nothing filled during a pending update makes the update restore ACCEPTED, where rc11 restores PARTIALLY_FILLED.
+
+Tests in 8b:
+
+- `OrderFillVoidTest`: upstream's void tests from `orders/mod.rs` for the four types, and the four void amendment tests in `OrderAmendmentTest`. Upstream's clone and serde restorations become replays compared with `OrderTestKit.state`, and its fill-index padding variants collapse, because the Java index is always kept. `test_restored_unknown_fill_void_applies_after_matching_fill` edits a serde snapshot's status and leaves; the port sets them through package-private `OrderCore` setters.
+- Not ported from the void tests: `test_prepended_events_invalidate_fill_totals_without_applying_state` (`prepend_events`) and `test_restored_fill_totals_use_history_instead_of_snapshot_average` (serde).
+- The jqwik sequences include voids of known and unknown trades, reopened or not, weighted so that about one applied event in twenty is a void.
+- The oracle sequences add 15 void cases: partial, reopened, after FILLED, CANCELED and EXPIRED, cumulative, duplicate, stale, over and zero voids, unknown trades, pending commands, reconciliation and restated fills.
+
+## Fill voids
+
+From `OrderCore::validate_fill_void` and `fill_voided`. A void carries the cumulative quantity voided from one trade, so a later void for the trade replaces the earlier one rather than adding to it.
+
+- Checks, before the transition, in this order: a zero quantity is an over-void; a void smaller than the trade's latest void is stale, and one equal to it in quantity, commission and reopened flag is a duplicate. A void for a trade the order recorded must match that trade's first fill in venue order id, account, side, type, price, currency, liquidity side and position, and may not void more than the fill. Its commission must be in the fill's currency, with the fill's sign, no larger, and not smaller than an earlier void's.
+- A void for a trade the order never recorded, as reconciliation can report, must not be reopened, must match the order's trader, instrument, side, type, account and one of its venue order ids, may not exceed the order quantity, and may not void commission.
+- After a void, the fill state is rebuilt from each trade's first fill net of its latest void, at the trade's latest price: filled, voided and non-reopened voided quantity, overfill, average price, commissions, trade ids, position and liquidity side.
+- A void not marked reopened keeps its quantity out of `leavesQty` for good, including after later updates: working leaves are `quantity - filled - nonReopenedVoided`. A reopened void returns its quantity to leaves.
+- Status after a void: a VOIDED order stays VOIDED; a void of an unrecorded trade closes the order as VOIDED; CANCELED and EXPIRED stay closed; zero working leaves closes as VOIDED unless a pending upsize is still waiting; a pending or triggered status is kept; otherwise ACCEPTED with nothing filled, or PARTIALLY_FILLED.
+- A fill that leaves zero leaves with some quantity voided closes the order as VOIDED, not FILLED.
+- `Order.fillTotalsThrough(ts)` counts only fills with `tsEvent <= ts`, net of the voids applied so far. Upstream's only caller is order reconciliation (`execution/src/reconciliation/orders.rs`), which compares it with a venue report's `ts_last`.
 
 ## Properties (jqwik)
 
 - A refused event leaves the whole order state unchanged, and an accepted one appends exactly that event.
 - Replaying an order's events through `Order.fromEvents` rebuilds the same state.
-- Closed orders hold no pending commands or pending upsizes, and open orders have no `tsClosed` unless a pending command keeps the close time of a zero-leaves update for a refusal to restore.
-- `leavesQty == max(quantity - filledQty, 0)` and `overfillQty == max(filledQty - quantity, 0)` (no voids in 8a).
+- Closed orders hold no pending commands or pending upsizes. There is no property on `tsClosed` for open orders: upstream keeps the close time of a zero-leaves update through a later pending command, and through an `OrderAccepted` that reopens the order (`legacyZeroLeavesCloseKeepsTsClosed` pins the second).
+- For open orders `leavesQty == max(quantity - filledQty - nonReopenedVoidedQty, 0)`, VOIDED orders have no leaves, `overfillQty == max(filledQty - quantity, 0)`, and `voidedQty >= nonReopenedVoidedQty`.
 - Average price lies between the lowest and highest fill price.
 
 ## Deliberate differences from NautilusTrader
