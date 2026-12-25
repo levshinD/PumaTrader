@@ -10,6 +10,7 @@ package io.pumatrader.model.events.order;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.pumatrader.core.RustDebug;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.model.enums.ContingencyType;
 import io.pumatrader.model.enums.LiquiditySide;
@@ -89,7 +90,7 @@ class OrderEventStringsTest {
 
     @Test
     void debugStrEscapesAsRust() {
-        assertThat(EventStrings.debugStr("a\"b\\c\nd\re\tf\0g\u0001h é"))
+        assertThat(RustDebug.str("a\"b\\c\nd\re\tf\0g\u0001h é"))
                 .isEqualTo("\"a\\\"b\\\\c\\nd\\re\\tf\\0g\\u{1}h é\"");
     }
 
