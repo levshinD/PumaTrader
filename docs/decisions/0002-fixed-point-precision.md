@@ -17,5 +17,7 @@ NautilusTrader stores Price, Quantity and Money as fixed-point integers. Standar
 ## Consequences
 
 - Range: about ±9.2 × 10^9 at 9 decimals, which covers Deribit prices, contract sizes and balances. Overflow is checked and throws.
-- The NautilusTrader oracle must run in standard precision, or its results must be converted, so that both engines round the same way. Check this when the oracle is set up (open item for the parity harness).
+- The oracle wheel (NautilusTrader 2.0.0rc11) runs in high precision: `HIGH_PRECISION = 1`, 16 decimals, 128-bit raw values (checked 2026-12-24). Raw integers therefore never match between the two engines. Parity tests and fixtures compare values as decimal strings at each value's declared precision.
+- `Quantity` is unsigned upstream (`u64` in standard precision, maximum 18,446,744,073). A Java `long` gives a maximum of 9,223,372,036, half that range, which is enough for Deribit.
+- Derived values (average prices, notional, PnL) are not fixed-point upstream; they use `rust_decimal`. See ADR 0004.
 - Open question from the plan: whether 9 decimals is enough for every venue you plan to add.

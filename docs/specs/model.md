@@ -1,0 +1,91 @@
+# Spec: core primitives, value types, identifiers, enums and instruments
+
+Phase 1, steps 2 to 6. Modules: `puma-core`, `puma-model`.
+Upstream: NautilusTrader `develop` @ `3bc9d273`, checked out at `~/src/nautilus_trader`.
+
+## Scope
+
+In scope: `UnixNanos`, `UUID4`, correctness checks, `Decimal` (ADR 0004), `Currency`, `Price`, `Quantity`, `Money`, the identifiers orders and positions need, the enums they need, and three instrument types: `CryptoPerpetual`, `CryptoFuture`, `CryptoOption`.
+
+Out of scope: `Clock` and timers (phase 2), the `defi` feature and wei precision, high-precision mode (ADR 0002), `AccountBalance` and `MarginBalance` (phase 3), the tick schemes, order book types (phase 4), and the spread instruments (Deribit combos, deferred to phase 7). The sealed `Instrument` type must stay easy to extend with `CryptoOptionSpread` and `CryptoFuturesSpread` later.
+
+## Rust sources
+
+| Java | Rust |
+| --- | --- |
+| `io.pumatrader.core.UnixNanos` | `crates/core/src/nanos.rs` |
+| `io.pumatrader.core.UUID4` | `crates/core/src/uuid.rs` |
+| `io.pumatrader.core.Check` | `crates/core/src/correctness.rs` |
+| `io.pumatrader.core.Decimal` | `rust_decimal` 1.43.0 (external crate, see ADR 0004) |
+| `io.pumatrader.model.types.FixedPoint` | `crates/model/src/types/fixed.rs` |
+| `io.pumatrader.model.types.{Price,Quantity,Money,Currency}` | `crates/model/src/types/{price,quantity,money,currency}.rs`, `crates/model/src/currencies.rs` |
+| `io.pumatrader.model.identifiers.*` | `crates/model/src/identifiers/*.rs` |
+| `io.pumatrader.model.enums.*` | `crates/model/src/enums.rs` |
+| `io.pumatrader.model.instruments.*` | `crates/model/src/instruments/{mod,crypto_perpetual,crypto_future,crypto_option}.rs` |
+
+## Behaviour
+
+### Core primitives
+
+- `UnixNanos` is a plain `long` of nanoseconds since the Unix epoch, with static helpers (no wrapper object on hot paths). Port the parsing and formatting helpers from `nanos.rs` that events and reports use (RFC 3339 output, millis and micros conversions). Upstream is `u64`; Java `long` covers dates up to the year 2262, which is enough.
+- `UUID4` is a validated version-4 UUID, a record over two `long`s, with the canonical lowercase string form. Generation takes an explicit random source, so backtests can seed it (CLAUDE.md determinism rules).
+- `Check` holds the correctness checks: `validString` (non-empty, not all whitespace, ASCII only, same order of checks as `check_valid_string_ascii`), `predicateTrue`/`False`, `inRange` for `long`, `positive`, `nonNegative`, and string contains. A failed check throws `IllegalArgumentException` with a message that names the parameter, as upstream does.
+
+### Fixed-point values
+
+- Raw scale is 10^9 (`FIXED_PRECISION = 9`), stored in a `long`. A value with precision `p` must have a raw value that is a multiple of 10^(9 − p); constructors from raw values reject extra digits rather than round them.
+- `Price` and `Money` are signed. Range is ±9,223,372,036 (`PRICE_MAX`, `MONEY_MAX` in standard precision).
+- `Quantity` is unsigned upstream (`u64`, max 18,446,744,073). Java stores a signed `long`, so the Java maximum is 9,223,372,036, half the upstream range. This is enough for Deribit contract counts and sizes. Every operation checks the result stays at or above zero.
+- Sentinels: `Price.UNDEF` (raw `Long.MAX_VALUE`, precision 0), `Price.ERROR` (raw `Long.MIN_VALUE`, sorts below every price), `Quantity.UNDEF`. Sentinels survive negation, and checked arithmetic on them returns empty.
+- Equality and ordering compare raw values only, so `Price.of("1.0")` equals `Price.of("1.00")` (standard-precision behaviour). Hash codes must agree with that, so hash the raw value, not the precision.
+- Addition and subtraction give the larger precision of the two operands. Overflow throws `ArithmeticException`. `Money` arithmetic throws on a currency mismatch.
+- `Quantity × Quantity` uses the split multiply-divide from `checked_mul_div_raw`, so it cannot overflow in the middle, and gives the larger precision. The result can hold finer raw digits than its declared precision; that is upstream behaviour and must be kept.
+- Parsing from strings follows `FromStr`: underscores are ignored, the precision is the number of fractional digits, and scientific notation is accepted. Formatting prints exactly `precision` fractional digits.
+- Converting from a `double` (only at the edges) rounds `value × 10^p` half away from zero, then scales up, as `f64_to_fixed_i64` does. Converting from a `Decimal` uses banker's rounding (`bankers_round`). Keep both rules, because upstream uses both.
+- `correctRaw` rounds raw values half away from zero to a valid multiple, falling back towards zero on overflow (`correct_raw_i64`).
+- No `double` or `BigDecimal` in engine arithmetic (CLAUDE.md). `Decimal` (ADR 0004) is the only non-fixed-point number type.
+
+### Currency
+
+- A record: code, precision, ISO 4217 number, name, `CurrencyType`. Start with BTC, ETH, USDC and USDT (all precision 8, ISO number 0, `Crypto`) and USD (precision 2, ISO 840, `Fiat`), as defined in `currencies.rs`. Upstream deliberately gives USDC and USDT 8 decimals, not their on-chain 6. Look up by code from a static registry, and allow registering new currencies at startup (Deribit's instrument list can introduce more).
+
+### Identifiers
+
+- Records over a `String`, each validated with `Check.validString`. Port: `TraderId` (must contain `-` with a non-empty name and tag), `StrategyId`, `Symbol`, `Venue`, `InstrumentId`, `ClientOrderId`, `VenueOrderId`, `TradeId` (at most 36 characters), `PositionId`, `AccountId` (must contain `-`, as `<issuer>-<number>`), `ClientId`.
+- `InstrumentId` is a `Symbol` and a `Venue`, with string form `SYMBOL.VENUE`. Parsing splits on the **last** `.`, so symbols may contain dots. Leave the option-series parsing and `parse_parent_components` for later.
+- Deribit option symbols such as `BTC-27DEC24-100000-C` must parse as plain symbols.
+
+### Enums
+
+Port only what orders, positions and instruments need, with their upstream string forms (used in reports and parity fixtures): `OrderSide` (plus `NO_ORDER_SIDE`), `OrderType`, `OrderStatus`, `TimeInForce`, `TriggerType`, `LiquiditySide`, `PositionSide`, `OmsType`, `AccountType`, `ContingencyType`, `CurrencyType`, `AssetClass`, `InstrumentClass`, `OptionKind`. Keep the upstream order of the constants, because some upstream code compares them.
+
+### Instruments
+
+- A sealed `Instrument` interface with three records: `CryptoPerpetual`, `CryptoFuture`, `CryptoOption`, with the fields from the Rust structs (id, raw symbol, currencies, `isInverse`, price and size precision and increments, multiplier, lot size, margin rates, min and max quantity, notional and price, `tsEvent`, `tsInit`; futures and options add activation and expiration; options add kind, strike price and strike currency).
+- Margin rates are `Decimal`, as upstream.
+- Constructors validate as the upstream `new_checked` does: precisions match increments, increments are positive, and so on. Port those checks.
+- Port these operations from the `Instrument` trait: `makePrice`, `makeQty` (with the round-down option), `normalizePrice`, `normalizeQty`, `calculateNotionalValue`, `calculateBaseQuantity`.
+- Notional value (`try_notional_value`): `qty × multiplier × price` for linear instruments; `qty × multiplier ÷ price` for inverse ones, unless the quote currency is requested; the result goes to `Money.fromDecimal` in the right currency (base for inverse, settlement for quanto, quote otherwise). The calculation runs in `Decimal`, so the 28-digit division matches upstream. This matters for Deribit: BTC and ETH perpetuals and futures are inverse.
+
+## Upstream tests to port
+
+- `core/src/nanos.rs` (139 tests), `uuid.rs` (46), `correctness.rs` (62): port all that cover behaviour kept here.
+- `model/src/types/fixed.rs` (98), `price.rs` (115), `quantity.rs` (139), `money.rs` (108), `currency.rs`: port all except those for `defi`, high precision, Python, serde and Arrow.
+- `model/src/identifiers/*.rs`: validation and parsing tests.
+- `model/src/instruments/{mod,crypto_perpetual,crypto_future,crypto_option}.rs`: construction, validation, `make_qty`, `make_price`, notional tests.
+
+Tests written for high precision only (16 digits) are skipped and listed in the PR, with the reason.
+
+## Properties (jqwik)
+
+- Parse and format round-trip for `Price`, `Quantity`, `Money` at every precision 0–9.
+- `a + b − b == a` when no overflow; overflow always throws, never wraps.
+- `Quantity` never goes negative through any operation.
+- Ordering agrees with `Decimal` ordering of the same values.
+- `Decimal` operations agree with a slow `BigDecimal` model of `rust_decimal` rules (test code only, ADR 0004).
+
+## Deliberate differences from NautilusTrader
+
+- `Quantity` maximum is 9,223,372,036, not 18,446,744,073.
+- No high-precision mode, no `defi` feature.
+- `Option<T>` fields become `@Nullable` fields inside the model and `Optional` in public accessors (CLAUDE.md).
