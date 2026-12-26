@@ -74,13 +74,17 @@ Skipped, with the reason:
 
 ## Oracle fixtures (step 10)
 
-- `oracle/position_fixtures.py` builds positions in NautilusTrader 2.0.0rc11 from scripted fill sequences and writes each to `puma-model/src/test/resources/fixtures/positions/<case>.json`: the inputs, then after each fill the side, `signedQty`, quantity, peak quantity, average prices, realized PnL, realized return, commissions, and unrealized PnL at a reference price.
-- Cases: long open and close in profit and in loss; short; scale in; scale out over several partial closes; close and reopen; linear (BTC-USDC-PERPETUAL style) and inverse (BTC-PERPETUAL style); commissions in the settlement currency and in another currency; awkward prices that give non-terminating quotients.
-- A JUnit test replays every fixture into the Java `Position` and requires every value to match. Compare decimal strings, not raw integers, because the wheel runs in high precision (ADR 0002).
+- `oracle/position_sequences.py` runs scripted fill sequences through NautilusTrader 2.0.0rc11's `Position` and writes one TSV row per fill to `puma-model/src/test/resources/oracle/position-sequences.tsv`, with the position's state after the fill: side, entry, `signedQty`, quantity, peak, buy and sell quantities, average prices, the cost and close accumulators, realized PnL, realized return, commissions, the unrealized and total PnL and notional at a reference price, order ids and timestamps. `PositionSequenceOracleTest` replays every case and requires every value to match.
+- One TSV in the action syntax of the order-sequence oracle, not JSON per case as first planned: `puma-model`'s tests have no JSON library, and the format matches the existing oracle.
+- Instruments are Deribit's: `BTC-PERPETUAL` and `ETH-PERPETUAL` (inverse, coin-settled), `BTC_USDC-PERPETUAL` (linear) and `BTC-27MAR26` (inverse future). Options are left out: upstream's only Deribit option stub does not model Deribit's coin premium.
+- Cases: long open and close in profit and in loss; short; scale in; scale out over several partial closes; close and reopen; reversal in one fill; commissions in the settlement currency and in another currency; awkward prices that give non-terminating quotients.
+- The wheel runs in high precision (16 decimals, ADR 0002), the model in standard precision (9). Average prices, costs and quantities are exact `Decimal` values and compare exactly. Realized PnL is compared as the rounded `Money` plus its remainder, an exact sum the same in both precisions. Unrealized PnL, total PnL and notional exist only rounded, so the test rounds the wheel's 16 decimals half to even to 9; the script refuses a value that is a tie at 9 decimals, where that double rounding could differ.
 - The fixtures are generated files: commit them, and regenerate them only when the oracle version changes.
 
 ## Properties (jqwik)
 
-- Opening and fully closing at the same price with no commission gives zero realized PnL.
-- For linear instruments, the realized PnL of a round trip equals `(exit − entry) × qty × multiplier`, signed by side, to the currency's precision.
-- `quantity == |signedQty|`, and `side` agrees with the sign of `signedQty`.
+`PositionPropertiesTest`, on `BTC_USDC-PERPETUAL` and `BTC-PERPETUAL`:
+
+- Opening and fully closing at the same price with no commission, in one or two closing fills, gives zero realized PnL (linear and inverse).
+- For linear instruments, the realized PnL of a round trip equals `(exit − entry) × qty × multiplier`, signed by side, rounded half to even at the currency's precision. The reference is computed with `BigDecimal`.
+- After every fill of a random sequence: `quantity == |signedQty|`, `side` agrees with the sign of `signedQty`, the position is closed exactly when flat, `peakQty >= quantity`, and `signedQty == buyQty − sellQty`.
