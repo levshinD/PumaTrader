@@ -25,7 +25,7 @@ import io.pumatrader.model.types.Quantity;
  * #linearEthusdt} are linear perpetuals with the same grid, limits and margins, for the shared
  * tests that ran on them.
  */
-final class InstrumentStubs {
+public final class InstrumentStubs {
 
     /** 2014-04-08T00:00:00Z. */
     static final long ACTIVATION_2014 = 1_396_915_200_000_000_000L;
@@ -39,7 +39,7 @@ final class InstrumentStubs {
     }
 
     /** {@code currency_pair_btcusdt}'s terms on a linear perpetual. */
-    static CryptoPerpetual linearBtcusdt() {
+    public static CryptoPerpetual linearBtcusdt() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("BTCUSDT.BINANCE"))
                 .rawSymbol(new Symbol("BTCUSDT"))
@@ -63,7 +63,7 @@ final class InstrumentStubs {
     }
 
     /** {@code currency_pair_ethusdt}'s terms on a linear perpetual. */
-    static CryptoPerpetual linearEthusdt() {
+    public static CryptoPerpetual linearEthusdt() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("ETHUSDT.BINANCE"))
                 .rawSymbol(new Symbol("ETHUSDT"))
@@ -153,7 +153,7 @@ final class InstrumentStubs {
     }
 
     /** An inverse perpetual: 0.5 USD tick, whole contracts. */
-    static CryptoPerpetual btcusdInversePerp() {
+    public static CryptoPerpetual btcusdInversePerp() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("BTCUSD-PERP.BYBIT"))
                 .rawSymbol(new Symbol("BTCUSD"))
@@ -177,7 +177,7 @@ final class InstrumentStubs {
                 .build();
     }
 
-    static CryptoOption cryptoOptionBtcDeribit() {
+    public static CryptoOption cryptoOptionBtcDeribit() {
         return CryptoOption.builder()
                 .instrumentId(InstrumentId.parse("BTC-13JAN23-16000-P.DERIBIT"))
                 .rawSymbol(new Symbol("BTC-13JAN23-16000-P"))
@@ -204,7 +204,7 @@ final class InstrumentStubs {
                 .build();
     }
 
-    static CryptoPerpetual cryptoPerpetualEthusdt() {
+    public static CryptoPerpetual cryptoPerpetualEthusdt() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("ETHUSDT-PERP.BINANCE"))
                 .rawSymbol(new Symbol("ETHUSDT"))
@@ -228,7 +228,7 @@ final class InstrumentStubs {
                 .build();
     }
 
-    static CryptoPerpetual btcusdBybit() {
+    public static CryptoPerpetual btcusdBybit() {
         return btcusdInversePerp().toBuilder()
                 .instrumentId(InstrumentId.parse("BTCUSD.BYBIT"))
                 .lotSize(null)
