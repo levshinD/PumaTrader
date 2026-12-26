@@ -44,6 +44,16 @@ oracle/.venv/bin/python -I oracle/order_sequences.py > puma-model/src/test/resou
 
 The Java test parses the same action syntax, described in the script. Where the installed wheel is behind the pinned upstream commit, `puma-model/src/test/resources/oracle/order-sequences-pinned.tsv` overrides the oracle row and names the upstream tests that pin the result. After upgrading the oracle, regenerate the file and drop the override rows the test reports as stale.
 
+## Position sequences
+
+`position_sequences.py` runs scripted fill sequences through NautilusTrader's `Position` on Deribit instruments and writes the position's state after every fill, for `puma-model`'s `PositionSequenceOracleTest`:
+
+```bash
+oracle/.venv/bin/python -I oracle/position_sequences.py > puma-model/src/test/resources/oracle/position-sequences.tsv
+```
+
+The script's docstring describes the columns and how money is compared across the wheel's high precision and the model's standard precision. The Java test builds the same instruments under the same names, so change both together.
+
 ## Decimal vectors
 
 `decimal-vectors/` is a Rust program pinned to `rust_decimal = 1.43.0`, the version NautilusTrader uses. It writes the test vectors that `puma-core`'s `DecimalVectorTest` replays (ADR 0004). Its `rust-toolchain.toml` pins Rust 1.101.0, which rustup installs for that folder only.
