@@ -122,7 +122,10 @@ Upstream's `logging/` (7,800 lines, 143 tests) is a full logging system: a write
 
 A scripted session on `TestClock`: instruments loaded, a strategy subscribed to quotes, a timer, quotes published, orders submitted to the stub endpoint, and order and position events published back. Every message on the bus is written to an event log in a canonical text form. 100 runs with the same seed must give byte-identical logs. The same session is the base of the phase 4 parity harness.
 
-## Decisions to confirm
+## Decisions
+
+Approved on 2026-12-25:
+
 
 - One routing structure on the bus instead of upstream's typed and `Any` paths (above).
 - Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
