@@ -5,4 +5,8 @@
 # limit-zero-leaves-update 4: an update down to the filled quantity closes the order
 # (settle_after_amendment_outcome; pinned by test_amendment_fill_before_downsize_update_closes_order
 # and test_amendment_legacy_zero_leaves_update_followed_by_terminal_or_pending_cancel_replays).
+#
+# limit-void-pending-update 5: a void that leaves nothing filled during a pending command resets
+# the status to restore to ACCEPTED (fill_voided; pinned by test_pending_command_after_fill_void).
 limit-zero-leaves-update	limit	4	update:40	ok	FILLED	40	40	0	1.00000	40	LimitOrder(BUY 40 AUD/USD.SIM LIMIT @ 1.00000 GTC, status=FILLED, client_order_id=O-19700101-000000-001-001-1, venue_order_id=V-001, position_id=None, exec_algorithm_id=None, exec_spawn_id=None, tags=None)
+limit-void-pending-update	limit	5	update:100	ok	ACCEPTED	100	0	100	None	None	LimitOrder(BUY 100 AUD/USD.SIM LIMIT @ 1.00000 GTC, status=ACCEPTED, client_order_id=O-19700101-000000-001-001-1, venue_order_id=V-001, position_id=None, exec_algorithm_id=None, exec_spawn_id=None, tags=None)

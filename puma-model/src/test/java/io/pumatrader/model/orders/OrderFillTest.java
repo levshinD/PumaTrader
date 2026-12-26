@@ -259,8 +259,8 @@ class OrderFillTest {
     @Test
     void sameTradeIdNewPriceRestatesAverage() {
         // A fill with a known trade ID and a new price restates that fill's price: the event is
-        // recorded and the average rebuilt, but the quantity counts once. Upstream also replays
-        // the history and voids the fill here; those parts wait for fill voids (step 8b).
+        // recorded and the average rebuilt, but the quantity counts once. The replay and void
+        // parts of upstream's test are in OrderFillVoidTest.
         MarketOrder order = marketWithFills(OrderSide.BUY, "2", List.of(f("TRADE-1", "2", "12")));
         var restatement = specFill(order).tradeId("TRADE-1").lastQty("2").lastPx("9.47")
                 .eventId(OrderTestKit.uuid(1)).build();

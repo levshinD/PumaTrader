@@ -14,6 +14,7 @@ import static io.pumatrader.model.orders.OrderTestKit.order;
 import static io.pumatrader.model.orders.OrderTestKit.px;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.pumatrader.model.enums.LiquiditySide;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.events.order.OrderEvent;
 import io.pumatrader.model.identifiers.AccountId;
@@ -136,6 +137,14 @@ class OrderSequenceOracleTest {
             case "fill" -> fill(order).lastQty(args[1]).lastPx(args[2]).tradeId(args[3])
                     .venueOrderId(VENUE_ORDER_ID.value()).account(ACCOUNT_ID.value()).withoutPositionId()
                     .withoutCommission().ts(ts).build();
+            case "void" -> {
+                List<String> flags = List.of(args).subList(4, args.length);
+                yield OrderTestKit.specVoid(order).venueOrderId(VENUE_ORDER_ID)
+                        .accountId(ACCOUNT_ID).liquiditySide(LiquiditySide.MAKER)
+                        .orderType(order.orderType()).voidedQty(args[1]).lastPx(args[2])
+                        .tradeId(args[3]).reopened(flags.contains("reopened"))
+                        .reconciliation(flags.contains("reconciliation")).ts(ts).build();
+            }
             default -> throw new IllegalArgumentException(action);
         };
     }

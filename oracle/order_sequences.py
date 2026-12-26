@@ -19,6 +19,9 @@ action syntax here and there must match:
     submit | accept | reject | deny | emulate | release | cancel | expire | trigger
     pending_update | pending_cancel | modify_rejected | cancel_rejected
     update:QTY[:price=P][:trigger=P] | fill:QTY:PX:TRADE_ID
+    void:QTY:PX:TRADE_ID[:reopened][:reconciliation]
+
+A void names the price of the fill it corrects, as its identity must match that fill.
 
 Event timestamps are ten times the step number. The oracle predates causation IDs and
 pending-update quantities, so no case uses them.
@@ -89,6 +92,50 @@ CASES = [
       "fill:50:1.00050:T-1", "pending_cancel", "fill:50:1.00100:T-2"]),
     ("stop-limit-pending-cancel-after-trigger", "stop_limit",
      ["submit", "accept", "pending_cancel", "trigger", "cancel_rejected", "cancel"]),
+    ("limit-void-partial", "limit",
+     ["submit", "accept", "fill:40:1.00000:T-1", "void:10:1.00000:T-1",
+      "fill:60:1.00000:T-2", "fill:1:1.00000:T-3"]),
+    ("limit-void-reopened", "limit",
+     ["accept", "fill:40:1.00000:T-1", "void:10:1.00000:T-1:reopened",
+      "fill:70:1.00010:T-2"]),
+    ("limit-void-filled-order", "limit",
+     ["accept", "fill:100:1.00000:T-1", "void:30:1.00000:T-1", "cancel",
+      "fill:30:1.00000:T-2", "void:30:1.00000:T-1:reopened"]),
+    ("limit-void-cumulative", "limit",
+     ["accept", "fill:50:1.00000:T-1", "fill:20:0.99990:T-2", "void:10:1.00000:T-1",
+      "void:10:1.00000:T-1", "void:5:1.00000:T-1", "void:60:1.00000:T-1",
+      "void:0:1.00000:T-1", "void:20:1.00000:T-1", "void:20:0.99990:T-2"]),
+    ("limit-void-unknown-trade", "limit",
+     ["accept", "fill:60:1.00000:T-1", "void:40:1.00000:T-X", "fill:10:1.00000:T-2"]),
+    ("limit-void-unknown-reopened", "limit",
+     ["accept", "void:10:1.00000:T-X:reopened", "void:200:1.00000:T-X",
+      "fill:10:1.00000:T-1"]),
+    ("limit-void-after-cancel", "limit",
+     ["accept", "fill:60:1.00000:T-1", "cancel", "void:20:1.00000:T-1:reopened",
+      "fill:10:1.00000:T-2"]),
+    ("limit-void-after-expire", "limit",
+     ["accept", "fill:60:1.00000:T-1", "expire", "void:20:1.00000:T-1"]),
+    ("limit-void-pending-update", "limit",
+     ["accept", "fill:40:1.00000:T-1", "pending_update", "void:40:1.00000:T-1:reopened",
+      "update:100", "fill:100:1.00000:T-2"]),
+    ("limit-void-pending-cancel", "limit",
+     ["accept", "fill:40:1.00000:T-1", "pending_cancel", "void:20:1.00000:T-1",
+      "cancel_rejected", "cancel"]),
+    ("limit-void-then-update", "limit",
+     ["accept", "fill:40:1.00000:T-1", "void:10:1.00000:T-1", "update:80",
+      "fill:30:1.00000:T-2"]),
+    ("limit-void-reconciled", "limit",
+     ["accept", "fill:40:1.00000:T-1", "void:40:1.00000:T-1:reconciliation",
+      "void:40:1.00000:T-1:reopened:reconciliation"]),
+    ("market-void-restated", "market",
+     ["accept", "fill:50:1.00000:T-1", "fill:50:1.00100:T-1", "void:20:1.00100:T-1",
+      "void:20:1.00000:T-1", "fill:50:1.00000:T-2"]),
+    ("stop-market-void", "stop_market",
+     ["submit", "accept", "fill:100:1.10500:T-1", "void:100:1.10500:T-1:reopened",
+      "fill:100:1.10200:T-2"]),
+    ("stop-limit-void-triggered", "stop_limit",
+     ["submit", "accept", "trigger", "fill:40:1.00000:T-1", "void:40:1.00000:T-1:reopened",
+      "fill:20:1.00000:T-2"]),
 ]
 
 
@@ -143,6 +190,14 @@ def event(order, action, ts):
             T, S, I, C, m.Quantity.from_str(args[0]), U, ts, ts, "reconciliation" in options,
             price=m.Price.from_str(price) if price else None,
             trigger_price=m.Price.from_str(trigger) if trigger else None,
+        )
+    if name == "void":
+        qty, px, trade, *flags = args
+        return m.OrderFillVoided(
+            T, S, I, C, V, A, "CORRECTION-001", m.TradeId(trade), m.Quantity.from_str(qty),
+            m.OrderSide.BUY, order.order_type, m.Price.from_str(px), m.Currency.from_str("USD"),
+            m.LiquiditySide.MAKER, U, ts, ts, "reconciliation" in flags,
+            is_reopened="reopened" in flags,
         )
     if name == "fill":
         qty, px, trade = args

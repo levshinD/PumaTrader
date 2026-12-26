@@ -12,6 +12,7 @@ package io.pumatrader.model.orders;
 
 import static io.pumatrader.model.orders.OrderLifecycleTest.specFill;
 import static io.pumatrader.model.orders.OrderTestKit.event;
+import static io.pumatrader.model.orders.OrderTestKit.matchingVoid;
 import static io.pumatrader.model.orders.OrderTestKit.order;
 import static io.pumatrader.model.orders.OrderTestKit.qty;
 import static io.pumatrader.model.orders.OrderTestKit.replay;
@@ -624,5 +625,147 @@ class OrderAmendmentTest {
                 .updated());
         assertThatThrownBy(() -> genuinelyFilled.apply(event(genuinelyFilled).ts(6_000)
                 .canceled())).isInstanceOf(OrderException.class);
+    }
+
+    // --- Amendments with fill voids ----------------------------------------------------------
+
+    @Test
+    void fillAfterReopenedVoidDoesNotCloseAsVoided() {
+        OrderBase order = acceptedLimit(10);
+        UUID4 commandId = newId();
+        OrderFilled firstFill = limitFill(order, 5, "T-REOPEN-1");
+        order.apply(firstFill);
+        order.apply(matchingVoid(firstFill, "5").reopened(true).build());
+
+        order.apply(pendingUpdate(order, commandId, 20));
+        order.apply(limitFill(order, 10, "T-REOPEN-2"));
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        assertThat(order.filledQty()).isEqualTo(q(10));
+
+        order.apply(event(order).causation(commandId).quantity(q(20)).updated());
+
+        assertThat(order.status()).isEqualTo(OrderStatus.PARTIALLY_FILLED);
+        assertThat(order.leavesQty()).isEqualTo(q(10));
+    }
+
+    @Test
+    void nonReopenedFillVoidDefersVoidedClosureDuringPendingUpsize() {
+        // A fill exhausting net leaves after a non-reopened void stays open while the upsize is
+        // pending; rejection of the upsize settles it as Voided
+        OrderBase order = acceptedLimit(100);
+        OrderFilled firstFill = limitFill(order, 40, "T-VOID-UPSIZE-1");
+        order.apply(firstFill);
+        order.apply(matchingVoid(firstFill, "10").reopened(false).build());
+        order.apply(pendingUpdate(order, newId(), 150));
+        order.apply(limitFill(order, 60, "T-VOID-UPSIZE-2"));
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        assertThat(order.leavesQty()).isEqualTo(q(0));
+
+        order.apply(event(order).modifyRejected());
+        assertThat(order.status()).isEqualTo(OrderStatus.VOIDED);
+
+        // If the upsize succeeds instead, the order stays open with new leaves
+        OrderBase order2 = acceptedLimit(100);
+        order2.apply(firstFill);
+        order2.apply(matchingVoid(firstFill, "10").reopened(false).build());
+        order2.apply(pendingUpdate(order2, newId(), 150));
+        order2.apply(limitFill(order2, 60, "T-VOID-UPSIZE-3"));
+        order2.apply(event(order2).quantity(q(150)).updated());
+        assertThat(order2.status()).isEqualTo(OrderStatus.PARTIALLY_FILLED);
+        assertThat(order2.leavesQty()).isEqualTo(q(50));
+
+        // A non-timeout reconciled ModifyRejected pops only the oldest pending update
+        OrderBase ambiguous = acceptedLimit(100);
+        ambiguous.apply(pendingUpdate(ambiguous, newId(), null));
+        ambiguous.apply(pendingUpdate(ambiguous, newId(), 60));
+        ambiguous.apply(event(ambiguous)
+                .reason("Original bet remained executable after ambiguous replace")
+                .reconciliation(true).modifyRejected());
+        assertThat(ambiguous.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        assertThat(ambiguous.hasPendingUpdateCommand()).isTrue();
+
+        // A reconciled terminal fill void closes at zero leaves even with a pending upsize
+        OrderBase voidOrder = acceptedLimit(100);
+        voidOrder.apply(pendingUpdate(voidOrder, newId(), 150));
+        OrderFilled fullFill = limitFill(voidOrder, 100, "T-RECON-VOID-TERM");
+        voidOrder.apply(fullFill);
+        voidOrder.apply(matchingVoid(fullFill, "40").reopened(false).reconciliation(true)
+                .build());
+        assertThat(voidOrder.status()).isEqualTo(OrderStatus.VOIDED);
+
+        // A reconciled reopened fill void on an overfilled pending upsize stays open
+        OrderBase reopened = acceptedLimit(100);
+        reopened.apply(pendingUpdate(reopened, newId(), 200));
+        OrderFilled overFill = limitFill(reopened, 125, "T-RECON-VOID-REOPEN");
+        reopened.apply(overFill);
+        reopened.apply(matchingVoid(overFill, "15").reopened(true).reconciliation(true).build());
+        assertThat(reopened.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        reopened.apply(event(reopened).quantity(q(200)).reconciliation(true).updated());
+        assertThat(reopened.status()).isEqualTo(OrderStatus.PARTIALLY_FILLED);
+        assertThat(reopened.leavesQty()).isEqualTo(q(90));
+
+        // An upsize ack whose gross fills already exhaust the new quantity settles as Voided
+        OrderBase gross = acceptedLimit(100);
+        gross.apply(pendingUpdate(gross, newId(), 150));
+        OrderFilled grossFill = limitFill(gross, 150, "T-VOID-GROSS-UPSIZE");
+        gross.apply(grossFill);
+        gross.apply(matchingVoid(grossFill, "10").reopened(false).build());
+        assertThat(gross.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        gross.apply(event(gross).quantity(q(150)).updated());
+        assertThat(gross.status()).isEqualTo(OrderStatus.VOIDED);
+        assertThat(gross.leavesQty()).isEqualTo(q(0));
+
+        // A non-exact reduction keeps separately retained timed-out upsizes
+        OrderBase retained = acceptedLimit(100);
+        retained.apply(pendingUpdate(retained, newId(), 200));
+        retained.apply(event(retained).reason(OrderCore.INFLIGHT_TIMEOUT_REASON)
+                .reconciliation(true).modifyRejected());
+        retained.apply(pendingUpdate(retained, newId(), 50));
+        retained.apply(event(retained).quantity(q(80)).updated());
+        assertThat(retained.quantity()).isEqualTo(q(80));
+        assertThat(retained.pendingFillQuantityLimit()).isEqualTo(q(200));
+
+        for (OrderBase o : java.util.List.of(order, order2, ambiguous, voidOrder, reopened, gross,
+                retained)) {
+            assertThat(state(replay(o))).isEqualTo(state(o));
+        }
+    }
+
+    @Test
+    void reopenedFillVoidOnOverfilledUpsizeStaysOpen() {
+        OrderBase order = acceptedLimit(100);
+        UUID4 commandId = newId();
+        order.apply(pendingUpdate(order, commandId, 200));
+        OrderFilled fill = limitFill(order, 125, "T-OVER-VOID");
+        order.apply(fill);
+        order.apply(matchingVoid(fill, "5").reopened(true).build());
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        assertThat(order.filledQty()).isEqualTo(q(120));
+
+        order.apply(event(order).causation(commandId).quantity(q(200)).updated());
+
+        assertThat(order.status()).isEqualTo(OrderStatus.PARTIALLY_FILLED);
+        assertThat(order.quantity()).isEqualTo(q(200));
+        assertThat(order.leavesQty()).isEqualTo(q(80));
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {100, 95})
+    void updatedAtOrBelowQuantitySettlesDeferredVoided(int updatedQty) {
+        OrderBase order = acceptedLimit(100);
+        OrderFilled filled = limitFill(order, 40, "T-VOID-SETTLE-1");
+        order.apply(filled);
+        order.apply(matchingVoid(filled, "10").reopened(false).build());
+
+        UUID4 upsizeId = newId();
+        order.apply(pendingUpdate(order, upsizeId, 150));
+        order.apply(limitFill(order, 60, "T-VOID-SETTLE-2"));
+        assertThat(order.status()).isEqualTo(OrderStatus.PENDING_UPDATE);
+        assertThat(order.leavesQty()).isEqualTo(Quantity.zero(0));
+
+        order.apply(event(order).causation(upsizeId).quantity(q(updatedQty)).updated());
+
+        assertThat(order.leavesQty()).isEqualTo(Quantity.zero(0));
+        assertReplays(order, OrderStatus.VOIDED);
     }
 }

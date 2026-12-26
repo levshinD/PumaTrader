@@ -24,6 +24,7 @@ import io.pumatrader.model.events.order.OrderCanceled;
 import io.pumatrader.model.events.order.OrderDenied;
 import io.pumatrader.model.events.order.OrderEmulated;
 import io.pumatrader.model.events.order.OrderExpired;
+import io.pumatrader.model.events.order.OrderFillVoided;
 import io.pumatrader.model.events.order.OrderFilled;
 import io.pumatrader.model.events.order.OrderModifyDenied;
 import io.pumatrader.model.events.order.OrderModifyRejected;
@@ -784,6 +785,154 @@ final class OrderTestKit {
                     lastQty != null ? lastQty : order.quantity(),
                     lastPx != null ? lastPx : px("1.0"), currency, liquiditySide, eventId,
                     tsEvent, 0, reconciliation, position, fee, null, causationId);
+        }
+    }
+
+    /** A fill void with upstream's {@code OrderFillVoidedSpec} defaults, for {@code order}. */
+    static VoidBuilder specVoid(Order order) {
+        return new VoidBuilder(order.traderId(), order.strategyId(), order.instrumentId(),
+                order.clientOrderId());
+    }
+
+    /**
+     * A void that matches {@code fill} in every identity field, reopened, as upstream's
+     * {@code matching_fill_void}.
+     */
+    static VoidBuilder matchingVoid(OrderFilled fill, String voidedQty) {
+        VoidBuilder builder = new VoidBuilder(fill.traderId(), fill.strategyId(),
+                fill.instrumentId(), fill.clientOrderId());
+        builder.venueOrderId = fill.venueOrderId();
+        builder.accountId = fill.accountId();
+        builder.tradeId = fill.tradeId();
+        builder.voidedQty = qty(voidedQty);
+        builder.side = fill.orderSide();
+        builder.orderType = fill.orderType();
+        builder.lastPx = fill.lastPx();
+        builder.currency = fill.currency();
+        builder.liquiditySide = fill.liquiditySide();
+        builder.positionId = fill.positionId();
+        builder.reopened = true;
+        return builder;
+    }
+
+    static final class VoidBuilder {
+        TraderId traderId;
+        StrategyId strategyId;
+        InstrumentId instrumentId;
+        ClientOrderId clientOrderId;
+        VenueOrderId venueOrderId = VENUE_ORDER_ID;
+        AccountId accountId = ACCOUNT_ID;
+        TradeId tradeId = new TradeId("1");
+        Quantity voidedQty = qty("100000");
+        @Nullable Money commission;
+        OrderSide side = OrderSide.BUY;
+        OrderType orderType = OrderType.MARKET;
+        Price lastPx = px("1.00000");
+        Currency currency = Currency.USD;
+        LiquiditySide liquiditySide = LiquiditySide.TAKER;
+        @Nullable PositionId positionId;
+        long tsEvent;
+        boolean reconciliation;
+        boolean reopened;
+
+        VoidBuilder(TraderId traderId, StrategyId strategyId, InstrumentId instrumentId,
+                ClientOrderId clientOrderId) {
+            this.traderId = traderId;
+            this.strategyId = strategyId;
+            this.instrumentId = instrumentId;
+            this.clientOrderId = clientOrderId;
+        }
+
+        VoidBuilder tradeId(String value) {
+            tradeId = new TradeId(value);
+            return this;
+        }
+
+        VoidBuilder voidedQty(String value) {
+            voidedQty = qty(value);
+            return this;
+        }
+
+        VoidBuilder voidedQty(Quantity value) {
+            voidedQty = value;
+            return this;
+        }
+
+        VoidBuilder commission(@Nullable String value) {
+            commission = value == null ? null : Money.parse(value);
+            return this;
+        }
+
+        VoidBuilder commission(@Nullable Money value) {
+            commission = value;
+            return this;
+        }
+
+        VoidBuilder lastPx(String value) {
+            lastPx = px(value);
+            return this;
+        }
+
+        VoidBuilder side(OrderSide value) {
+            side = value;
+            return this;
+        }
+
+        VoidBuilder orderType(OrderType value) {
+            orderType = value;
+            return this;
+        }
+
+        VoidBuilder instrumentId(InstrumentId value) {
+            instrumentId = value;
+            return this;
+        }
+
+        VoidBuilder venueOrderId(VenueOrderId value) {
+            venueOrderId = value;
+            return this;
+        }
+
+        VoidBuilder accountId(AccountId value) {
+            accountId = value;
+            return this;
+        }
+
+        VoidBuilder currency(Currency value) {
+            currency = value;
+            return this;
+        }
+
+        VoidBuilder liquiditySide(LiquiditySide value) {
+            liquiditySide = value;
+            return this;
+        }
+
+        VoidBuilder positionId(@Nullable PositionId value) {
+            positionId = value;
+            return this;
+        }
+
+        VoidBuilder ts(long value) {
+            tsEvent = value;
+            return this;
+        }
+
+        VoidBuilder reconciliation(boolean value) {
+            reconciliation = value;
+            return this;
+        }
+
+        VoidBuilder reopened(boolean value) {
+            reopened = value;
+            return this;
+        }
+
+        OrderFillVoided build() {
+            return new OrderFillVoided(traderId, strategyId, instrumentId, clientOrderId,
+                    venueOrderId, accountId, "CORRECTION-001", tradeId, voidedQty, commission,
+                    side, orderType, lastPx, currency, liquiditySide, positionId, null, null,
+                    TEST_UUID, tsEvent, 0, reconciliation, reopened, null);
         }
     }
 }
