@@ -11,5 +11,6 @@ Each spec holds: the Rust modules it ports (paths at upstream commit `3bc9d273`)
 | Core primitives, value types, identifiers, enums, instruments | [`model.md`](model.md) | 1 |
 | Order events, the order state machine, orders | [`orders.md`](orders.md) | 1 |
 | Positions and PnL | [`positions.md`](positions.md) | 1 |
-| Message bus, cache, clock | `kernel.md` (to write) | 2 |
+| Market data types (quotes, trades, bars, mark, index and funding prices) | `data.md` (to write) | 2 |
+| Clock, message bus, cache, components, actors, strategy | [`kernel.md`](kernel.md) | 2 |
 | Python strategy host | `python-host.md` (to write) | 2 |

@@ -1,0 +1,129 @@
+# Spec: kernel (clock, message bus, cache, components, actors)
+
+Phase 2. Modules: `puma-core` (clock and timers), `puma-common` (message bus, cache, component lifecycle, actor, logging), `puma-trading` (`Strategy`).
+Upstream: NautilusTrader `develop` @ `3bc9d273`, checked out at `~/src/nautilus_trader`. The checkout is sparse (`core`, `model`, `common`, `execution`); step 7 adds `crates/trading` at the same commit.
+
+The Python strategy host has its own spec, `python-host.md`, written at the start of step 8.
+
+## Phase 2 checks (from the plan)
+
+- Replay: the same input gives a byte-identical event log across 100 runs (step 9).
+- JMH baseline for publish-to-handler latency on the bus (step 4).
+- A Python strategy receives a quote and submits an order end to end, with the Java-to-Python callback latency measured (step 8).
+
+## Steps
+
+One PR each. Each step lists its exact upstream tests before code starts, as step 9 of phase 1 did, using the classification below.
+
+| Step | Module | Content |
+| --- | --- | --- |
+| 1 | docs | This spec |
+| 2 | `puma-model` | Market data types, with their own spec `data.md` (prerequisite: the bus, cache and actor carry them) |
+| 3 | `puma-core` | `Clock`, `TestClock`, `LiveClock`, timers, alerts, `TimeEvent` |
+| 4 | `puma-common` | Message bus, with the JMH baseline |
+| 5a | `puma-common` | Cache: instruments, market data, general key-value |
+| 5b | `puma-common` | Cache: orders and positions, with their indexes |
+| 6 | `puma-common` | Component lifecycle, `Actor` (subscriptions, handlers, timers), minimal logging |
+| 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
+| 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
+| 9 | `puma-testkit` | Determinism replay test |
+
+## Rust sources
+
+| Java | Rust | Size |
+| --- | --- | --- |
+| `io.pumatrader.core.time.*` | `crates/common/src/clock/{mod,api,virtual}.rs`, `timer.rs`, `live/clock.rs`, `live/timer.rs` | 7,950 lines; 78 + 18 + 33 tests |
+| `io.pumatrader.common.msgbus.*` | `crates/common/src/msgbus/*.rs` | 12,950 lines (plus `external/`); 165 tests |
+| `io.pumatrader.common.cache.*` | `crates/common/src/cache/*.rs` | 37,800 lines; 600 tests (507 in `tests.rs`) |
+| `io.pumatrader.common.component.*` | `crates/common/src/component.rs` | 1,950 lines; 32 tests |
+| `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
+| `io.pumatrader.common.logging.*` | `crates/common/src/logging/` | 7,800 lines; 143 tests (mostly out of scope) |
+| `io.pumatrader.trading.Strategy` | `crates/trading/src/strategy/` | sized in step 7 |
+
+## Clock and timers (step 3)
+
+Behaviour:
+
+- `Clock` gives the current time as `UnixNanos` (`timestampNs`, plus `timestampUs`, `timestampMs`), and schedules named time alerts (one-shot) and timers (repeating every interval from a start time, with an optional stop time and `fireImmediately`).
+- `TestClock` is upstream's `VirtualClock`: time moves only through `setTime` and `advanceTime(to)`. `advanceTime` returns the due `TimeEvent`s in ascending order of `tsEvent`, then `name`, `tsInit` and `eventId` (`ScheduledTimeEvent`'s ordering), and never fires the same event twice for repeated advances to the same time.
+- `LiveClock` is the only class in the core that reads wall-clock time (CLAUDE.md). Its timers fire from a scheduler thread, but they only publish `TimeEvent`s into the inbound Disruptor; handlers run on the engine thread. The Disruptor wiring itself is phase 5 (`puma-live`); step 3 ports `LiveClock`'s time reads and timer arithmetic, and tests them with an injected time source.
+- Validation, as upstream: a positive interval; a non-empty name; a stop time after the start unless `allowPast`; with `allowPast` false, refuse a timer whose next event is in the past. Setting a timer with an existing name replaces it. A refused call leaves the existing timer in place.
+- Callbacks: a default handler plus named callbacks per timer, as upstream's callback registry. Cancelling a timer during callback execution, cancelling all timers, and `reset` behave as the upstream tests pin.
+- `TimeEvent` carries `name`, `eventId`, `tsEvent`, `tsInit`. Event IDs come from the clock's seeded UUID source, never from a random generator without a seed.
+
+Out of scope: `set_timer_zoned` and `TimerSchedule` (irregular and time-zone schedules; they join with time-bar aggregation in phase 8), and Python callback wrappers (step 8 decides how Python callbacks reach the clock).
+
+Tests: port `clock/tests.rs` (78) and `timer.rs` (18), skipping the zoned, schedule and Python-callback tests (16), and the three `ClockApi` borrow-conflict tests (Rust `RefCell` borrowing has no Java equivalent). From `live/clock.rs` and `live/timer.rs`, port the tests of time reads and timer arithmetic; skip the tokio runtime tests.
+
+## Message bus (step 4)
+
+Behaviour (`msgbus/core.rs`, `api.rs`, `matching.rs`, `mstr.rs`, `switchboard.rs`):
+
+- Three patterns: point-to-point (`registerEndpoint`, `deregisterEndpoint`, `send`), publish and subscribe (`subscribe(pattern, handler, priority)`, `unsubscribe`, `publish(topic, message)`), and request and response (a response handler registered per correlation ID, taken once).
+- Topics are strings; patterns may use `*` (any run of characters, including none) and `?` (one character). Matching is upstream's greedy backtracking algorithm (`is_matching`). Topics may not contain wildcards; endpoints and topics are validated as `mstr.rs` does.
+- Delivery order: higher priority first, then pattern, then handler ID (`Subscription::delivery_order`). Handler IDs are strings, so the order is a pure function of the subscriptions, never of hash codes or registration time.
+- Subscribing the same pattern and handler ID twice is a no-op. A late subscription, wildcard or exact, receives the next publish on any topic it matches (upstream's matching cache must never hide it). Unsubscribing one pattern leaves the handler's other patterns in place.
+- Counters: messages sent, published, requests and responses, as upstream, and reset on `dispose`.
+- Topic and endpoint names from `switchboard.rs` for the types in scope: data topics (quotes, trades, bars, mark, index and funding prices per instrument), order and position event topics per strategy, and the data, risk and execution engine endpoints. The engine endpoints are registered by later phases; step 4 ports the names.
+
+### Deviation: one routing structure
+
+Upstream has two routing paths: typed routers for built-in types (`publish_quote`, `subscribe_quotes`) and an `Any`-based path for everything else, and "mixing them causes silent message loss". The typed path exists to avoid `&dyn Any` downcasts. In Java a cast is cheap and the JIT inlines monomorphic handlers, so one routing structure serves both: `subscribe(pattern, Handler<T>, priority)` and `publish(topic, T)`, with typed convenience methods (`subscribeQuotes`, `publishQuote`) as thin wrappers over it. Delivery order is upstream's within each topic, which is what parity needs. The JMH baseline in step 4 checks that dispatch stays allocation-free for the typed wrappers; if it does not, the step falls back to a typed router for market data.
+
+The bus is owned by the kernel and passed to components, not held in a thread-local as upstream does. There is one engine thread, so the bus needs no locks; a debug assertion checks the calling thread.
+
+Out of scope: `external/` (Redis and other backings, and their codecs) and `backing.rs`; these join with the event journal in phase 6. Python handler wrappers are step 8.
+
+Tests: port `matching.rs` (4, including the seeded random comparison against a regex), `core.rs` (28), `typed_router.rs` (19) as tests of the single routing structure, `typed_handler.rs` and `typed_endpoints.rs` (22) where they pin behaviour rather than Rust types, `mstr.rs` (18), `message.rs` (4), and `api.rs` (25). `switchboard.rs` (35): port the tests of the topic and endpoint names in scope. Skip `backing.rs` (6) and `config.rs` (4) with the external backing.
+
+## Cache (steps 5a and 5b)
+
+Behaviour (`cache/mod.rs`, `index.rs`, `quote.rs`, `bounded.rs`, `fifo.rs`, `refs.rs`):
+
+- Step 5a: instruments and currencies; quotes, trades and bars per instrument or bar type, newest first, with a capacity per key (`bounded.rs`, `fifo.rs`); mark, index and funding prices; the general key-value store (`add`, `get`); price queries (`price(instrumentId, priceType)`).
+- Step 5b: orders and positions, and the indexes that answer the engine's queries: by venue, instrument, strategy, account, side and status (open, closed, emulated, in flight); client to venue order ID; order to position; position to strategy. Index iteration is in a fixed order (insertion or sorted), never a `HashMap`'s (CLAUDE.md).
+- The cache is owned by the engine thread. Other components read it through a read-only view (`view.rs`).
+- Validation and in-memory errors propagate, as upstream; there is no persistence yet.
+
+Out of scope: the database backing (`database.rs`), persistence, snapshots and restore (phase 6, with the event journal); purge (`purge.rs`, 5, and the purge tests in `tests.rs`, about 60; joins with the live node's memory management in phase 5 or 6); accounts and balances (phase 3); order books and own order books (phase 4); synthetic instruments, greeks, exchange rates (`xrate`), custom data and DeFi (phase 7 or 8); emulated orders and exec algorithms beyond the index fields orders already carry.
+
+Tests: `tests.rs` has 507. By subject: orders about 150, positions about 110, instruments about 50, market data (quotes, trades, bars, mark, index, funding) about 80, and the out-of-scope groups above (purge, snapshot, database and restore, accounts, books, synthetic, greeks, xrate, custom), about 250. The subjects overlap, so step 5a and step 5b each list their exact tests before code starts. Port `bounded.rs` (12), `fifo.rs` (30), `quote.rs` (16) and `refs.rs` (18) in step 5a; skip `config.rs` (12) where it configures persistence.
+
+## Component lifecycle and actor (step 6)
+
+Component lifecycle (`component.rs`):
+
+- States: PreInitialized, Ready, Starting, Running, Stopping, Stopped, Resuming, Resetting, Disposing, Disposed, Degrading, Degraded, Faulting, Faulted. Triggers: Initialize, Start, StartCompleted, Stop, StopCompleted, Resume, ResumeCompleted, Reset, ResetCompleted, Dispose, DisposeCompleted, Degrade, DegradeCompleted, Fault, FaultCompleted.
+- The transition table (29 rules, `ComponentState::transition`) is ported as data, like the order state machine: a two-level `EnumMap`, and any pair not in the table throws.
+- Lifecycle methods (`start`, `stop`, `resume`, `reset`, `dispose`, `degrade`, `fault`) run the transition, call the component's hook (`onStart` and so on), then complete the transition. A hook that throws leaves the component in the in-between state, as upstream.
+
+Actor (`actor/`):
+
+- An `Actor` is a component with an ID, a clock, the bus and the cache. It subscribes to data and events (quotes, trades, bars, mark, index and funding prices, instruments, order and position events, time events) and receives them through handlers (`onQuoteTick`, `onTradeTick`, `onBar`, `onOrderEvent`, `onPositionEvent`, `onTimeEvent`, and so on). Subscribing sends a subscribe command to the data engine endpoint and subscribes the actor's handler to the topic.
+- Handlers run only while the actor is running, as upstream; data arriving in other states is dropped.
+- `registry.rs` (the actor registry and access by ID) and `access.rs`: port the behaviour, with the registry owned by the kernel.
+- Requests for historical data (`requests.rs`) are recorded and routed to the data engine endpoint; the data engine is not ported in phase 2, so the tests use a stub endpoint.
+
+Out of scope: indicators and warm-up (`indicators.rs`, `warmup_buffer.rs`; phase 8), order book subscriptions (phase 4), DeFi, signals and custom data beyond the general `Data` path, and Python bindings (step 8).
+
+Tests: `actor/tests.rs` (197) and `registry.rs` (14), `access.rs` (11): port the lifecycle, subscription, handler and timer tests; skip the indicator, warm-up, book, DeFi and Python tests, listed in step 6. `component.rs` (32): port all.
+
+### Logging
+
+Upstream's `logging/` (7,800 lines, 143 tests) is a full logging system: a writer thread, file rotation, colour, filtering per component. Phase 2 ports only what components need: a logger per component name, levels, and a timestamp taken from the component's `Clock`, so backtest logs carry simulated time and are reproducible. It writes through the SLF4J API, with no binding in the core modules; `puma-boot` and the tests choose the binding. File rotation, colour and the writer thread are left to the SLF4J binding. Port no logging tests except those that pin the line format, if the determinism test (step 9) compares logs.
+
+## Strategy (step 7)
+
+- `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
+- The order factory builds `MarketOrder`, `LimitOrder`, `StopMarketOrder` and `StopLimitOrder` from phase 1, with client order IDs from upstream's generator (`ClientOrderIdGenerator`: `O-{date}-{time}-{trader tag}-{strategy tag}-{count}`, from the clock's time).
+- Step 7 sizes `crates/trading/src/strategy/` and lists its tests.
+
+## Determinism test (step 9)
+
+A scripted session on `TestClock`: instruments loaded, a strategy subscribed to quotes, a timer, quotes published, orders submitted to the stub endpoint, and order and position events published back. Every message on the bus is written to an event log in a canonical text form. 100 runs with the same seed must give byte-identical logs. The same session is the base of the phase 4 parity harness.
+
+## Decisions to confirm
+
+- One routing structure on the bus instead of upstream's typed and `Any` paths (above).
+- Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
+- Market data types as phase 2 step 2, with their own spec. The plan's phase 1 listed instruments, orders, events and positions but not market data, which the bus, cache and actors need.
