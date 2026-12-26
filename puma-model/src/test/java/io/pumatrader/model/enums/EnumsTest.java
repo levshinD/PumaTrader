@@ -17,9 +17,11 @@ import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.function.IntFunction;
 import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -33,6 +35,14 @@ class EnumsTest {
     }
 
     private static final Map<String, Spec> SPECS = Map.ofEntries(
+            spec("AggregationSource", AggregationSource.values(), AggregationSource::parse,
+                    AggregationSource::fromValue, e -> ((AggregationSource) e).value()),
+            spec("AggressorSide", AggressorSide.values(), AggressorSide::parse,
+                    AggressorSide::fromValue, e -> ((AggressorSide) e).value()),
+            spec("BarAggregation", BarAggregation.values(), BarAggregation::parse,
+                    BarAggregation::fromValue, e -> ((BarAggregation) e).value()),
+            spec("PriceType", PriceType.values(), PriceType::parse, PriceType::fromValue,
+                    e -> ((PriceType) e).value()),
             spec("AccountType", AccountType.values(), AccountType::parse, AccountType::fromValue,
                     e -> ((AccountType) e).value()),
             spec("AssetClass", AssetClass.values(), AssetClass::parse, AssetClass::fromValue,
@@ -72,9 +82,18 @@ class EnumsTest {
 
     /**
      * Printed by the oracle, {@code nautilus-trader==2.0.0rc11}: each enum's numeric value and
-     * name, in value order.
+     * name, in value order. One entry comes from the pinned source instead, where the wheel is
+     * behind it: {@code PriceType::Index = 6} ({@code crates/model/src/enums.rs} at 3bc9d273) is
+     * not in the wheel.
      */
     private static final Map<String, String> ORACLE = Map.ofEntries(
+            Map.entry("AggregationSource", "1 EXTERNAL, 2 INTERNAL"),
+            Map.entry("AggressorSide", "0 NO_AGGRESSOR, 1 BUY, 2 SELL"),
+            Map.entry("BarAggregation", "1 TICK, 2 TICK_IMBALANCE, 3 TICK_RUNS, 4 VOLUME,"
+                    + " 5 VOLUME_IMBALANCE, 6 VOLUME_RUNS, 7 VALUE, 8 VALUE_IMBALANCE,"
+                    + " 9 VALUE_RUNS, 10 MILLISECOND, 11 SECOND, 12 MINUTE, 13 HOUR, 14 DAY,"
+                    + " 15 WEEK, 16 MONTH, 17 YEAR, 18 RENKO"),
+            Map.entry("PriceType", "1 BID, 2 ASK, 3 MID, 4 LAST, 5 MARK, 6 INDEX"),
             Map.entry("AccountType", "1 CASH, 2 MARGIN, 3 BETTING, 4 WALLET"),
             Map.entry("AssetClass", "1 FX, 2 EQUITY, 3 COMMODITY, 4 DEBT, 5 INDEX, 6 CRYPTOCURRENCY,"
                     + " 7 ALTERNATIVE"),
@@ -255,5 +274,30 @@ class EnumsTest {
     void parentSuffixRoundTrips(InstrumentClass instrumentClass) {
         instrumentClass.parentSuffix().ifPresent(suffix ->
                 assertThat(InstrumentClass.fromParentSuffix(suffix)).contains(instrumentClass));
+    }
+
+    /** Upstream's {@code test_aggressor_side_from_u8}. */
+    @ParameterizedTest
+    @CsvSource(nullValues = "-", value = {"0, NO_AGGRESSOR", "1, BUY", "2, SELL", "3, -",
+        "255, -"})
+    void aggressorSideFromValue(int value, @Nullable AggressorSide expected) {
+        assertThat(AggressorSide.fromValue(value)).isEqualTo(Optional.ofNullable(expected));
+    }
+
+    /**
+     * Upstream's {@code test_aggressor_side_from_str}: strum also accepts the historical
+     * {@code BUYER} and {@code SELLER}, in any ASCII case.
+     */
+    @ParameterizedTest
+    @CsvSource({"NO_AGGRESSOR, NO_AGGRESSOR", "BUY, BUY", "SELL, SELL", "BUY, BUYER",
+        "SELL, SELLER", "BUY, buy", "SELL, seller"})
+    void aggressorSideFromString(AggressorSide expected, String value) {
+        assertThat(AggressorSide.parse(value)).isEqualTo(expected);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"NO_AGGRESSOR, NO_AGGRESSOR", "BUY, BUY", "SELL, SELL"})
+    void aggressorSideToString(AggressorSide value, String expected) {
+        assertThat(value).hasToString(expected);
     }
 }

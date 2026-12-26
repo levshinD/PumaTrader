@@ -98,6 +98,14 @@ public final class Check {
         }
     }
 
+    /** Checks that two {@code u8} values are equal ({@code check_equal_u8}). */
+    public static void equalU8(int lhs, int rhs, String lhsParam, String rhsParam) {
+        if (lhs != rhs) {
+            throw new IllegalArgumentException("'" + lhsParam + "' u8 of " + lhs
+                    + " was not equal to '" + rhsParam + "' u8 of " + rhs);
+        }
+    }
+
     /** Checks that {@code value > 0}. */
     public static void positive(long value, String param) {
         if (value <= 0) {
