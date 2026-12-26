@@ -1,0 +1,804 @@
+bar_spec	0|MILLISECOND|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|MILLISECOND|LAST	ok:1-MILLISECOND-LAST|1000000
+bar_spec	2|MILLISECOND|LAST	ok:2-MILLISECOND-LAST|2000000
+bar_spec	3|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 3 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	4|MILLISECOND|LAST	ok:4-MILLISECOND-LAST|4000000
+bar_spec	5|MILLISECOND|LAST	ok:5-MILLISECOND-LAST|5000000
+bar_spec	6|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 6 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	7|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 7 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	8|MILLISECOND|LAST	ok:8-MILLISECOND-LAST|8000000
+bar_spec	10|MILLISECOND|LAST	ok:10-MILLISECOND-LAST|10000000
+bar_spec	12|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 12 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	13|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 13 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	15|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 15 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	20|MILLISECOND|LAST	ok:20-MILLISECOND-LAST|20000000
+bar_spec	24|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 24 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	25|MILLISECOND|LAST	ok:25-MILLISECOND-LAST|25000000
+bar_spec	30|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 30 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	40|MILLISECOND|LAST	ok:40-MILLISECOND-LAST|40000000
+bar_spec	50|MILLISECOND|LAST	ok:50-MILLISECOND-LAST|50000000
+bar_spec	59|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 59 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	60|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 60 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	61|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 61 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	100|MILLISECOND|LAST	ok:100-MILLISECOND-LAST|100000000
+bar_spec	125|MILLISECOND|LAST	ok:125-MILLISECOND-LAST|125000000
+bar_spec	200|MILLISECOND|LAST	ok:200-MILLISECOND-LAST|200000000
+bar_spec	250|MILLISECOND|LAST	ok:250-MILLISECOND-LAST|250000000
+bar_spec	500|MILLISECOND|LAST	ok:500-MILLISECOND-LAST|500000000
+bar_spec	999|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	1000|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=MILLISECOND. step must not be 1000. Use higher aggregation unit instead.
+bar_spec	1001|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	584|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 584 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	585|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	30500|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	30501|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	213503|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	213504|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	9223372036854775807|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	9223372036854775808|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	18446744073709551615|MILLISECOND|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=MILLISECOND. step must evenly divide 1000 (so it is periodic).
+bar_spec	0|SECOND|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|SECOND|LAST	ok:1-SECOND-LAST|1000000000
+bar_spec	2|SECOND|LAST	ok:2-SECOND-LAST|2000000000
+bar_spec	3|SECOND|LAST	ok:3-SECOND-LAST|3000000000
+bar_spec	4|SECOND|LAST	ok:4-SECOND-LAST|4000000000
+bar_spec	5|SECOND|LAST	ok:5-SECOND-LAST|5000000000
+bar_spec	6|SECOND|LAST	ok:6-SECOND-LAST|6000000000
+bar_spec	7|SECOND|LAST	err:Invalid step in bar_type.spec.step: 7 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	8|SECOND|LAST	err:Invalid step in bar_type.spec.step: 8 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	10|SECOND|LAST	ok:10-SECOND-LAST|10000000000
+bar_spec	12|SECOND|LAST	ok:12-SECOND-LAST|12000000000
+bar_spec	13|SECOND|LAST	err:Invalid step in bar_type.spec.step: 13 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	15|SECOND|LAST	ok:15-SECOND-LAST|15000000000
+bar_spec	20|SECOND|LAST	ok:20-SECOND-LAST|20000000000
+bar_spec	24|SECOND|LAST	err:Invalid step in bar_type.spec.step: 24 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	25|SECOND|LAST	err:Invalid step in bar_type.spec.step: 25 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	30|SECOND|LAST	ok:30-SECOND-LAST|30000000000
+bar_spec	40|SECOND|LAST	err:Invalid step in bar_type.spec.step: 40 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	50|SECOND|LAST	err:Invalid step in bar_type.spec.step: 50 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	59|SECOND|LAST	err:Invalid step in bar_type.spec.step: 59 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	60|SECOND|LAST	err:Invalid step in bar_type.spec.step: 60 for aggregation=SECOND. step must not be 60. Use higher aggregation unit instead.
+bar_spec	61|SECOND|LAST	err:Invalid step in bar_type.spec.step: 61 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	100|SECOND|LAST	err:Invalid step in bar_type.spec.step: 100 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	125|SECOND|LAST	err:Invalid step in bar_type.spec.step: 125 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	200|SECOND|LAST	err:Invalid step in bar_type.spec.step: 200 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	250|SECOND|LAST	err:Invalid step in bar_type.spec.step: 250 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	500|SECOND|LAST	err:Invalid step in bar_type.spec.step: 500 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	999|SECOND|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	1000|SECOND|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	1001|SECOND|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	584|SECOND|LAST	err:Invalid step in bar_type.spec.step: 584 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	585|SECOND|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	30500|SECOND|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	30501|SECOND|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	213503|SECOND|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	213504|SECOND|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	9223372036854775807|SECOND|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	9223372036854775808|SECOND|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	18446744073709551615|SECOND|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=SECOND. step must evenly divide 60 (so it is periodic).
+bar_spec	0|MINUTE|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|MINUTE|LAST	ok:1-MINUTE-LAST|60000000000
+bar_spec	2|MINUTE|LAST	ok:2-MINUTE-LAST|120000000000
+bar_spec	3|MINUTE|LAST	ok:3-MINUTE-LAST|180000000000
+bar_spec	4|MINUTE|LAST	ok:4-MINUTE-LAST|240000000000
+bar_spec	5|MINUTE|LAST	ok:5-MINUTE-LAST|300000000000
+bar_spec	6|MINUTE|LAST	ok:6-MINUTE-LAST|360000000000
+bar_spec	7|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 7 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	8|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 8 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	10|MINUTE|LAST	ok:10-MINUTE-LAST|600000000000
+bar_spec	12|MINUTE|LAST	ok:12-MINUTE-LAST|720000000000
+bar_spec	13|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 13 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	15|MINUTE|LAST	ok:15-MINUTE-LAST|900000000000
+bar_spec	20|MINUTE|LAST	ok:20-MINUTE-LAST|1200000000000
+bar_spec	24|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 24 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	25|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 25 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	30|MINUTE|LAST	ok:30-MINUTE-LAST|1800000000000
+bar_spec	40|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 40 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	50|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 50 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	59|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 59 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	60|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 60 for aggregation=MINUTE. step must not be 60. Use higher aggregation unit instead.
+bar_spec	61|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 61 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	100|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 100 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	125|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 125 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	200|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 200 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	250|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 250 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	500|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 500 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	999|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	1000|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	1001|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	584|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 584 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	585|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	30500|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	30501|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	213503|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	213504|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	9223372036854775807|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	9223372036854775808|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	18446744073709551615|MINUTE|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+bar_spec	0|HOUR|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|HOUR|LAST	ok:1-HOUR-LAST|3600000000000
+bar_spec	2|HOUR|LAST	ok:2-HOUR-LAST|7200000000000
+bar_spec	3|HOUR|LAST	ok:3-HOUR-LAST|10800000000000
+bar_spec	4|HOUR|LAST	ok:4-HOUR-LAST|14400000000000
+bar_spec	5|HOUR|LAST	err:Invalid step in bar_type.spec.step: 5 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	6|HOUR|LAST	ok:6-HOUR-LAST|21600000000000
+bar_spec	7|HOUR|LAST	err:Invalid step in bar_type.spec.step: 7 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	8|HOUR|LAST	ok:8-HOUR-LAST|28800000000000
+bar_spec	10|HOUR|LAST	err:Invalid step in bar_type.spec.step: 10 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	12|HOUR|LAST	ok:12-HOUR-LAST|43200000000000
+bar_spec	13|HOUR|LAST	err:Invalid step in bar_type.spec.step: 13 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	15|HOUR|LAST	err:Invalid step in bar_type.spec.step: 15 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	20|HOUR|LAST	err:Invalid step in bar_type.spec.step: 20 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	24|HOUR|LAST	err:Invalid step in bar_type.spec.step: 24 for aggregation=HOUR. step must not be 24. Use higher aggregation unit instead.
+bar_spec	25|HOUR|LAST	err:Invalid step in bar_type.spec.step: 25 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	30|HOUR|LAST	err:Invalid step in bar_type.spec.step: 30 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	40|HOUR|LAST	err:Invalid step in bar_type.spec.step: 40 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	50|HOUR|LAST	err:Invalid step in bar_type.spec.step: 50 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	59|HOUR|LAST	err:Invalid step in bar_type.spec.step: 59 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	60|HOUR|LAST	err:Invalid step in bar_type.spec.step: 60 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	61|HOUR|LAST	err:Invalid step in bar_type.spec.step: 61 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	100|HOUR|LAST	err:Invalid step in bar_type.spec.step: 100 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	125|HOUR|LAST	err:Invalid step in bar_type.spec.step: 125 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	200|HOUR|LAST	err:Invalid step in bar_type.spec.step: 200 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	250|HOUR|LAST	err:Invalid step in bar_type.spec.step: 250 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	500|HOUR|LAST	err:Invalid step in bar_type.spec.step: 500 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	999|HOUR|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	1000|HOUR|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	1001|HOUR|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	584|HOUR|LAST	err:Invalid step in bar_type.spec.step: 584 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	585|HOUR|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	30500|HOUR|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	30501|HOUR|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	213503|HOUR|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	213504|HOUR|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	9223372036854775807|HOUR|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	9223372036854775808|HOUR|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	18446744073709551615|HOUR|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=HOUR. step must evenly divide 24 (so it is periodic).
+bar_spec	0|DAY|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|DAY|LAST	ok:1-DAY-LAST|86400000000000
+bar_spec	2|DAY|LAST	ok:2-DAY-LAST|172800000000000
+bar_spec	3|DAY|LAST	ok:3-DAY-LAST|259200000000000
+bar_spec	4|DAY|LAST	ok:4-DAY-LAST|345600000000000
+bar_spec	5|DAY|LAST	ok:5-DAY-LAST|432000000000000
+bar_spec	6|DAY|LAST	ok:6-DAY-LAST|518400000000000
+bar_spec	7|DAY|LAST	ok:7-DAY-LAST|604800000000000
+bar_spec	8|DAY|LAST	ok:8-DAY-LAST|691200000000000
+bar_spec	10|DAY|LAST	ok:10-DAY-LAST|864000000000000
+bar_spec	12|DAY|LAST	ok:12-DAY-LAST|1036800000000000
+bar_spec	13|DAY|LAST	ok:13-DAY-LAST|1123200000000000
+bar_spec	15|DAY|LAST	ok:15-DAY-LAST|1296000000000000
+bar_spec	20|DAY|LAST	ok:20-DAY-LAST|1728000000000000
+bar_spec	24|DAY|LAST	ok:24-DAY-LAST|2073600000000000
+bar_spec	25|DAY|LAST	ok:25-DAY-LAST|2160000000000000
+bar_spec	30|DAY|LAST	ok:30-DAY-LAST|2592000000000000
+bar_spec	40|DAY|LAST	ok:40-DAY-LAST|3456000000000000
+bar_spec	50|DAY|LAST	ok:50-DAY-LAST|4320000000000000
+bar_spec	59|DAY|LAST	ok:59-DAY-LAST|5097600000000000
+bar_spec	60|DAY|LAST	ok:60-DAY-LAST|5184000000000000
+bar_spec	61|DAY|LAST	ok:61-DAY-LAST|5270400000000000
+bar_spec	100|DAY|LAST	ok:100-DAY-LAST|8640000000000000
+bar_spec	125|DAY|LAST	ok:125-DAY-LAST|10800000000000000
+bar_spec	200|DAY|LAST	ok:200-DAY-LAST|17280000000000000
+bar_spec	250|DAY|LAST	ok:250-DAY-LAST|21600000000000000
+bar_spec	500|DAY|LAST	ok:500-DAY-LAST|43200000000000000
+bar_spec	999|DAY|LAST	ok:999-DAY-LAST|86313600000000000
+bar_spec	1000|DAY|LAST	ok:1000-DAY-LAST|86400000000000000
+bar_spec	1001|DAY|LAST	ok:1001-DAY-LAST|86486400000000000
+bar_spec	584|DAY|LAST	ok:584-DAY-LAST|50457600000000000
+bar_spec	585|DAY|LAST	ok:585-DAY-LAST|50544000000000000
+bar_spec	30500|DAY|LAST	ok:30500-DAY-LAST|2635200000000000000
+bar_spec	30501|DAY|LAST	ok:30501-DAY-LAST|2635286400000000000
+bar_spec	213503|DAY|LAST	ok:213503-DAY-LAST|18446659200000000000
+bar_spec	213504|DAY|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=DAY. interval overflows nanoseconds
+bar_spec	9223372036854775807|DAY|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=DAY. days overflow i64 hours
+bar_spec	9223372036854775808|DAY|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=DAY. step exceeds i64 range
+bar_spec	18446744073709551615|DAY|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=DAY. step exceeds i64 range
+bar_spec	0|WEEK|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|WEEK|LAST	ok:1-WEEK-LAST|604800000000000
+bar_spec	2|WEEK|LAST	ok:2-WEEK-LAST|1209600000000000
+bar_spec	3|WEEK|LAST	ok:3-WEEK-LAST|1814400000000000
+bar_spec	4|WEEK|LAST	ok:4-WEEK-LAST|2419200000000000
+bar_spec	5|WEEK|LAST	ok:5-WEEK-LAST|3024000000000000
+bar_spec	6|WEEK|LAST	ok:6-WEEK-LAST|3628800000000000
+bar_spec	7|WEEK|LAST	ok:7-WEEK-LAST|4233600000000000
+bar_spec	8|WEEK|LAST	ok:8-WEEK-LAST|4838400000000000
+bar_spec	10|WEEK|LAST	ok:10-WEEK-LAST|6048000000000000
+bar_spec	12|WEEK|LAST	ok:12-WEEK-LAST|7257600000000000
+bar_spec	13|WEEK|LAST	ok:13-WEEK-LAST|7862400000000000
+bar_spec	15|WEEK|LAST	ok:15-WEEK-LAST|9072000000000000
+bar_spec	20|WEEK|LAST	ok:20-WEEK-LAST|12096000000000000
+bar_spec	24|WEEK|LAST	ok:24-WEEK-LAST|14515200000000000
+bar_spec	25|WEEK|LAST	ok:25-WEEK-LAST|15120000000000000
+bar_spec	30|WEEK|LAST	ok:30-WEEK-LAST|18144000000000000
+bar_spec	40|WEEK|LAST	ok:40-WEEK-LAST|24192000000000000
+bar_spec	50|WEEK|LAST	ok:50-WEEK-LAST|30240000000000000
+bar_spec	59|WEEK|LAST	ok:59-WEEK-LAST|35683200000000000
+bar_spec	60|WEEK|LAST	ok:60-WEEK-LAST|36288000000000000
+bar_spec	61|WEEK|LAST	ok:61-WEEK-LAST|36892800000000000
+bar_spec	100|WEEK|LAST	ok:100-WEEK-LAST|60480000000000000
+bar_spec	125|WEEK|LAST	ok:125-WEEK-LAST|75600000000000000
+bar_spec	200|WEEK|LAST	ok:200-WEEK-LAST|120960000000000000
+bar_spec	250|WEEK|LAST	ok:250-WEEK-LAST|151200000000000000
+bar_spec	500|WEEK|LAST	ok:500-WEEK-LAST|302400000000000000
+bar_spec	999|WEEK|LAST	ok:999-WEEK-LAST|604195200000000000
+bar_spec	1000|WEEK|LAST	ok:1000-WEEK-LAST|604800000000000000
+bar_spec	1001|WEEK|LAST	ok:1001-WEEK-LAST|605404800000000000
+bar_spec	584|WEEK|LAST	ok:584-WEEK-LAST|353203200000000000
+bar_spec	585|WEEK|LAST	ok:585-WEEK-LAST|353808000000000000
+bar_spec	30500|WEEK|LAST	ok:30500-WEEK-LAST|18446400000000000000
+bar_spec	30501|WEEK|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=WEEK. interval overflows nanoseconds
+bar_spec	213503|WEEK|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=WEEK. interval overflows nanoseconds
+bar_spec	213504|WEEK|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=WEEK. interval overflows nanoseconds
+bar_spec	9223372036854775807|WEEK|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=WEEK. step overflows i64 days
+bar_spec	9223372036854775808|WEEK|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=WEEK. step exceeds i64 range
+bar_spec	18446744073709551615|WEEK|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=WEEK. step exceeds i64 range
+bar_spec	0|MONTH|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|MONTH|LAST	ok:1-MONTH-LAST|2592000000000000
+bar_spec	2|MONTH|LAST	ok:2-MONTH-LAST|5184000000000000
+bar_spec	3|MONTH|LAST	ok:3-MONTH-LAST|7776000000000000
+bar_spec	4|MONTH|LAST	ok:4-MONTH-LAST|10368000000000000
+bar_spec	5|MONTH|LAST	err:Invalid step in bar_type.spec.step: 5 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	6|MONTH|LAST	ok:6-MONTH-LAST|15552000000000000
+bar_spec	7|MONTH|LAST	err:Invalid step in bar_type.spec.step: 7 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	8|MONTH|LAST	err:Invalid step in bar_type.spec.step: 8 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	10|MONTH|LAST	err:Invalid step in bar_type.spec.step: 10 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	12|MONTH|LAST	ok:12-MONTH-LAST|31104000000000000
+bar_spec	13|MONTH|LAST	err:Invalid step in bar_type.spec.step: 13 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	15|MONTH|LAST	err:Invalid step in bar_type.spec.step: 15 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	20|MONTH|LAST	err:Invalid step in bar_type.spec.step: 20 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	24|MONTH|LAST	err:Invalid step in bar_type.spec.step: 24 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	25|MONTH|LAST	err:Invalid step in bar_type.spec.step: 25 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	30|MONTH|LAST	err:Invalid step in bar_type.spec.step: 30 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	40|MONTH|LAST	err:Invalid step in bar_type.spec.step: 40 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	50|MONTH|LAST	err:Invalid step in bar_type.spec.step: 50 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	59|MONTH|LAST	err:Invalid step in bar_type.spec.step: 59 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	60|MONTH|LAST	err:Invalid step in bar_type.spec.step: 60 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	61|MONTH|LAST	err:Invalid step in bar_type.spec.step: 61 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	100|MONTH|LAST	err:Invalid step in bar_type.spec.step: 100 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	125|MONTH|LAST	err:Invalid step in bar_type.spec.step: 125 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	200|MONTH|LAST	err:Invalid step in bar_type.spec.step: 200 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	250|MONTH|LAST	err:Invalid step in bar_type.spec.step: 250 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	500|MONTH|LAST	err:Invalid step in bar_type.spec.step: 500 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	999|MONTH|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	1000|MONTH|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	1001|MONTH|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	584|MONTH|LAST	err:Invalid step in bar_type.spec.step: 584 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	585|MONTH|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	30500|MONTH|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	30501|MONTH|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	213503|MONTH|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	213504|MONTH|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	9223372036854775807|MONTH|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	9223372036854775808|MONTH|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	18446744073709551615|MONTH|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=MONTH. step must evenly divide 12 (so it is periodic).
+bar_spec	0|YEAR|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|YEAR|LAST	ok:1-YEAR-LAST|31536000000000000
+bar_spec	2|YEAR|LAST	ok:2-YEAR-LAST|63072000000000000
+bar_spec	3|YEAR|LAST	ok:3-YEAR-LAST|94608000000000000
+bar_spec	4|YEAR|LAST	ok:4-YEAR-LAST|126144000000000000
+bar_spec	5|YEAR|LAST	ok:5-YEAR-LAST|157680000000000000
+bar_spec	6|YEAR|LAST	ok:6-YEAR-LAST|189216000000000000
+bar_spec	7|YEAR|LAST	ok:7-YEAR-LAST|220752000000000000
+bar_spec	8|YEAR|LAST	ok:8-YEAR-LAST|252288000000000000
+bar_spec	10|YEAR|LAST	ok:10-YEAR-LAST|315360000000000000
+bar_spec	12|YEAR|LAST	ok:12-YEAR-LAST|378432000000000000
+bar_spec	13|YEAR|LAST	ok:13-YEAR-LAST|409968000000000000
+bar_spec	15|YEAR|LAST	ok:15-YEAR-LAST|473040000000000000
+bar_spec	20|YEAR|LAST	ok:20-YEAR-LAST|630720000000000000
+bar_spec	24|YEAR|LAST	ok:24-YEAR-LAST|756864000000000000
+bar_spec	25|YEAR|LAST	ok:25-YEAR-LAST|788400000000000000
+bar_spec	30|YEAR|LAST	ok:30-YEAR-LAST|946080000000000000
+bar_spec	40|YEAR|LAST	ok:40-YEAR-LAST|1261440000000000000
+bar_spec	50|YEAR|LAST	ok:50-YEAR-LAST|1576800000000000000
+bar_spec	59|YEAR|LAST	ok:59-YEAR-LAST|1860624000000000000
+bar_spec	60|YEAR|LAST	ok:60-YEAR-LAST|1892160000000000000
+bar_spec	61|YEAR|LAST	ok:61-YEAR-LAST|1923696000000000000
+bar_spec	100|YEAR|LAST	ok:100-YEAR-LAST|3153600000000000000
+bar_spec	125|YEAR|LAST	ok:125-YEAR-LAST|3942000000000000000
+bar_spec	200|YEAR|LAST	ok:200-YEAR-LAST|6307200000000000000
+bar_spec	250|YEAR|LAST	ok:250-YEAR-LAST|7884000000000000000
+bar_spec	500|YEAR|LAST	ok:500-YEAR-LAST|15768000000000000000
+bar_spec	999|YEAR|LAST	err:Invalid step in bar_type.spec.step: 999 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	1000|YEAR|LAST	err:Invalid step in bar_type.spec.step: 1000 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	1001|YEAR|LAST	err:Invalid step in bar_type.spec.step: 1001 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	584|YEAR|LAST	ok:584-YEAR-LAST|18417024000000000000
+bar_spec	585|YEAR|LAST	err:Invalid step in bar_type.spec.step: 585 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	30500|YEAR|LAST	err:Invalid step in bar_type.spec.step: 30500 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	30501|YEAR|LAST	err:Invalid step in bar_type.spec.step: 30501 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	213503|YEAR|LAST	err:Invalid step in bar_type.spec.step: 213503 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	213504|YEAR|LAST	err:Invalid step in bar_type.spec.step: 213504 for aggregation=YEAR. interval overflows nanoseconds
+bar_spec	9223372036854775807|YEAR|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775807 for aggregation=YEAR. step overflows i64 days
+bar_spec	9223372036854775808|YEAR|LAST	err:Invalid step in bar_type.spec.step: 9223372036854775808 for aggregation=YEAR. step exceeds i64 range
+bar_spec	18446744073709551615|YEAR|LAST	err:Invalid step in bar_type.spec.step: 18446744073709551615 for aggregation=YEAR. step exceeds i64 range
+bar_spec	0|TICK|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|TICK|LAST	ok:1-TICK-LAST|-
+bar_spec	2|TICK|LAST	ok:2-TICK-LAST|-
+bar_spec	3|TICK|LAST	ok:3-TICK-LAST|-
+bar_spec	4|TICK|LAST	ok:4-TICK-LAST|-
+bar_spec	5|TICK|LAST	ok:5-TICK-LAST|-
+bar_spec	6|TICK|LAST	ok:6-TICK-LAST|-
+bar_spec	7|TICK|LAST	ok:7-TICK-LAST|-
+bar_spec	8|TICK|LAST	ok:8-TICK-LAST|-
+bar_spec	10|TICK|LAST	ok:10-TICK-LAST|-
+bar_spec	12|TICK|LAST	ok:12-TICK-LAST|-
+bar_spec	13|TICK|LAST	ok:13-TICK-LAST|-
+bar_spec	15|TICK|LAST	ok:15-TICK-LAST|-
+bar_spec	20|TICK|LAST	ok:20-TICK-LAST|-
+bar_spec	24|TICK|LAST	ok:24-TICK-LAST|-
+bar_spec	25|TICK|LAST	ok:25-TICK-LAST|-
+bar_spec	30|TICK|LAST	ok:30-TICK-LAST|-
+bar_spec	40|TICK|LAST	ok:40-TICK-LAST|-
+bar_spec	50|TICK|LAST	ok:50-TICK-LAST|-
+bar_spec	59|TICK|LAST	ok:59-TICK-LAST|-
+bar_spec	60|TICK|LAST	ok:60-TICK-LAST|-
+bar_spec	61|TICK|LAST	ok:61-TICK-LAST|-
+bar_spec	100|TICK|LAST	ok:100-TICK-LAST|-
+bar_spec	125|TICK|LAST	ok:125-TICK-LAST|-
+bar_spec	200|TICK|LAST	ok:200-TICK-LAST|-
+bar_spec	250|TICK|LAST	ok:250-TICK-LAST|-
+bar_spec	500|TICK|LAST	ok:500-TICK-LAST|-
+bar_spec	999|TICK|LAST	ok:999-TICK-LAST|-
+bar_spec	1000|TICK|LAST	ok:1000-TICK-LAST|-
+bar_spec	1001|TICK|LAST	ok:1001-TICK-LAST|-
+bar_spec	584|TICK|LAST	ok:584-TICK-LAST|-
+bar_spec	585|TICK|LAST	ok:585-TICK-LAST|-
+bar_spec	30500|TICK|LAST	ok:30500-TICK-LAST|-
+bar_spec	30501|TICK|LAST	ok:30501-TICK-LAST|-
+bar_spec	213503|TICK|LAST	ok:213503-TICK-LAST|-
+bar_spec	213504|TICK|LAST	ok:213504-TICK-LAST|-
+bar_spec	9223372036854775807|TICK|LAST	ok:9223372036854775807-TICK-LAST|-
+bar_spec	9223372036854775808|TICK|LAST	ok:9223372036854775808-TICK-LAST|-
+bar_spec	18446744073709551615|TICK|LAST	ok:18446744073709551615-TICK-LAST|-
+bar_spec	0|TICK_IMBALANCE|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|TICK_IMBALANCE|LAST	ok:1-TICK_IMBALANCE-LAST|-
+bar_spec	2|TICK_IMBALANCE|LAST	ok:2-TICK_IMBALANCE-LAST|-
+bar_spec	3|TICK_IMBALANCE|LAST	ok:3-TICK_IMBALANCE-LAST|-
+bar_spec	4|TICK_IMBALANCE|LAST	ok:4-TICK_IMBALANCE-LAST|-
+bar_spec	5|TICK_IMBALANCE|LAST	ok:5-TICK_IMBALANCE-LAST|-
+bar_spec	6|TICK_IMBALANCE|LAST	ok:6-TICK_IMBALANCE-LAST|-
+bar_spec	7|TICK_IMBALANCE|LAST	ok:7-TICK_IMBALANCE-LAST|-
+bar_spec	8|TICK_IMBALANCE|LAST	ok:8-TICK_IMBALANCE-LAST|-
+bar_spec	10|TICK_IMBALANCE|LAST	ok:10-TICK_IMBALANCE-LAST|-
+bar_spec	12|TICK_IMBALANCE|LAST	ok:12-TICK_IMBALANCE-LAST|-
+bar_spec	13|TICK_IMBALANCE|LAST	ok:13-TICK_IMBALANCE-LAST|-
+bar_spec	15|TICK_IMBALANCE|LAST	ok:15-TICK_IMBALANCE-LAST|-
+bar_spec	20|TICK_IMBALANCE|LAST	ok:20-TICK_IMBALANCE-LAST|-
+bar_spec	24|TICK_IMBALANCE|LAST	ok:24-TICK_IMBALANCE-LAST|-
+bar_spec	25|TICK_IMBALANCE|LAST	ok:25-TICK_IMBALANCE-LAST|-
+bar_spec	30|TICK_IMBALANCE|LAST	ok:30-TICK_IMBALANCE-LAST|-
+bar_spec	40|TICK_IMBALANCE|LAST	ok:40-TICK_IMBALANCE-LAST|-
+bar_spec	50|TICK_IMBALANCE|LAST	ok:50-TICK_IMBALANCE-LAST|-
+bar_spec	59|TICK_IMBALANCE|LAST	ok:59-TICK_IMBALANCE-LAST|-
+bar_spec	60|TICK_IMBALANCE|LAST	ok:60-TICK_IMBALANCE-LAST|-
+bar_spec	61|TICK_IMBALANCE|LAST	ok:61-TICK_IMBALANCE-LAST|-
+bar_spec	100|TICK_IMBALANCE|LAST	ok:100-TICK_IMBALANCE-LAST|-
+bar_spec	125|TICK_IMBALANCE|LAST	ok:125-TICK_IMBALANCE-LAST|-
+bar_spec	200|TICK_IMBALANCE|LAST	ok:200-TICK_IMBALANCE-LAST|-
+bar_spec	250|TICK_IMBALANCE|LAST	ok:250-TICK_IMBALANCE-LAST|-
+bar_spec	500|TICK_IMBALANCE|LAST	ok:500-TICK_IMBALANCE-LAST|-
+bar_spec	999|TICK_IMBALANCE|LAST	ok:999-TICK_IMBALANCE-LAST|-
+bar_spec	1000|TICK_IMBALANCE|LAST	ok:1000-TICK_IMBALANCE-LAST|-
+bar_spec	1001|TICK_IMBALANCE|LAST	ok:1001-TICK_IMBALANCE-LAST|-
+bar_spec	584|TICK_IMBALANCE|LAST	ok:584-TICK_IMBALANCE-LAST|-
+bar_spec	585|TICK_IMBALANCE|LAST	ok:585-TICK_IMBALANCE-LAST|-
+bar_spec	30500|TICK_IMBALANCE|LAST	ok:30500-TICK_IMBALANCE-LAST|-
+bar_spec	30501|TICK_IMBALANCE|LAST	ok:30501-TICK_IMBALANCE-LAST|-
+bar_spec	213503|TICK_IMBALANCE|LAST	ok:213503-TICK_IMBALANCE-LAST|-
+bar_spec	213504|TICK_IMBALANCE|LAST	ok:213504-TICK_IMBALANCE-LAST|-
+bar_spec	9223372036854775807|TICK_IMBALANCE|LAST	ok:9223372036854775807-TICK_IMBALANCE-LAST|-
+bar_spec	9223372036854775808|TICK_IMBALANCE|LAST	ok:9223372036854775808-TICK_IMBALANCE-LAST|-
+bar_spec	18446744073709551615|TICK_IMBALANCE|LAST	ok:18446744073709551615-TICK_IMBALANCE-LAST|-
+bar_spec	0|TICK_RUNS|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|TICK_RUNS|LAST	ok:1-TICK_RUNS-LAST|-
+bar_spec	2|TICK_RUNS|LAST	ok:2-TICK_RUNS-LAST|-
+bar_spec	3|TICK_RUNS|LAST	ok:3-TICK_RUNS-LAST|-
+bar_spec	4|TICK_RUNS|LAST	ok:4-TICK_RUNS-LAST|-
+bar_spec	5|TICK_RUNS|LAST	ok:5-TICK_RUNS-LAST|-
+bar_spec	6|TICK_RUNS|LAST	ok:6-TICK_RUNS-LAST|-
+bar_spec	7|TICK_RUNS|LAST	ok:7-TICK_RUNS-LAST|-
+bar_spec	8|TICK_RUNS|LAST	ok:8-TICK_RUNS-LAST|-
+bar_spec	10|TICK_RUNS|LAST	ok:10-TICK_RUNS-LAST|-
+bar_spec	12|TICK_RUNS|LAST	ok:12-TICK_RUNS-LAST|-
+bar_spec	13|TICK_RUNS|LAST	ok:13-TICK_RUNS-LAST|-
+bar_spec	15|TICK_RUNS|LAST	ok:15-TICK_RUNS-LAST|-
+bar_spec	20|TICK_RUNS|LAST	ok:20-TICK_RUNS-LAST|-
+bar_spec	24|TICK_RUNS|LAST	ok:24-TICK_RUNS-LAST|-
+bar_spec	25|TICK_RUNS|LAST	ok:25-TICK_RUNS-LAST|-
+bar_spec	30|TICK_RUNS|LAST	ok:30-TICK_RUNS-LAST|-
+bar_spec	40|TICK_RUNS|LAST	ok:40-TICK_RUNS-LAST|-
+bar_spec	50|TICK_RUNS|LAST	ok:50-TICK_RUNS-LAST|-
+bar_spec	59|TICK_RUNS|LAST	ok:59-TICK_RUNS-LAST|-
+bar_spec	60|TICK_RUNS|LAST	ok:60-TICK_RUNS-LAST|-
+bar_spec	61|TICK_RUNS|LAST	ok:61-TICK_RUNS-LAST|-
+bar_spec	100|TICK_RUNS|LAST	ok:100-TICK_RUNS-LAST|-
+bar_spec	125|TICK_RUNS|LAST	ok:125-TICK_RUNS-LAST|-
+bar_spec	200|TICK_RUNS|LAST	ok:200-TICK_RUNS-LAST|-
+bar_spec	250|TICK_RUNS|LAST	ok:250-TICK_RUNS-LAST|-
+bar_spec	500|TICK_RUNS|LAST	ok:500-TICK_RUNS-LAST|-
+bar_spec	999|TICK_RUNS|LAST	ok:999-TICK_RUNS-LAST|-
+bar_spec	1000|TICK_RUNS|LAST	ok:1000-TICK_RUNS-LAST|-
+bar_spec	1001|TICK_RUNS|LAST	ok:1001-TICK_RUNS-LAST|-
+bar_spec	584|TICK_RUNS|LAST	ok:584-TICK_RUNS-LAST|-
+bar_spec	585|TICK_RUNS|LAST	ok:585-TICK_RUNS-LAST|-
+bar_spec	30500|TICK_RUNS|LAST	ok:30500-TICK_RUNS-LAST|-
+bar_spec	30501|TICK_RUNS|LAST	ok:30501-TICK_RUNS-LAST|-
+bar_spec	213503|TICK_RUNS|LAST	ok:213503-TICK_RUNS-LAST|-
+bar_spec	213504|TICK_RUNS|LAST	ok:213504-TICK_RUNS-LAST|-
+bar_spec	9223372036854775807|TICK_RUNS|LAST	ok:9223372036854775807-TICK_RUNS-LAST|-
+bar_spec	9223372036854775808|TICK_RUNS|LAST	ok:9223372036854775808-TICK_RUNS-LAST|-
+bar_spec	18446744073709551615|TICK_RUNS|LAST	ok:18446744073709551615-TICK_RUNS-LAST|-
+bar_spec	0|VOLUME|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VOLUME|LAST	ok:1-VOLUME-LAST|-
+bar_spec	2|VOLUME|LAST	ok:2-VOLUME-LAST|-
+bar_spec	3|VOLUME|LAST	ok:3-VOLUME-LAST|-
+bar_spec	4|VOLUME|LAST	ok:4-VOLUME-LAST|-
+bar_spec	5|VOLUME|LAST	ok:5-VOLUME-LAST|-
+bar_spec	6|VOLUME|LAST	ok:6-VOLUME-LAST|-
+bar_spec	7|VOLUME|LAST	ok:7-VOLUME-LAST|-
+bar_spec	8|VOLUME|LAST	ok:8-VOLUME-LAST|-
+bar_spec	10|VOLUME|LAST	ok:10-VOLUME-LAST|-
+bar_spec	12|VOLUME|LAST	ok:12-VOLUME-LAST|-
+bar_spec	13|VOLUME|LAST	ok:13-VOLUME-LAST|-
+bar_spec	15|VOLUME|LAST	ok:15-VOLUME-LAST|-
+bar_spec	20|VOLUME|LAST	ok:20-VOLUME-LAST|-
+bar_spec	24|VOLUME|LAST	ok:24-VOLUME-LAST|-
+bar_spec	25|VOLUME|LAST	ok:25-VOLUME-LAST|-
+bar_spec	30|VOLUME|LAST	ok:30-VOLUME-LAST|-
+bar_spec	40|VOLUME|LAST	ok:40-VOLUME-LAST|-
+bar_spec	50|VOLUME|LAST	ok:50-VOLUME-LAST|-
+bar_spec	59|VOLUME|LAST	ok:59-VOLUME-LAST|-
+bar_spec	60|VOLUME|LAST	ok:60-VOLUME-LAST|-
+bar_spec	61|VOLUME|LAST	ok:61-VOLUME-LAST|-
+bar_spec	100|VOLUME|LAST	ok:100-VOLUME-LAST|-
+bar_spec	125|VOLUME|LAST	ok:125-VOLUME-LAST|-
+bar_spec	200|VOLUME|LAST	ok:200-VOLUME-LAST|-
+bar_spec	250|VOLUME|LAST	ok:250-VOLUME-LAST|-
+bar_spec	500|VOLUME|LAST	ok:500-VOLUME-LAST|-
+bar_spec	999|VOLUME|LAST	ok:999-VOLUME-LAST|-
+bar_spec	1000|VOLUME|LAST	ok:1000-VOLUME-LAST|-
+bar_spec	1001|VOLUME|LAST	ok:1001-VOLUME-LAST|-
+bar_spec	584|VOLUME|LAST	ok:584-VOLUME-LAST|-
+bar_spec	585|VOLUME|LAST	ok:585-VOLUME-LAST|-
+bar_spec	30500|VOLUME|LAST	ok:30500-VOLUME-LAST|-
+bar_spec	30501|VOLUME|LAST	ok:30501-VOLUME-LAST|-
+bar_spec	213503|VOLUME|LAST	ok:213503-VOLUME-LAST|-
+bar_spec	213504|VOLUME|LAST	ok:213504-VOLUME-LAST|-
+bar_spec	9223372036854775807|VOLUME|LAST	ok:9223372036854775807-VOLUME-LAST|-
+bar_spec	9223372036854775808|VOLUME|LAST	ok:9223372036854775808-VOLUME-LAST|-
+bar_spec	18446744073709551615|VOLUME|LAST	ok:18446744073709551615-VOLUME-LAST|-
+bar_spec	0|VOLUME_IMBALANCE|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VOLUME_IMBALANCE|LAST	ok:1-VOLUME_IMBALANCE-LAST|-
+bar_spec	2|VOLUME_IMBALANCE|LAST	ok:2-VOLUME_IMBALANCE-LAST|-
+bar_spec	3|VOLUME_IMBALANCE|LAST	ok:3-VOLUME_IMBALANCE-LAST|-
+bar_spec	4|VOLUME_IMBALANCE|LAST	ok:4-VOLUME_IMBALANCE-LAST|-
+bar_spec	5|VOLUME_IMBALANCE|LAST	ok:5-VOLUME_IMBALANCE-LAST|-
+bar_spec	6|VOLUME_IMBALANCE|LAST	ok:6-VOLUME_IMBALANCE-LAST|-
+bar_spec	7|VOLUME_IMBALANCE|LAST	ok:7-VOLUME_IMBALANCE-LAST|-
+bar_spec	8|VOLUME_IMBALANCE|LAST	ok:8-VOLUME_IMBALANCE-LAST|-
+bar_spec	10|VOLUME_IMBALANCE|LAST	ok:10-VOLUME_IMBALANCE-LAST|-
+bar_spec	12|VOLUME_IMBALANCE|LAST	ok:12-VOLUME_IMBALANCE-LAST|-
+bar_spec	13|VOLUME_IMBALANCE|LAST	ok:13-VOLUME_IMBALANCE-LAST|-
+bar_spec	15|VOLUME_IMBALANCE|LAST	ok:15-VOLUME_IMBALANCE-LAST|-
+bar_spec	20|VOLUME_IMBALANCE|LAST	ok:20-VOLUME_IMBALANCE-LAST|-
+bar_spec	24|VOLUME_IMBALANCE|LAST	ok:24-VOLUME_IMBALANCE-LAST|-
+bar_spec	25|VOLUME_IMBALANCE|LAST	ok:25-VOLUME_IMBALANCE-LAST|-
+bar_spec	30|VOLUME_IMBALANCE|LAST	ok:30-VOLUME_IMBALANCE-LAST|-
+bar_spec	40|VOLUME_IMBALANCE|LAST	ok:40-VOLUME_IMBALANCE-LAST|-
+bar_spec	50|VOLUME_IMBALANCE|LAST	ok:50-VOLUME_IMBALANCE-LAST|-
+bar_spec	59|VOLUME_IMBALANCE|LAST	ok:59-VOLUME_IMBALANCE-LAST|-
+bar_spec	60|VOLUME_IMBALANCE|LAST	ok:60-VOLUME_IMBALANCE-LAST|-
+bar_spec	61|VOLUME_IMBALANCE|LAST	ok:61-VOLUME_IMBALANCE-LAST|-
+bar_spec	100|VOLUME_IMBALANCE|LAST	ok:100-VOLUME_IMBALANCE-LAST|-
+bar_spec	125|VOLUME_IMBALANCE|LAST	ok:125-VOLUME_IMBALANCE-LAST|-
+bar_spec	200|VOLUME_IMBALANCE|LAST	ok:200-VOLUME_IMBALANCE-LAST|-
+bar_spec	250|VOLUME_IMBALANCE|LAST	ok:250-VOLUME_IMBALANCE-LAST|-
+bar_spec	500|VOLUME_IMBALANCE|LAST	ok:500-VOLUME_IMBALANCE-LAST|-
+bar_spec	999|VOLUME_IMBALANCE|LAST	ok:999-VOLUME_IMBALANCE-LAST|-
+bar_spec	1000|VOLUME_IMBALANCE|LAST	ok:1000-VOLUME_IMBALANCE-LAST|-
+bar_spec	1001|VOLUME_IMBALANCE|LAST	ok:1001-VOLUME_IMBALANCE-LAST|-
+bar_spec	584|VOLUME_IMBALANCE|LAST	ok:584-VOLUME_IMBALANCE-LAST|-
+bar_spec	585|VOLUME_IMBALANCE|LAST	ok:585-VOLUME_IMBALANCE-LAST|-
+bar_spec	30500|VOLUME_IMBALANCE|LAST	ok:30500-VOLUME_IMBALANCE-LAST|-
+bar_spec	30501|VOLUME_IMBALANCE|LAST	ok:30501-VOLUME_IMBALANCE-LAST|-
+bar_spec	213503|VOLUME_IMBALANCE|LAST	ok:213503-VOLUME_IMBALANCE-LAST|-
+bar_spec	213504|VOLUME_IMBALANCE|LAST	ok:213504-VOLUME_IMBALANCE-LAST|-
+bar_spec	9223372036854775807|VOLUME_IMBALANCE|LAST	ok:9223372036854775807-VOLUME_IMBALANCE-LAST|-
+bar_spec	9223372036854775808|VOLUME_IMBALANCE|LAST	ok:9223372036854775808-VOLUME_IMBALANCE-LAST|-
+bar_spec	18446744073709551615|VOLUME_IMBALANCE|LAST	ok:18446744073709551615-VOLUME_IMBALANCE-LAST|-
+bar_spec	0|VOLUME_RUNS|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VOLUME_RUNS|LAST	ok:1-VOLUME_RUNS-LAST|-
+bar_spec	2|VOLUME_RUNS|LAST	ok:2-VOLUME_RUNS-LAST|-
+bar_spec	3|VOLUME_RUNS|LAST	ok:3-VOLUME_RUNS-LAST|-
+bar_spec	4|VOLUME_RUNS|LAST	ok:4-VOLUME_RUNS-LAST|-
+bar_spec	5|VOLUME_RUNS|LAST	ok:5-VOLUME_RUNS-LAST|-
+bar_spec	6|VOLUME_RUNS|LAST	ok:6-VOLUME_RUNS-LAST|-
+bar_spec	7|VOLUME_RUNS|LAST	ok:7-VOLUME_RUNS-LAST|-
+bar_spec	8|VOLUME_RUNS|LAST	ok:8-VOLUME_RUNS-LAST|-
+bar_spec	10|VOLUME_RUNS|LAST	ok:10-VOLUME_RUNS-LAST|-
+bar_spec	12|VOLUME_RUNS|LAST	ok:12-VOLUME_RUNS-LAST|-
+bar_spec	13|VOLUME_RUNS|LAST	ok:13-VOLUME_RUNS-LAST|-
+bar_spec	15|VOLUME_RUNS|LAST	ok:15-VOLUME_RUNS-LAST|-
+bar_spec	20|VOLUME_RUNS|LAST	ok:20-VOLUME_RUNS-LAST|-
+bar_spec	24|VOLUME_RUNS|LAST	ok:24-VOLUME_RUNS-LAST|-
+bar_spec	25|VOLUME_RUNS|LAST	ok:25-VOLUME_RUNS-LAST|-
+bar_spec	30|VOLUME_RUNS|LAST	ok:30-VOLUME_RUNS-LAST|-
+bar_spec	40|VOLUME_RUNS|LAST	ok:40-VOLUME_RUNS-LAST|-
+bar_spec	50|VOLUME_RUNS|LAST	ok:50-VOLUME_RUNS-LAST|-
+bar_spec	59|VOLUME_RUNS|LAST	ok:59-VOLUME_RUNS-LAST|-
+bar_spec	60|VOLUME_RUNS|LAST	ok:60-VOLUME_RUNS-LAST|-
+bar_spec	61|VOLUME_RUNS|LAST	ok:61-VOLUME_RUNS-LAST|-
+bar_spec	100|VOLUME_RUNS|LAST	ok:100-VOLUME_RUNS-LAST|-
+bar_spec	125|VOLUME_RUNS|LAST	ok:125-VOLUME_RUNS-LAST|-
+bar_spec	200|VOLUME_RUNS|LAST	ok:200-VOLUME_RUNS-LAST|-
+bar_spec	250|VOLUME_RUNS|LAST	ok:250-VOLUME_RUNS-LAST|-
+bar_spec	500|VOLUME_RUNS|LAST	ok:500-VOLUME_RUNS-LAST|-
+bar_spec	999|VOLUME_RUNS|LAST	ok:999-VOLUME_RUNS-LAST|-
+bar_spec	1000|VOLUME_RUNS|LAST	ok:1000-VOLUME_RUNS-LAST|-
+bar_spec	1001|VOLUME_RUNS|LAST	ok:1001-VOLUME_RUNS-LAST|-
+bar_spec	584|VOLUME_RUNS|LAST	ok:584-VOLUME_RUNS-LAST|-
+bar_spec	585|VOLUME_RUNS|LAST	ok:585-VOLUME_RUNS-LAST|-
+bar_spec	30500|VOLUME_RUNS|LAST	ok:30500-VOLUME_RUNS-LAST|-
+bar_spec	30501|VOLUME_RUNS|LAST	ok:30501-VOLUME_RUNS-LAST|-
+bar_spec	213503|VOLUME_RUNS|LAST	ok:213503-VOLUME_RUNS-LAST|-
+bar_spec	213504|VOLUME_RUNS|LAST	ok:213504-VOLUME_RUNS-LAST|-
+bar_spec	9223372036854775807|VOLUME_RUNS|LAST	ok:9223372036854775807-VOLUME_RUNS-LAST|-
+bar_spec	9223372036854775808|VOLUME_RUNS|LAST	ok:9223372036854775808-VOLUME_RUNS-LAST|-
+bar_spec	18446744073709551615|VOLUME_RUNS|LAST	ok:18446744073709551615-VOLUME_RUNS-LAST|-
+bar_spec	0|VALUE|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VALUE|LAST	ok:1-VALUE-LAST|-
+bar_spec	2|VALUE|LAST	ok:2-VALUE-LAST|-
+bar_spec	3|VALUE|LAST	ok:3-VALUE-LAST|-
+bar_spec	4|VALUE|LAST	ok:4-VALUE-LAST|-
+bar_spec	5|VALUE|LAST	ok:5-VALUE-LAST|-
+bar_spec	6|VALUE|LAST	ok:6-VALUE-LAST|-
+bar_spec	7|VALUE|LAST	ok:7-VALUE-LAST|-
+bar_spec	8|VALUE|LAST	ok:8-VALUE-LAST|-
+bar_spec	10|VALUE|LAST	ok:10-VALUE-LAST|-
+bar_spec	12|VALUE|LAST	ok:12-VALUE-LAST|-
+bar_spec	13|VALUE|LAST	ok:13-VALUE-LAST|-
+bar_spec	15|VALUE|LAST	ok:15-VALUE-LAST|-
+bar_spec	20|VALUE|LAST	ok:20-VALUE-LAST|-
+bar_spec	24|VALUE|LAST	ok:24-VALUE-LAST|-
+bar_spec	25|VALUE|LAST	ok:25-VALUE-LAST|-
+bar_spec	30|VALUE|LAST	ok:30-VALUE-LAST|-
+bar_spec	40|VALUE|LAST	ok:40-VALUE-LAST|-
+bar_spec	50|VALUE|LAST	ok:50-VALUE-LAST|-
+bar_spec	59|VALUE|LAST	ok:59-VALUE-LAST|-
+bar_spec	60|VALUE|LAST	ok:60-VALUE-LAST|-
+bar_spec	61|VALUE|LAST	ok:61-VALUE-LAST|-
+bar_spec	100|VALUE|LAST	ok:100-VALUE-LAST|-
+bar_spec	125|VALUE|LAST	ok:125-VALUE-LAST|-
+bar_spec	200|VALUE|LAST	ok:200-VALUE-LAST|-
+bar_spec	250|VALUE|LAST	ok:250-VALUE-LAST|-
+bar_spec	500|VALUE|LAST	ok:500-VALUE-LAST|-
+bar_spec	999|VALUE|LAST	ok:999-VALUE-LAST|-
+bar_spec	1000|VALUE|LAST	ok:1000-VALUE-LAST|-
+bar_spec	1001|VALUE|LAST	ok:1001-VALUE-LAST|-
+bar_spec	584|VALUE|LAST	ok:584-VALUE-LAST|-
+bar_spec	585|VALUE|LAST	ok:585-VALUE-LAST|-
+bar_spec	30500|VALUE|LAST	ok:30500-VALUE-LAST|-
+bar_spec	30501|VALUE|LAST	ok:30501-VALUE-LAST|-
+bar_spec	213503|VALUE|LAST	ok:213503-VALUE-LAST|-
+bar_spec	213504|VALUE|LAST	ok:213504-VALUE-LAST|-
+bar_spec	9223372036854775807|VALUE|LAST	ok:9223372036854775807-VALUE-LAST|-
+bar_spec	9223372036854775808|VALUE|LAST	ok:9223372036854775808-VALUE-LAST|-
+bar_spec	18446744073709551615|VALUE|LAST	ok:18446744073709551615-VALUE-LAST|-
+bar_spec	0|VALUE_IMBALANCE|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VALUE_IMBALANCE|LAST	ok:1-VALUE_IMBALANCE-LAST|-
+bar_spec	2|VALUE_IMBALANCE|LAST	ok:2-VALUE_IMBALANCE-LAST|-
+bar_spec	3|VALUE_IMBALANCE|LAST	ok:3-VALUE_IMBALANCE-LAST|-
+bar_spec	4|VALUE_IMBALANCE|LAST	ok:4-VALUE_IMBALANCE-LAST|-
+bar_spec	5|VALUE_IMBALANCE|LAST	ok:5-VALUE_IMBALANCE-LAST|-
+bar_spec	6|VALUE_IMBALANCE|LAST	ok:6-VALUE_IMBALANCE-LAST|-
+bar_spec	7|VALUE_IMBALANCE|LAST	ok:7-VALUE_IMBALANCE-LAST|-
+bar_spec	8|VALUE_IMBALANCE|LAST	ok:8-VALUE_IMBALANCE-LAST|-
+bar_spec	10|VALUE_IMBALANCE|LAST	ok:10-VALUE_IMBALANCE-LAST|-
+bar_spec	12|VALUE_IMBALANCE|LAST	ok:12-VALUE_IMBALANCE-LAST|-
+bar_spec	13|VALUE_IMBALANCE|LAST	ok:13-VALUE_IMBALANCE-LAST|-
+bar_spec	15|VALUE_IMBALANCE|LAST	ok:15-VALUE_IMBALANCE-LAST|-
+bar_spec	20|VALUE_IMBALANCE|LAST	ok:20-VALUE_IMBALANCE-LAST|-
+bar_spec	24|VALUE_IMBALANCE|LAST	ok:24-VALUE_IMBALANCE-LAST|-
+bar_spec	25|VALUE_IMBALANCE|LAST	ok:25-VALUE_IMBALANCE-LAST|-
+bar_spec	30|VALUE_IMBALANCE|LAST	ok:30-VALUE_IMBALANCE-LAST|-
+bar_spec	40|VALUE_IMBALANCE|LAST	ok:40-VALUE_IMBALANCE-LAST|-
+bar_spec	50|VALUE_IMBALANCE|LAST	ok:50-VALUE_IMBALANCE-LAST|-
+bar_spec	59|VALUE_IMBALANCE|LAST	ok:59-VALUE_IMBALANCE-LAST|-
+bar_spec	60|VALUE_IMBALANCE|LAST	ok:60-VALUE_IMBALANCE-LAST|-
+bar_spec	61|VALUE_IMBALANCE|LAST	ok:61-VALUE_IMBALANCE-LAST|-
+bar_spec	100|VALUE_IMBALANCE|LAST	ok:100-VALUE_IMBALANCE-LAST|-
+bar_spec	125|VALUE_IMBALANCE|LAST	ok:125-VALUE_IMBALANCE-LAST|-
+bar_spec	200|VALUE_IMBALANCE|LAST	ok:200-VALUE_IMBALANCE-LAST|-
+bar_spec	250|VALUE_IMBALANCE|LAST	ok:250-VALUE_IMBALANCE-LAST|-
+bar_spec	500|VALUE_IMBALANCE|LAST	ok:500-VALUE_IMBALANCE-LAST|-
+bar_spec	999|VALUE_IMBALANCE|LAST	ok:999-VALUE_IMBALANCE-LAST|-
+bar_spec	1000|VALUE_IMBALANCE|LAST	ok:1000-VALUE_IMBALANCE-LAST|-
+bar_spec	1001|VALUE_IMBALANCE|LAST	ok:1001-VALUE_IMBALANCE-LAST|-
+bar_spec	584|VALUE_IMBALANCE|LAST	ok:584-VALUE_IMBALANCE-LAST|-
+bar_spec	585|VALUE_IMBALANCE|LAST	ok:585-VALUE_IMBALANCE-LAST|-
+bar_spec	30500|VALUE_IMBALANCE|LAST	ok:30500-VALUE_IMBALANCE-LAST|-
+bar_spec	30501|VALUE_IMBALANCE|LAST	ok:30501-VALUE_IMBALANCE-LAST|-
+bar_spec	213503|VALUE_IMBALANCE|LAST	ok:213503-VALUE_IMBALANCE-LAST|-
+bar_spec	213504|VALUE_IMBALANCE|LAST	ok:213504-VALUE_IMBALANCE-LAST|-
+bar_spec	9223372036854775807|VALUE_IMBALANCE|LAST	ok:9223372036854775807-VALUE_IMBALANCE-LAST|-
+bar_spec	9223372036854775808|VALUE_IMBALANCE|LAST	ok:9223372036854775808-VALUE_IMBALANCE-LAST|-
+bar_spec	18446744073709551615|VALUE_IMBALANCE|LAST	ok:18446744073709551615-VALUE_IMBALANCE-LAST|-
+bar_spec	0|VALUE_RUNS|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|VALUE_RUNS|LAST	ok:1-VALUE_RUNS-LAST|-
+bar_spec	2|VALUE_RUNS|LAST	ok:2-VALUE_RUNS-LAST|-
+bar_spec	3|VALUE_RUNS|LAST	ok:3-VALUE_RUNS-LAST|-
+bar_spec	4|VALUE_RUNS|LAST	ok:4-VALUE_RUNS-LAST|-
+bar_spec	5|VALUE_RUNS|LAST	ok:5-VALUE_RUNS-LAST|-
+bar_spec	6|VALUE_RUNS|LAST	ok:6-VALUE_RUNS-LAST|-
+bar_spec	7|VALUE_RUNS|LAST	ok:7-VALUE_RUNS-LAST|-
+bar_spec	8|VALUE_RUNS|LAST	ok:8-VALUE_RUNS-LAST|-
+bar_spec	10|VALUE_RUNS|LAST	ok:10-VALUE_RUNS-LAST|-
+bar_spec	12|VALUE_RUNS|LAST	ok:12-VALUE_RUNS-LAST|-
+bar_spec	13|VALUE_RUNS|LAST	ok:13-VALUE_RUNS-LAST|-
+bar_spec	15|VALUE_RUNS|LAST	ok:15-VALUE_RUNS-LAST|-
+bar_spec	20|VALUE_RUNS|LAST	ok:20-VALUE_RUNS-LAST|-
+bar_spec	24|VALUE_RUNS|LAST	ok:24-VALUE_RUNS-LAST|-
+bar_spec	25|VALUE_RUNS|LAST	ok:25-VALUE_RUNS-LAST|-
+bar_spec	30|VALUE_RUNS|LAST	ok:30-VALUE_RUNS-LAST|-
+bar_spec	40|VALUE_RUNS|LAST	ok:40-VALUE_RUNS-LAST|-
+bar_spec	50|VALUE_RUNS|LAST	ok:50-VALUE_RUNS-LAST|-
+bar_spec	59|VALUE_RUNS|LAST	ok:59-VALUE_RUNS-LAST|-
+bar_spec	60|VALUE_RUNS|LAST	ok:60-VALUE_RUNS-LAST|-
+bar_spec	61|VALUE_RUNS|LAST	ok:61-VALUE_RUNS-LAST|-
+bar_spec	100|VALUE_RUNS|LAST	ok:100-VALUE_RUNS-LAST|-
+bar_spec	125|VALUE_RUNS|LAST	ok:125-VALUE_RUNS-LAST|-
+bar_spec	200|VALUE_RUNS|LAST	ok:200-VALUE_RUNS-LAST|-
+bar_spec	250|VALUE_RUNS|LAST	ok:250-VALUE_RUNS-LAST|-
+bar_spec	500|VALUE_RUNS|LAST	ok:500-VALUE_RUNS-LAST|-
+bar_spec	999|VALUE_RUNS|LAST	ok:999-VALUE_RUNS-LAST|-
+bar_spec	1000|VALUE_RUNS|LAST	ok:1000-VALUE_RUNS-LAST|-
+bar_spec	1001|VALUE_RUNS|LAST	ok:1001-VALUE_RUNS-LAST|-
+bar_spec	584|VALUE_RUNS|LAST	ok:584-VALUE_RUNS-LAST|-
+bar_spec	585|VALUE_RUNS|LAST	ok:585-VALUE_RUNS-LAST|-
+bar_spec	30500|VALUE_RUNS|LAST	ok:30500-VALUE_RUNS-LAST|-
+bar_spec	30501|VALUE_RUNS|LAST	ok:30501-VALUE_RUNS-LAST|-
+bar_spec	213503|VALUE_RUNS|LAST	ok:213503-VALUE_RUNS-LAST|-
+bar_spec	213504|VALUE_RUNS|LAST	ok:213504-VALUE_RUNS-LAST|-
+bar_spec	9223372036854775807|VALUE_RUNS|LAST	ok:9223372036854775807-VALUE_RUNS-LAST|-
+bar_spec	9223372036854775808|VALUE_RUNS|LAST	ok:9223372036854775808-VALUE_RUNS-LAST|-
+bar_spec	18446744073709551615|VALUE_RUNS|LAST	ok:18446744073709551615-VALUE_RUNS-LAST|-
+bar_spec	0|RENKO|LAST	err:Invalid step: 0 (must be non-zero)
+bar_spec	1|RENKO|LAST	ok:1-RENKO-LAST|-
+bar_spec	2|RENKO|LAST	ok:2-RENKO-LAST|-
+bar_spec	3|RENKO|LAST	ok:3-RENKO-LAST|-
+bar_spec	4|RENKO|LAST	ok:4-RENKO-LAST|-
+bar_spec	5|RENKO|LAST	ok:5-RENKO-LAST|-
+bar_spec	6|RENKO|LAST	ok:6-RENKO-LAST|-
+bar_spec	7|RENKO|LAST	ok:7-RENKO-LAST|-
+bar_spec	8|RENKO|LAST	ok:8-RENKO-LAST|-
+bar_spec	10|RENKO|LAST	ok:10-RENKO-LAST|-
+bar_spec	12|RENKO|LAST	ok:12-RENKO-LAST|-
+bar_spec	13|RENKO|LAST	ok:13-RENKO-LAST|-
+bar_spec	15|RENKO|LAST	ok:15-RENKO-LAST|-
+bar_spec	20|RENKO|LAST	ok:20-RENKO-LAST|-
+bar_spec	24|RENKO|LAST	ok:24-RENKO-LAST|-
+bar_spec	25|RENKO|LAST	ok:25-RENKO-LAST|-
+bar_spec	30|RENKO|LAST	ok:30-RENKO-LAST|-
+bar_spec	40|RENKO|LAST	ok:40-RENKO-LAST|-
+bar_spec	50|RENKO|LAST	ok:50-RENKO-LAST|-
+bar_spec	59|RENKO|LAST	ok:59-RENKO-LAST|-
+bar_spec	60|RENKO|LAST	ok:60-RENKO-LAST|-
+bar_spec	61|RENKO|LAST	ok:61-RENKO-LAST|-
+bar_spec	100|RENKO|LAST	ok:100-RENKO-LAST|-
+bar_spec	125|RENKO|LAST	ok:125-RENKO-LAST|-
+bar_spec	200|RENKO|LAST	ok:200-RENKO-LAST|-
+bar_spec	250|RENKO|LAST	ok:250-RENKO-LAST|-
+bar_spec	500|RENKO|LAST	ok:500-RENKO-LAST|-
+bar_spec	999|RENKO|LAST	ok:999-RENKO-LAST|-
+bar_spec	1000|RENKO|LAST	ok:1000-RENKO-LAST|-
+bar_spec	1001|RENKO|LAST	ok:1001-RENKO-LAST|-
+bar_spec	584|RENKO|LAST	ok:584-RENKO-LAST|-
+bar_spec	585|RENKO|LAST	ok:585-RENKO-LAST|-
+bar_spec	30500|RENKO|LAST	ok:30500-RENKO-LAST|-
+bar_spec	30501|RENKO|LAST	ok:30501-RENKO-LAST|-
+bar_spec	213503|RENKO|LAST	ok:213503-RENKO-LAST|-
+bar_spec	213504|RENKO|LAST	ok:213504-RENKO-LAST|-
+bar_spec	9223372036854775807|RENKO|LAST	ok:9223372036854775807-RENKO-LAST|-
+bar_spec	9223372036854775808|RENKO|LAST	ok:9223372036854775808-RENKO-LAST|-
+bar_spec	18446744073709551615|RENKO|LAST	ok:18446744073709551615-RENKO-LAST|-
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|60000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-MARK-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-MARK-INTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-MARK-INTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-MARK-INTERNAL|60000000000
+bar_type	ETH-PERPETUAL.DERIBIT-100-TICK-LAST-INTERNAL	ok:ETH-PERPETUAL.DERIBIT-100-TICK-LAST-INTERNAL|ETH-PERPETUAL.DERIBIT-100-TICK-LAST-INTERNAL|ETH-PERPETUAL.DERIBIT-100-TICK-LAST-INTERNAL|-
+bar_type	ETH-PERPETUAL.DERIBIT-5-SECOND-BID-EXTERNAL	ok:ETH-PERPETUAL.DERIBIT-5-SECOND-BID-EXTERNAL|ETH-PERPETUAL.DERIBIT-5-SECOND-BID-EXTERNAL|ETH-PERPETUAL.DERIBIT-5-SECOND-BID-EXTERNAL|5000000000
+bar_type	BTC-27DEC24.DERIBIT-1-HOUR-MID-EXTERNAL	ok:BTC-27DEC24.DERIBIT-1-HOUR-MID-EXTERNAL|BTC-27DEC24.DERIBIT-1-HOUR-MID-EXTERNAL|BTC-27DEC24.DERIBIT-1-HOUR-MID-EXTERNAL|3600000000000
+bar_type	BTC-27DEC24-100000-C.DERIBIT-1-DAY-ASK-EXTERNAL	ok:BTC-27DEC24-100000-C.DERIBIT-1-DAY-ASK-EXTERNAL|BTC-27DEC24-100000-C.DERIBIT-1-DAY-ASK-EXTERNAL|BTC-27DEC24-100000-C.DERIBIT-1-DAY-ASK-EXTERNAL|86400000000000
+bar_type	BTC-27DEC24-100000-P.DERIBIT-250-MILLISECOND-LAST-INTERNAL	ok:BTC-27DEC24-100000-P.DERIBIT-250-MILLISECOND-LAST-INTERNAL|BTC-27DEC24-100000-P.DERIBIT-250-MILLISECOND-LAST-INTERNAL|BTC-27DEC24-100000-P.DERIBIT-250-MILLISECOND-LAST-INTERNAL|250000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL', invalid token: 'INDEX' at position 3
+bar_type	BTC-PERPETUAL.DERIBIT-12-MONTH-LAST-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-12-MONTH-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-12-MONTH-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-12-MONTH-LAST-EXTERNAL|31104000000000000
+bar_type	BTC-PERPETUAL.DERIBIT-6-MONTH-LAST-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-6-MONTH-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-6-MONTH-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-6-MONTH-LAST-EXTERNAL|15552000000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-YEAR-LAST-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-YEAR-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-YEAR-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-YEAR-LAST-EXTERNAL|31536000000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1000000-VOLUME-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-1000000-VOLUME-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1000000-VOLUME-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1000000-VOLUME-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-10-VALUE_IMBALANCE-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-10-VALUE_IMBALANCE-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-10-VALUE_IMBALANCE-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-10-VALUE_IMBALANCE-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-3-RENKO-MID-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-3-RENKO-MID-INTERNAL|BTC-PERPETUAL.DERIBIT-3-RENKO-MID-INTERNAL|BTC-PERPETUAL.DERIBIT-3-RENKO-MID-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL|BTC-PERPETUAL.DERIBIT-5-MINUTE-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|300000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-HOUR-LAST-INTERNAL@15-MINUTE-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-HOUR-LAST-INTERNAL@15-MINUTE-INTERNAL|BTC-PERPETUAL.DERIBIT-1-HOUR-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-15-MINUTE-LAST-INTERNAL|3600000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1000-TICK-LAST-INTERNAL@100-TICK-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-1000-TICK-LAST-INTERNAL@100-TICK-EXTERNAL|BTC-PERPETUAL.DERIBIT-1000-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-100-TICK-LAST-EXTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@60-MINUTE-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@60-MINUTE-EXTERNAL', invalid token: '60' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@0-TICK-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@0-TICK-EXTERNAL', invalid token: '0' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE', invalid token: '' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL@1-HOUR-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL@1-HOUR-EXTERNAL', invalid token: '1-HOUR-EXTERNAL' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-FOO-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-FOO-EXTERNAL', invalid token: 'FOO' at position 6
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE-FOO	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@1-MINUTE-FOO', invalid token: 'FOO' at position 7
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@x-MINUTE-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@x-MINUTE-EXTERNAL', invalid token: 'x' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-2-MINUTE-LAST-INTERNAL@', invalid token: '' at position 5
+bar_type	BTC-PERPETUAL.DERIBIT-60-MINUTE-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-60-MINUTE-LAST-INTERNAL', invalid token: '60' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-7-MINUTE-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-7-MINUTE-LAST-INTERNAL', invalid token: '7' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-0-TICK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-0-TICK-LAST-INTERNAL', invalid token: '0' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-30501-WEEK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-30501-WEEK-LAST-INTERNAL', invalid token: '30501' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-30500-WEEK-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-30500-WEEK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-30500-WEEK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-30500-WEEK-LAST-INTERNAL|18446400000000000000
+bar_type	BTC-PERPETUAL.DERIBIT-213503-DAY-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-213503-DAY-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-213503-DAY-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-213503-DAY-LAST-INTERNAL|18446659200000000000
+bar_type	BTC-PERPETUAL.DERIBIT-18446744073709551615-TICK-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-18446744073709551615-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-18446744073709551615-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-18446744073709551615-TICK-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-18446744073709551616-TICK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-18446744073709551616-TICK-LAST-INTERNAL', invalid token: '18446744073709551616' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-+1-TICK-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT-01-TICK-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT-1-TICK-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT--1-TICK-LAST-INTERNAL	ok:BTC-PERPETUAL.DERIBIT--1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT--1-TICK-LAST-INTERNAL|BTC-PERPETUAL.DERIBIT--1-TICK-LAST-INTERNAL|-
+bar_type	BTC-PERPETUAL.DERIBIT- 1-TICK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT- 1-TICK-LAST-INTERNAL', invalid token: ' 1' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-1.5-TICK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1.5-TICK-LAST-INTERNAL', invalid token: '1.5' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT--TICK-LAST-INTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT--TICK-LAST-INTERNAL', invalid token: '' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-1-minute-last-external	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|60000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-Minute-Last-External	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|60000000000
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTES-LAST-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-MINUTES-LAST-EXTERNAL', invalid token: 'MINUTES' at position 2
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL-	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL-', invalid token: 'MINUTE' at position 1
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-LASTX-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-MINUTE-LASTX-EXTERNAL', invalid token: 'LASTX' at position 3
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-BOTH	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-BOTH', invalid token: 'BOTH' at position 4
+bar_type	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST	err:Error parsing `BarType` from 'BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST', invalid token: 'BTC' at position 0
+bar_type	BTC-PERPETUAL-1-MINUTE-LAST-EXTERNAL	err:Error parsing `BarType` from 'BTC-PERPETUAL-1-MINUTE-LAST-EXTERNAL', invalid token: 'BTC-PERPETUAL' at position 0
+bar_type	BTCPERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL	ok:BTCPERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTCPERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|BTCPERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|60000000000
+bar_type	.DERIBIT-1-MINUTE-LAST-EXTERNAL	err:Error parsing `BarType` from '.DERIBIT-1-MINUTE-LAST-EXTERNAL', invalid token: '.DERIBIT' at position 0
+bar_type	BTC.-1-MINUTE-LAST-EXTERNAL	err:Error parsing `BarType` from 'BTC.-1-MINUTE-LAST-EXTERNAL', invalid token: 'BTC.' at position 0
+bar_type	-1-MINUTE-LAST-EXTERNAL	err:Error parsing `BarType` from '-1-MINUTE-LAST-EXTERNAL', invalid token: '' at position 0
+bar_type	1-MINUTE-LAST-EXTERNAL	err:Error parsing `BarType` from '1-MINUTE-LAST-EXTERNAL', invalid token: '' at position 0
+bar_type		err:Error parsing `BarType` from '', invalid token: '' at position 0
+bar_type	@	err:Error parsing `BarType` from '@', invalid token: '' at position 0
+bar_type	----	err:Error parsing `BarType` from '----', invalid token: '' at position 0
+bar_type	-----	err:Error parsing `BarType` from '-----', invalid token: '-' at position 0
+quote	BTC-PERPETUAL.DERIBIT|87000.5|87001.0|10|20|1|2	ok:BTC-PERPETUAL.DERIBIT,87000.5,87001.0,10,20,1|87000.75|15.0
+quote	BTC-PERPETUAL.DERIBIT|87000.5|87000.5|1000|1000|0|0	ok:BTC-PERPETUAL.DERIBIT,87000.5,87000.5,1000,1000,0|87000.50|1000.0
+quote	ETH-PERPETUAL.DERIBIT|3000.05|3000.10|1|2|1700000000000000000|1700000000000000001	ok:ETH-PERPETUAL.DERIBIT,3000.05,3000.10,1,2,1700000000000000000|3000.075|1.5
+quote	BTC-27DEC24-100000-C.DERIBIT|0.0005|0.0010|5.0|7.5|1|1	ok:BTC-27DEC24-100000-C.DERIBIT,0.0005,0.0010,5.0,7.5,1|0.00075|6.25
+quote	BTC-27DEC24-100000-P.DERIBIT|0.1235|0.1240|0.1|0.2|1|1	ok:BTC-27DEC24-100000-P.DERIBIT,0.1235,0.1240,0.1,0.2,1|0.12375|0.15
+quote	BTC-PERPETUAL.DERIBIT|0.00000001|0.00000002|0.00000001|0.00000002|1|1	ok:BTC-PERPETUAL.DERIBIT,0.00000001,0.00000002,0.00000001,0.00000002,1|0.000000015|0.000000015
+quote	BTC-PERPETUAL.DERIBIT|-0.00000003|-0.00000002|1|2|1|1	ok:BTC-PERPETUAL.DERIBIT,-0.00000003,-0.00000002,1,2,1|-0.000000025|1.5
+quote	BTC-PERPETUAL.DERIBIT|-0.5|0.5|1|1|1|1	ok:BTC-PERPETUAL.DERIBIT,-0.5,0.5,1,1,1|0.00|1.0
+quote	BTC-PERPETUAL.DERIBIT|0|0|0|0|0|0	ok:BTC-PERPETUAL.DERIBIT,0,0,0,0,0|0.0|0.0
+quote	BTC-PERPETUAL.DERIBIT|1|2|1|1|18446744073709551615|18446744073709551615	ok:BTC-PERPETUAL.DERIBIT,1,2,1,1,18446744073709551615|1.5|1.0
+quote	BTC-PERPETUAL.DERIBIT|87000.5|87001.00|10|20|1|2	err:'bid_price.precision' u8 of 1 was not equal to 'ask_price.precision' u8 of 2
+quote	BTC-PERPETUAL.DERIBIT|87000.5|87001.0|10|20.0|1|2	err:'bid_size.precision' u8 of 0 was not equal to 'ask_size.precision' u8 of 1
+quote	BTC-PERPETUAL.DERIBIT|87001.0|87000.5|10|20|1|2	ok:BTC-PERPETUAL.DERIBIT,87001.0,87000.5,10,20,1|87000.75|15.0
+trade	BTC-PERPETUAL.DERIBIT|87000.5|10|BUY|123456789|1|2	ok:BTC-PERPETUAL.DERIBIT,87000.5,10,BUY,123456789,1
+trade	BTC-PERPETUAL.DERIBIT|87000.5|10|SELL|BTC-123|1|2	ok:BTC-PERPETUAL.DERIBIT,87000.5,10,SELL,BTC-123,1
+trade	ETH-PERPETUAL.DERIBIT|3000.05|1|NO_AGGRESSOR|ETH-1|0|0	ok:ETH-PERPETUAL.DERIBIT,3000.05,1,NO_AGGRESSOR,ETH-1,0
+trade	BTC-27DEC24-100000-C.DERIBIT|0.0005|0.1|BUY|T-1|1|1	ok:BTC-27DEC24-100000-C.DERIBIT,0.0005,0.1,BUY,T-1,1
+trade	BTC-PERPETUAL.DERIBIT|1|1|BUY|T|18446744073709551615|18446744073709551615	ok:BTC-PERPETUAL.DERIBIT,1,1,BUY,T,18446744073709551615
+trade	BTC-PERPETUAL.DERIBIT|87000.5|0|BUY|T|1|2	err:invalid `Quantity` for 'size' not positive, was 0
+trade	BTC-PERPETUAL.DERIBIT|87000.5|0.000|SELL|T|1|2	err:invalid `Quantity` for 'size' not positive, was 0.000
+trade	BTC-PERPETUAL.DERIBIT|-1.5|1|SELL|T|1|2	ok:BTC-PERPETUAL.DERIBIT,-1.5,1,SELL,T,1
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|2.0|0.5|1.5|3|1|2	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL,1.0,2.0,0.5,1.5,3,1
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|1.0|1.0|1.0|0|1|2	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL,1.0,1.0,1.0,1.0,0,1
+bar	BTC-PERPETUAL.DERIBIT-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL|87000.5|87010.0|86990.5|87005.0|1250|300000000000|300000000001	ok:BTC-PERPETUAL.DERIBIT-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL,87000.5,87010.0,86990.5,87005.0,1250,300000000000
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|0.9|0.5|0.8|3|1|2	err:high >= open
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|2.0|2.5|1.5|3|1|2	err:high >= low
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|2.0|0.5|2.5|3|1|2	err:high >= close
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|2.0|0.5|0.4|3|1|2	err:low <= close
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|2.0|1.5|1.8|3|1|2	err:low <= open
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|1.0|0.9|1.5|2.0|3|1|2	err:high >= open
+bar	BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL|-1.0|-0.5|-2.0|-1.5|3|1|2	ok:BTC-PERPETUAL.DERIBIT-1-MINUTE-LAST-EXTERNAL,-1.0,-0.5,-2.0,-1.5,3,1
+mark	BTC-PERPETUAL.DERIBIT|87000.52|1|2	ok:BTC-PERPETUAL.DERIBIT,87000.52,1,2
+mark	ETH-PERPETUAL.DERIBIT|3000.0500|0|0	ok:ETH-PERPETUAL.DERIBIT,3000.0500,0,0
+mark	BTC-27DEC24-100000-C.DERIBIT|0.00050000|1|1	ok:BTC-27DEC24-100000-C.DERIBIT,0.00050000,1,1
+mark	BTC-PERPETUAL.DERIBIT|-1.5|1|2	ok:BTC-PERPETUAL.DERIBIT,-1.5,1,2
+mark	BTC-PERPETUAL.DERIBIT|1|18446744073709551615|18446744073709551615	ok:BTC-PERPETUAL.DERIBIT,1,18446744073709551615,18446744073709551615
+index	BTC-PERPETUAL.DERIBIT|87000.52|1|2	ok:BTC-PERPETUAL.DERIBIT,87000.52,1,2
+index	ETH-PERPETUAL.DERIBIT|3000.0500|0|0	ok:ETH-PERPETUAL.DERIBIT,3000.0500,0,0
+index	BTC-27DEC24-100000-C.DERIBIT|0.00050000|1|1	ok:BTC-27DEC24-100000-C.DERIBIT,0.00050000,1,1
+index	BTC-PERPETUAL.DERIBIT|-1.5|1|2	ok:BTC-PERPETUAL.DERIBIT,-1.5,1,2
+index	BTC-PERPETUAL.DERIBIT|1|18446744073709551615|18446744073709551615	ok:BTC-PERPETUAL.DERIBIT,1,18446744073709551615,18446744073709551615
+funding	BTC-PERPETUAL.DERIBIT|0.00001234|-|-|1|2	ok:BTC-PERPETUAL.DERIBIT,0.00001234,None,None,1,2
+funding	BTC-PERPETUAL.DERIBIT|-0.000100|480|5|1|2	ok:BTC-PERPETUAL.DERIBIT,-0.000100,Some(480),Some(5),1,2
+funding	ETH-PERPETUAL.DERIBIT|0|60|-|1|2	ok:ETH-PERPETUAL.DERIBIT,0,Some(60),None,1,2
+funding	ETH-PERPETUAL.DERIBIT|1.0000000000000000000000000001|-|1000|1|2	ok:ETH-PERPETUAL.DERIBIT,1.0000000000000000000000000001,None,Some(1000),1,2
+funding	BTC-PERPETUAL.DERIBIT|0.0001|65535|18446744073709551615|18446744073709551615|18446744073709551615	ok:BTC-PERPETUAL.DERIBIT,0.0001,Some(65535),Some(18446744073709551615),18446744073709551615,18446744073709551615

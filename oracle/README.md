@@ -54,6 +54,16 @@ oracle/.venv/bin/python -I oracle/position_sequences.py > puma-model/src/test/re
 
 The script's docstring describes the columns and how money is compared across the wheel's high precision and the model's standard precision. The Java test builds the same instruments under the same names, so change both together.
 
+## Data strings
+
+`data_strings.py` builds market data values in NautilusTrader (bar specifications, bar types, quotes, trades, bars, mark, index and funding updates) and writes their display strings, derived values and error messages, for `puma-model`'s `DataStringsTest`:
+
+```bash
+oracle/.venv/bin/python -I oracle/data_strings.py > puma-model/src/test/resources/oracle/data-strings.tsv
+```
+
+The script's docstring describes the rows. As for order sequences, `data-strings-pinned.tsv` overrides the rows where the wheel is behind the pinned commit, and the test reports overrides that have gone stale.
+
 ## Decimal vectors
 
 `decimal-vectors/` is a Rust program pinned to `rust_decimal = 1.43.0`, the version NautilusTrader uses. It writes the test vectors that `puma-core`'s `DecimalVectorTest` replays (ADR 0004). Its `rust-toolchain.toml` pins Rust 1.101.0, which rustup installs for that folder only.

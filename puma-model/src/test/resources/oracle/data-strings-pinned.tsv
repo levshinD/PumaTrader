@@ -1,0 +1,8 @@
+# Rows where the pinned upstream source (3bc9d273) differs from the oracle wheel (2.0.0rc11).
+# Each row replaces the oracle row with the same kind and input; DataStringsTest fails once the
+# oracle agrees, so the row can be dropped. Columns as in data-strings.tsv.
+#
+# INDEX price type: PriceType::Index = 6 is in crates/model/src/enums.rs at 3bc9d273 (pinned by
+# test_enum_string_and_serde_contract, "PriceType::Index=INDEX"); the wheel has no INDEX yet.
+#
+bar_type	BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL	ok:BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL|BTC-PERPETUAL.DERIBIT-1-WEEK-INDEX-EXTERNAL|604800000000000
