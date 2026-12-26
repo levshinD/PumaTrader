@@ -7,14 +7,15 @@ Upstream: NautilusTrader `develop` @ `3bc9d273`, checked out at `~/src/nautilus_
 
 In scope: `Position` built from `OrderFilled` events: open, add, partial close, full close, reopen under the same id, realized and unrealized PnL, commissions, linear and inverse instruments, and the position events `PositionOpened`, `PositionChanged`, `PositionClosed`.
 
-Out of scope for phase 1: position adjustments (`apply_adjustment`, `PositionAdjusted`, base-currency commission adjustments for spot), instrument settlement and close events, the replay journal's price restatements and fill-void corrections, `PositionSnapshot`, and splitting a fill across a reversal (that split belongs to the execution engine in phase 3). Each joins when the engine first needs it. Before step 9 starts, list which upstream tests these exclusions skip, so nothing in scope is dropped by accident.
+Out of scope for phase 1: position adjustments (`apply_adjustment`, `PositionAdjusted`, base-currency commission adjustments for spot), instrument settlement and close events, the replay journal's price restatements and fill-void corrections, `PositionSnapshot`, and splitting a fill across a reversal (that split belongs to the execution engine in phase 3). Each joins when the engine first needs it. The upstream tests these exclusions skip are listed under "Upstream tests to port".
 
 ## Rust sources
 
 | Java | Rust |
 | --- | --- |
-| `io.pumatrader.model.position.Position` | `crates/model/src/position.rs` (about 12,000 lines, mostly tests; 199 tests) |
-| `io.pumatrader.model.events.position.*` | `crates/model/src/events/position/{opened,changed,closed}.rs` |
+| `io.pumatrader.model.position.Position` | `crates/model/src/position.rs` (11,951 lines: code to line 3137, then 196 test functions, 191 of them rstest cases) and `position/replay.rs` (546 lines, 10 tests) |
+| `io.pumatrader.model.position.PositionMath` | the free arithmetic functions in `position.rs` (`from_raw`, `exact_add`, `proportion`, `mul_rounded`, `add_rounded`, `add_pnl`, `div`, `as_f64`, …) |
+| `io.pumatrader.model.events.position.*` | `crates/model/src/events/position/{opened,changed,closed,mod}.rs` |
 
 ## Behaviour
 
@@ -42,10 +43,34 @@ Events:
 - `PositionOpened`, `PositionChanged` and `PositionClosed` carry the upstream fields: ids (trader, strategy, instrument, position, account, opening order and, on close, closing order), entry side, side, `signedQty`, quantity, peak quantity, last quantity and price, currency, average open and close prices, realized return and PnL, unrealized PnL, duration, `eventId`, `tsOpened`, `tsClosed`, `tsEvent`, `tsInit`.
 - Emitting these events is the portfolio's and execution engine's job (phase 3); `Position` only builds them from its state, as upstream's `PositionOpened::create` and similar do.
 
+## Port notes and deviations (step 9)
+
+- **Identity checks on every fill.** Upstream's panicking `apply` skips the instrument and position-id checks; only `try_apply` makes them. The Java `apply` always checks, so `test_position_filled_with_buy_order_then_sell_order` gives its closing fill the position's id instead of upstream's `T1`.
+- **All or nothing.** `apply` computes the new state on a copy and commits it only when every step succeeds, so a refused fill leaves the position unchanged, as upstream's `try_apply` promises. Tests compare a full state snapshot before and after.
+- **Price restatements are refused.** Upstream restates the open average when a second fill arrives for the same order and trade at a new price; that needs the replay journal. The Java `apply` throws `UnsupportedOperationException` for it instead of silently mis-accounting. Exact duplicates (same event id, or a trade from an earlier cycle) are ignored, as upstream does.
+- **`history` stands in for the replay journal.** The position keeps every applied fill across cycles, used only to recognise duplicates. `events()` still returns the current cycle's fills, as upstream.
+- **CurrencyPair stand-ins.** `CurrencyPair` is not ported (no Deribit spot in the first scope). Upstream's `audusd_sim` fixture becomes a linear `CryptoPerpetual` with the same terms (base AUD, quote and settlement USD, price precision 5, size precision 0). The behaviour under test does not depend on the instrument class.
+- **Logging omitted.** Upstream's `log::warn!` calls on ignored fills are dropped; the model has no logger. The return value `FillOutcome.IGNORED` carries the same information.
+- **`realizedReturn`** is computed through a port of `rust_decimal`'s `as_f64`, so the double matches upstream bit for bit. `PositionMathTest` pins it against values from `rust_decimal` 1.43.0.
+
 ## Upstream tests to port
 
-- `position.rs`: every test for fills, partial and full closes, reopen, linear and inverse PnL, commissions, unrealized and total PnL, and the `Decimal` precision-loss errors. Skip adjustment, settlement, replay-restatement and fill-void tests for now, and list them in the PR with the reason.
-- `events/position/{opened,changed,closed}.rs`: construction from a position.
+Ported (128 JUnit cases in `PositionTest`, `PositionPnlTest`, `PositionMathTest`, `PositionEventsTest`): about 76 `position.rs` tests covering fills, partial and full closes, reopen and reversal, linear and inverse PnL, the harmonic open average, commissions, unrealized and total PnL, notional value, and the checked arithmetic; plus the event tests in `events/position/{opened,changed,closed,mod}.rs`. Tests that only assign struct fields and read them back are not ported. The four tests that use serde only to compare state before and after a refusal use a state snapshot instead.
+
+Skipped, with the reason:
+
+| Group | Tests | Reason |
+| --- | --- | --- |
+| Adjustments | 45 | `apply_adjustment` and `PositionAdjusted` are out of scope |
+| Settlement and instrument close | 10 | out of scope |
+| Fill voids | 24 | the replay journal's void corrections are out of scope |
+| Replay, restatement and purge | 20 in `position.rs`, 10 in `position/replay.rs` | need the replay journal |
+| `split_commission_qty`, `fold_net_position` | 17 | the execution engine's reversal split (phase 3) |
+| Serde restoration | 1 (`test_position_restoration_preserves_basis_and_fractional_pnl`) | needs the event journal |
+| High-precision (`defi`) inputs | 8 (`test_new_checked_preserves_sixteen_digit_inputs`, `…_eighteen_digit_foreign_commission`, `test_try_pnl_preserves_eighteen_digit_inputs`, `test_domain_subtraction_rejects_unsupported_input_before_cancellation`, `test_new_checked_preserves_high_precision_fill_values`, `test_try_apply_rejects_unrepresentable_input_without_mutation`, `test_check_accounting_accepts_high_precision_stored_values`, `test_domain_operations_preserve_mixed_raw_scales`) | the model uses standard precision (9 decimals), so these inputs cannot occur |
+| `test_bank_closed_cycle_pnl_rejects_overflow` | 1 | exercises void and replay code |
+
+`events/position/adjusted.rs` (2) and `snapshot.rs` (6) belong to the out-of-scope types.
 
 ## Oracle fixtures (step 10)
 
