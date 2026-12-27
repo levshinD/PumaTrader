@@ -100,6 +100,7 @@ public final class Position {
     private final Quantity multiplier;
     private final boolean isInverse;
     private final InstrumentClass instrumentClass;
+    private final boolean allowsNegativePrice;
     private @Nullable Currency baseCurrency;
     private final Currency quoteCurrency;
     private final Currency settlementCurrency;
@@ -155,6 +156,7 @@ public final class Position {
         this.multiplier = instrument.multiplier();
         this.isInverse = instrument.isInverse();
         this.instrumentClass = instrument.instrumentClass();
+        this.allowsNegativePrice = instrument.allowsNegativePrice();
         this.baseCurrency = instrument.baseCurrency().orElse(null);
         this.quoteCurrency = instrument.quoteCurrency();
         this.settlementCurrency = instrument.costCurrency();
@@ -183,6 +185,7 @@ public final class Position {
         this.multiplier = other.multiplier;
         this.isInverse = other.isInverse;
         this.instrumentClass = other.instrumentClass;
+        this.allowsNegativePrice = other.allowsNegativePrice;
         this.baseCurrency = other.baseCurrency;
         this.quoteCurrency = other.quoteCurrency;
         this.settlementCurrency = other.settlementCurrency;
@@ -852,6 +855,15 @@ public final class Position {
 
     public InstrumentClass instrumentClass() {
         return instrumentClass;
+    }
+
+    /**
+     * Whether the instrument allowed negative prices when the position opened ({@code
+     * allows_negative_price}). The cache values positions with it when the instrument is not
+     * cached.
+     */
+    public boolean allowsNegativePrice() {
+        return allowsNegativePrice;
     }
 
     public @Nullable Currency baseCurrency() {

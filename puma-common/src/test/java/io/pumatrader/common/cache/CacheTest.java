@@ -476,6 +476,20 @@ class CacheTest {
     }
 
     @Test
+    void addBarHistoricalEqualTsEventTimeBarReplacesAtPosition() {
+        cache.addBars(List.of(bar(MINUTE_BID, 1_000, "1.00001"), bar(MINUTE_BID, 2_000, "1.00002"),
+                bar(MINUTE_BID, 3_000, "1.00003")));
+
+        cache.addBarHistorical(bar(MINUTE_BID, 2_000, "1.00009"));
+
+        List<Bar> result = cache.bars(MINUTE_BID);
+        assertThat(tsEvents(result)).containsExactly(3_000L, 2_000L, 1_000L);
+        assertThat(result.get(1).close()).isEqualTo(Price.parse("1.00009"));
+        assertThat(result.get(0).close()).isEqualTo(Price.parse("1.00003"));
+        assertThat(result.get(2).close()).isEqualTo(Price.parse("1.00001"));
+    }
+
+    @Test
     void addBarHistoricalEqualTsEventNonTimeBarInserted() {
         cache.addBar(bar(RENKO, "1.00000", "1.00010", "1.00000", "1.00010", 1, 1000));
         cache.addBarHistorical(bar(RENKO, "1.00010", "1.00020", "1.00010", "1.00020", 1, 1000));
