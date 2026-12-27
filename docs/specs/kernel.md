@@ -66,9 +66,9 @@ Behaviour (`msgbus/core.rs`, `api.rs`, `matching.rs`, `mstr.rs`, `switchboard.rs
 - Counters: messages sent, published, requests and responses, as upstream, and reset on `dispose`.
 - Topic and endpoint names from `switchboard.rs` for the types in scope: data topics (quotes, trades, bars, mark, index and funding prices per instrument), order and position event topics per strategy, and the data, risk and execution engine endpoints. The engine endpoints are registered by later phases; step 4 ports the names.
 
-### Deviation: one routing structure
+### Deviation: one routing structure, a channel per type
 
-Upstream has two routing paths: typed routers for built-in types (`publish_quote`, `subscribe_quotes`) and an `Any`-based path for everything else, and "mixing them causes silent message loss". The typed path exists to avoid `&dyn Any` downcasts. In Java a cast is cheap and the JIT inlines monomorphic handlers, so one routing structure serves both: `subscribe(pattern, Handler<T>, priority)` and `publish(topic, T)`, with typed convenience methods (`subscribeQuotes`, `publishQuote`) as thin wrappers over it. Delivery order is upstream's within each topic, which is what parity needs. The JMH baseline in step 4 checks that dispatch stays allocation-free for the typed wrappers; if it does not, the step falls back to a typed router for market data.
+Upstream has two routing paths: typed routers for built-in types (`publish_quote`, `subscribe_quotes`) and an `Any`-based path for everything else, kept apart, so a message published on one path never reaches the other's subscribers. The Java bus has one routing structure keyed by channel, the message class: a publish reaches only the subscriptions of its own channel, the untyped `subscribe` and `publish` are the `Object` channel (upstream's `Any` path), and the typed methods (`subscribeQuotes`, `publishQuote`) are one-line wrappers that fix the channel. This keeps upstream's isolation and delivery order with one implementation. A single untyped structure, as first planned here, would hand a `Bar` to a `Handler<QuoteTick>` on `data.*` (decided 2026-12-27; details in [`msgbus.md`](msgbus.md)). The step 4 JMH baseline confirms the typed publish allocates nothing, so no separate market data router is needed.
 
 The bus is owned by the kernel and passed to components, not held in a thread-local as upstream does. There is one engine thread, so the bus needs no locks; a debug assertion checks the calling thread.
 
@@ -127,6 +127,6 @@ A scripted session on `TestClock`: instruments loaded, a strategy subscribed to 
 Approved on 2026-12-25:
 
 
-- One routing structure on the bus instead of upstream's typed and `Any` paths (above).
+- One routing structure on the bus, with a channel per message type, instead of upstream's typed and `Any` paths (above).
 - Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
 - Market data types as phase 2 step 2, with their own spec. The plan's phase 1 listed instruments, orders, events and positions but not market data, which the bus, cache and actors need.
