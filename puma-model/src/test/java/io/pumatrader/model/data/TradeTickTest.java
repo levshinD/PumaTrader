@@ -114,10 +114,10 @@ class TradeTickTest {
     @Test
     void maxValues() {
         TradeTick trade = new TradeTick(InstrumentId.parse("TEST.SIM"), Price.parse("999999.9999"),
-                Quantity.parse("999999999.9999"), AggressorSide.BUY, new TradeId("T-MAX"), -1L,
-                -1L);
+                Quantity.parse("999999999.9999"), AggressorSide.BUY, new TradeId("T-MAX"),
+                Long.MAX_VALUE, Long.MAX_VALUE);
 
-        assertThat(trade.toString()).endsWith(",18446744073709551615");
+        assertThat(trade.toString()).endsWith(",9223372036854775807");
     }
 
     @Test

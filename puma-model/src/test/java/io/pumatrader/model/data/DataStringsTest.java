@@ -151,7 +151,7 @@ class DataStringsTest {
     }
 
     private static long ns(String value) {
-        return Long.parseUnsignedLong(value);
+        return Long.parseLong(value);
     }
 
     private static @Nullable Long optionalNs(String value) {

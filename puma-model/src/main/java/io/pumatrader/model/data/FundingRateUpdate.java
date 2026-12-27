@@ -59,8 +59,8 @@ public record FundingRateUpdate(InstrumentId instrumentId, Decimal rate, @Nullab
     @Override
     public String toString() {
         return instrumentId + "," + rate + "," + option(interval == null ? null : interval.toString())
-                + "," + option(nextFundingNs == null ? null : Long.toUnsignedString(nextFundingNs))
-                + "," + Long.toUnsignedString(tsEvent) + "," + Long.toUnsignedString(tsInit);
+                + "," + option(nextFundingNs == null ? null : String.valueOf(nextFundingNs))
+                + "," + tsEvent + "," + tsInit;
     }
 
     private static String option(@Nullable String value) {
