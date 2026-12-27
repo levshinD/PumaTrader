@@ -15,6 +15,7 @@ import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.TraderId;
+import io.pumatrader.model.identifiers.VenueOrderId;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -64,6 +65,14 @@ public sealed interface OrderEvent
 
     /** The client order ID associated with the event. */
     ClientOrderId clientOrderId();
+
+    /**
+     * The venue order ID the event carries, or null ({@code OrderEventAny::venue_order_id}).
+     * Events that carry one override this with their record component.
+     */
+    default @Nullable VenueOrderId venueOrderId() {
+        return null;
+    }
 
     /** The unique identifier for the event. */
     UUID4 eventId();

@@ -48,46 +48,46 @@ import org.jspecify.annotations.Nullable;
  * code uses the pair type only for base-currency commission adjustments, which are not ported
  * either.
  */
-final class PositionTestKit {
+public final class PositionTestKit {
 
-    static final TraderId TRADER_ID = new TraderId("TRADER-001");
-    static final StrategyId STRATEGY_ID = new StrategyId("S-001");
-    static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
-    static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
-    static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
+    public static final TraderId TRADER_ID = new TraderId("TRADER-001");
+    public static final StrategyId STRATEGY_ID = new StrategyId("S-001");
+    public static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
+    public static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
+    public static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
 
     /** Distinct event IDs, as upstream's seeded {@code test_uuid}. */
     private static final AtomicLong NEXT_UUID = new AtomicLong(1);
 
     private PositionTestKit() {}
 
-    static UUID4 nextUuid() {
+    public static UUID4 nextUuid() {
         long n = NEXT_UUID.getAndIncrement();
         return UUID4.parse(String.format("00000000-0000-4000-8000-%012x", n));
     }
 
-    static Decimal dec(String value) {
+    public static Decimal dec(String value) {
         return Decimal.parse(value);
     }
 
-    static Quantity qty(String value) {
+    public static Quantity qty(String value) {
         return Quantity.parse(value);
     }
 
-    static Quantity qty(long value) {
+    public static Quantity qty(long value) {
         return Quantity.of(value);
     }
 
-    static Price px(String value) {
+    public static Price px(String value) {
         return Price.parse(value);
     }
 
-    static Money money(String value) {
+    public static Money money(String value) {
         return Money.parse(value);
     }
 
     /** Upstream's {@code native_money}: rounded half to even to nine decimals, then exact. */
-    static Money nativeMoney(Decimal value, Currency currency) {
+    public static Money nativeMoney(Decimal value, Currency currency) {
         return Money.fromDecimalExact(value.roundDp(9, Decimal.RoundingStrategy.MIDPOINT_NEAREST_EVEN),
                 currency);
     }
@@ -97,7 +97,7 @@ final class PositionTestKit {
     // ---------------------------------------------------------------------------------------------
 
     /** {@code audusd_sim}'s terms on a linear perpetual. */
-    static CryptoPerpetual audusdSim() {
+    public static CryptoPerpetual audusdSim() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("AUD/USD.SIM"))
                 .rawSymbol(new Symbol("AUD/USD"))
@@ -120,26 +120,26 @@ final class PositionTestKit {
     }
 
     /** {@code currency_pair_btcusdt}'s terms on a linear perpetual. */
-    static CryptoPerpetual btcusdt() {
+    public static CryptoPerpetual btcusdt() {
         return InstrumentStubs.linearBtcusdt();
     }
 
     /** {@code currency_pair_ethusdt}'s terms on a linear perpetual. */
-    static CryptoPerpetual ethusdt() {
+    public static CryptoPerpetual ethusdt() {
         return InstrumentStubs.linearEthusdt();
     }
 
-    static CryptoPerpetual cryptoPerpetualEthusdt() {
+    public static CryptoPerpetual cryptoPerpetualEthusdt() {
         return InstrumentStubs.cryptoPerpetualEthusdt();
     }
 
     /** {@code btcusd_bybit}: an inverse BTC perpetual. */
-    static CryptoPerpetual btcusdBybit() {
+    public static CryptoPerpetual btcusdBybit() {
         return InstrumentStubs.btcusdBybit();
     }
 
     /** {@code ethusd_bybit}: an inverse ETH perpetual. */
-    static CryptoPerpetual ethusdBybit() {
+    public static CryptoPerpetual ethusdBybit() {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("ETHUSD.BYBIT"))
                 .rawSymbol(new Symbol("ETHUSD"))
@@ -161,7 +161,7 @@ final class PositionTestKit {
     }
 
     /** {@code crypto_option_btc_deribit} with upstream's test edits: inverse, multiplier 0.01. */
-    static CryptoOption inverseCryptoOptionBtcDeribit() {
+    public static CryptoOption inverseCryptoOptionBtcDeribit() {
         return InstrumentStubs.cryptoOptionBtcDeribit().toBuilder()
                 .isInverse(true)
                 .multiplier(qty("0.01"))
@@ -172,7 +172,7 @@ final class PositionTestKit {
      * Upstream's {@code calculate_commission}: the notional at {@code lastPx} times the rate, in
      * {@code double}s as upstream, in the base currency for inverse instruments.
      */
-    static Money calculateCommission(Instrument instrument, Quantity lastQty, Price lastPx,
+    public static Money calculateCommission(Instrument instrument, Quantity lastQty, Price lastPx,
             String feeRate) {
         double notional = instrument.calculateNotionalValue(lastQty, lastPx, false).asDouble();
         double commission = notional * Double.parseDouble(feeRate);
@@ -186,19 +186,19 @@ final class PositionTestKit {
     // ---------------------------------------------------------------------------------------------
 
     /** {@code stub_position_long}: one AUD/USD bought at 1.0002. */
-    static Position stubPositionLong() {
+    public static Position stubPositionLong() {
         return new Position(audusdSim(),
                 stub(audusdSim(), OrderSide.BUY, qty(1)).lastPx("1.0002").build());
     }
 
     /** {@code stub_position_short}: one AUD/USD sold at 22000.0. */
-    static Position stubPositionShort() {
+    public static Position stubPositionShort() {
         return new Position(audusdSim(),
                 stub(audusdSim(), OrderSide.SELL, qty(1)).lastPx("22000.0").build());
     }
 
     /** Every value a position exposes, for checking that a refused fill changed nothing. */
-    static List<Object> state(Position p) {
+    public static List<Object> state(Position p) {
         List<Object> values = new ArrayList<>();
         values.add(p.events());
         values.add(p.tradeIds());
@@ -238,12 +238,12 @@ final class PositionTestKit {
      * Upstream's {@code OrderFilledSpec} defaults: AUD/USD.SIM, BUY 100,000 at 1.00000 in USD,
      * TAKER, trade ID 1, no position ID and no commission.
      */
-    static FillBuilder spec() {
+    public static FillBuilder spec() {
         return new FillBuilder();
     }
 
     /** {@code OrderFilledSpec} on {@code instrument}. */
-    static FillBuilder spec(Instrument instrument) {
+    public static FillBuilder spec(Instrument instrument) {
         return new FillBuilder().instrumentId(instrument.id());
     }
 
@@ -252,7 +252,7 @@ final class PositionTestKit {
      * {@code instrument}: at 1.0, MAKER, position ID 1, a 2 USD commission, and a trade ID made
      * from the client order ID.
      */
-    static FillBuilder stub(Instrument instrument, OrderSide side, Quantity orderQty) {
+    public static FillBuilder stub(Instrument instrument, OrderSide side, Quantity orderQty) {
         return new FillBuilder()
                 .instrumentId(instrument.id())
                 .side(side)
@@ -266,13 +266,13 @@ final class PositionTestKit {
     }
 
     /** Upstream's {@code inverse_fill}: a spec fill with a zero BTC commission. */
-    static OrderFilled inverseFill(Instrument instrument, String positionId, String tradeId,
+    public static OrderFilled inverseFill(Instrument instrument, String positionId, String tradeId,
             OrderSide side, String quantity, String price) {
         return spec(instrument).positionId(positionId).tradeId(tradeId).side(side)
                 .lastQty(quantity).lastPx(price).commission(Money.zero(Currency.BTC)).build();
     }
 
-    static final class FillBuilder {
+    public static final class FillBuilder {
         TraderId traderId = TRADER_ID;
         StrategyId strategyId = STRATEGY_ID;
         InstrumentId instrumentId = InstrumentId.parse("AUD/USD.SIM");
@@ -293,124 +293,124 @@ final class PositionTestKit {
         @Nullable Money commission;
         @Nullable UUID4 causationId;
 
-        FillBuilder instrumentId(InstrumentId value) {
+        public FillBuilder instrumentId(InstrumentId value) {
             instrumentId = value;
             return this;
         }
 
-        FillBuilder instrumentId(String value) {
+        public FillBuilder instrumentId(String value) {
             return instrumentId(InstrumentId.parse(value));
         }
 
-        FillBuilder clientOrderId(String value) {
+        public FillBuilder clientOrderId(String value) {
             clientOrderId = new ClientOrderId(value);
             return this;
         }
 
-        FillBuilder venueOrderId(String value) {
+        public FillBuilder venueOrderId(String value) {
             venueOrderId = new VenueOrderId(value);
             return this;
         }
 
-        FillBuilder strategyId(String value) {
+        public FillBuilder strategyId(String value) {
             strategyId = new StrategyId(value);
             return this;
         }
 
-        FillBuilder accountId(String value) {
+        public FillBuilder accountId(String value) {
             accountId = new AccountId(value);
             return this;
         }
 
-        FillBuilder tradeId(String value) {
+        public FillBuilder tradeId(String value) {
             tradeId = new TradeId(value);
             stubTradeId = false;
             return this;
         }
 
         /** The stub's trade ID: the client order ID with each O replaced by E. */
-        FillBuilder stubTradeId() {
+        public FillBuilder stubTradeId() {
             stubTradeId = true;
             return this;
         }
 
-        FillBuilder side(OrderSide value) {
+        public FillBuilder side(OrderSide value) {
             side = value;
             return this;
         }
 
-        FillBuilder lastQty(Quantity value) {
+        public FillBuilder lastQty(Quantity value) {
             lastQty = value;
             return this;
         }
 
-        FillBuilder lastQty(String value) {
+        public FillBuilder lastQty(String value) {
             return lastQty(qty(value));
         }
 
-        FillBuilder lastQty(long value) {
+        public FillBuilder lastQty(long value) {
             return lastQty(qty(value));
         }
 
-        FillBuilder lastPx(Price value) {
+        public FillBuilder lastPx(Price value) {
             lastPx = value;
             return this;
         }
 
-        FillBuilder lastPx(String value) {
+        public FillBuilder lastPx(String value) {
             return lastPx(px(value));
         }
 
-        FillBuilder currency(Currency value) {
+        public FillBuilder currency(Currency value) {
             currency = value;
             return this;
         }
 
-        FillBuilder liquiditySide(LiquiditySide value) {
+        public FillBuilder liquiditySide(LiquiditySide value) {
             liquiditySide = value;
             return this;
         }
 
-        FillBuilder eventId(UUID4 value) {
+        public FillBuilder eventId(UUID4 value) {
             eventId = value;
             return this;
         }
 
-        FillBuilder ts(long value) {
+        public FillBuilder ts(long value) {
             tsEvent = value;
             return this;
         }
 
-        FillBuilder tsInit(long value) {
+        public FillBuilder tsInit(long value) {
             tsInit = value;
             return this;
         }
 
-        FillBuilder positionId(@Nullable String value) {
+        public FillBuilder positionId(@Nullable String value) {
             positionId = value != null ? new PositionId(value) : null;
             return this;
         }
 
-        FillBuilder positionId(PositionId value) {
+        public FillBuilder positionId(PositionId value) {
             positionId = value;
             return this;
         }
 
-        FillBuilder commission(@Nullable Money value) {
+        public FillBuilder commission(@Nullable Money value) {
             commission = value;
             return this;
         }
 
-        FillBuilder commission(String value) {
+        public FillBuilder commission(String value) {
             return commission(Money.parse(value));
         }
 
-        FillBuilder causationId(UUID4 value) {
+        public FillBuilder causationId(UUID4 value) {
             causationId = value;
             return this;
         }
 
-        OrderFilled build() {
+        public OrderFilled build() {
             TradeId trade = stubTradeId
                     ? new TradeId(clientOrderId.value().replace('O', 'E'))
                     : Objects.requireNonNull(tradeId);
@@ -422,7 +422,7 @@ final class PositionTestKit {
     }
 
     /** A copy of {@code fill} with a new event ID and the given changes. */
-    static FillBuilder refill(OrderFilled fill) {
+    public static FillBuilder refill(OrderFilled fill) {
         FillBuilder b = new FillBuilder();
         b.traderId = fill.traderId();
         b.strategyId = fill.strategyId();

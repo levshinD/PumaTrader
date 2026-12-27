@@ -57,46 +57,46 @@ import org.jspecify.annotations.Nullable;
  * Upstream's order test fixtures: {@code OrderTestBuilder}, {@code TestOrderEventStubs},
  * {@code OrderFilledTestBuilder} and {@code TestOrderStubs}, with the event specs' defaults.
  */
-final class OrderTestKit {
+public final class OrderTestKit {
 
     private OrderTestKit() {}
 
-    static final TraderId TRADER_ID = new TraderId("TRADER-001");
-    static final StrategyId STRATEGY_ID = new StrategyId("S-001");
-    static final InstrumentId AUDUSD_SIM = InstrumentId.parse("AUD/USD.SIM");
-    static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
-    static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
-    static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
-    static final UUID4 TEST_UUID = UUID4.parse("16578139-a945-4b65-b46c-bc131a15d8e7");
+    public static final TraderId TRADER_ID = new TraderId("TRADER-001");
+    public static final StrategyId STRATEGY_ID = new StrategyId("S-001");
+    public static final InstrumentId AUDUSD_SIM = InstrumentId.parse("AUD/USD.SIM");
+    public static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
+    public static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
+    public static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
+    public static final UUID4 TEST_UUID = UUID4.parse("16578139-a945-4b65-b46c-bc131a15d8e7");
 
-    static Quantity qty(String value) {
+    public static Quantity qty(String value) {
         return Quantity.parse(value);
     }
 
-    static Price px(String value) {
+    public static Price px(String value) {
         return Price.parse(value);
     }
 
-    static UUID4 uuid(int n) {
+    public static UUID4 uuid(int n) {
         return UUID4.parse(String.format("00000000-0000-4000-8000-%012d", n));
     }
 
     // --- Orders ------------------------------------------------------------------------------
 
-    static OrderBuilder order(OrderType kind) {
+    public static OrderBuilder order(OrderType kind) {
         return new OrderBuilder(kind);
     }
 
-    static OrderBuilder market() {
+    public static OrderBuilder market() {
         return order(OrderType.MARKET).quantity(qty("100000"));
     }
 
-    static OrderBuilder limit() {
+    public static OrderBuilder limit() {
         return order(OrderType.LIMIT).quantity(qty("100000")).price(px("1.00000"));
     }
 
     /** Upstream's {@code OrderTestBuilder}: AUD/USD.SIM, BUY, GTC and test IDs by default. */
-    static final class OrderBuilder {
+    public static final class OrderBuilder {
         OrderType kind;
         TraderId traderId = TRADER_ID;
         StrategyId strategyId = STRATEGY_ID;
@@ -132,175 +132,175 @@ final class OrderTestKit {
             this.kind = kind;
         }
 
-        OrderBuilder kind(OrderType value) {
+        public OrderBuilder kind(OrderType value) {
             kind = value;
             return this;
         }
 
-        OrderBuilder traderId(TraderId value) {
+        public OrderBuilder traderId(TraderId value) {
             traderId = value;
             return this;
         }
 
-        OrderBuilder strategyId(StrategyId value) {
+        public OrderBuilder strategyId(StrategyId value) {
             strategyId = value;
             return this;
         }
 
-        OrderBuilder instrumentId(InstrumentId value) {
+        public OrderBuilder instrumentId(InstrumentId value) {
             instrumentId = value;
             return this;
         }
 
-        OrderBuilder clientOrderId(ClientOrderId value) {
+        public OrderBuilder clientOrderId(ClientOrderId value) {
             clientOrderId = value;
             return this;
         }
 
-        OrderBuilder clientOrderId(String value) {
+        public OrderBuilder clientOrderId(String value) {
             return clientOrderId(new ClientOrderId(value));
         }
 
-        OrderBuilder side(OrderSide value) {
+        public OrderBuilder side(OrderSide value) {
             side = value;
             return this;
         }
 
-        OrderBuilder quantity(Quantity value) {
+        public OrderBuilder quantity(Quantity value) {
             quantity = value;
             return this;
         }
 
-        OrderBuilder quantity(String value) {
+        public OrderBuilder quantity(String value) {
             return quantity(qty(value));
         }
 
-        OrderBuilder price(Price value) {
+        public OrderBuilder price(Price value) {
             price = value;
             return this;
         }
 
-        OrderBuilder price(String value) {
+        public OrderBuilder price(String value) {
             return price(px(value));
         }
 
-        OrderBuilder triggerPrice(Price value) {
+        public OrderBuilder triggerPrice(Price value) {
             triggerPrice = value;
             return this;
         }
 
-        OrderBuilder triggerPrice(String value) {
+        public OrderBuilder triggerPrice(String value) {
             return triggerPrice(px(value));
         }
 
-        OrderBuilder triggerType(TriggerType value) {
+        public OrderBuilder triggerType(TriggerType value) {
             triggerType = value;
             return this;
         }
 
-        OrderBuilder timeInForce(TimeInForce value) {
+        public OrderBuilder timeInForce(TimeInForce value) {
             timeInForce = value;
             return this;
         }
 
-        OrderBuilder expireTime(@Nullable Long value) {
+        public OrderBuilder expireTime(@Nullable Long value) {
             expireTime = value;
             return this;
         }
 
-        OrderBuilder reduceOnly(boolean value) {
+        public OrderBuilder reduceOnly(boolean value) {
             reduceOnly = value;
             return this;
         }
 
-        OrderBuilder postOnly(boolean value) {
+        public OrderBuilder postOnly(boolean value) {
             postOnly = value;
             return this;
         }
 
-        OrderBuilder quoteQuantity(boolean value) {
+        public OrderBuilder quoteQuantity(boolean value) {
             quoteQuantity = value;
             return this;
         }
 
-        OrderBuilder displayQty(@Nullable Quantity value) {
+        public OrderBuilder displayQty(@Nullable Quantity value) {
             displayQty = value;
             return this;
         }
 
-        OrderBuilder emulationTrigger(@Nullable TriggerType value) {
+        public OrderBuilder emulationTrigger(@Nullable TriggerType value) {
             emulationTrigger = value;
             return this;
         }
 
-        OrderBuilder triggerInstrumentId(@Nullable InstrumentId value) {
+        public OrderBuilder triggerInstrumentId(@Nullable InstrumentId value) {
             triggerInstrumentId = value;
             return this;
         }
 
-        OrderBuilder contingencyType(@Nullable ContingencyType value) {
+        public OrderBuilder contingencyType(@Nullable ContingencyType value) {
             contingencyType = value;
             return this;
         }
 
-        OrderBuilder orderListId(@Nullable OrderListId value) {
+        public OrderBuilder orderListId(@Nullable OrderListId value) {
             orderListId = value;
             return this;
         }
 
-        OrderBuilder linkedOrderIds(@Nullable List<ClientOrderId> value) {
+        public OrderBuilder linkedOrderIds(@Nullable List<ClientOrderId> value) {
             linkedOrderIds = value;
             return this;
         }
 
-        OrderBuilder parentOrderId(@Nullable ClientOrderId value) {
+        public OrderBuilder parentOrderId(@Nullable ClientOrderId value) {
             parentOrderId = value;
             return this;
         }
 
-        OrderBuilder execAlgorithmId(@Nullable ExecAlgorithmId value) {
+        public OrderBuilder execAlgorithmId(@Nullable ExecAlgorithmId value) {
             execAlgorithmId = value;
             return this;
         }
 
-        OrderBuilder execAlgorithmParams(@Nullable Map<String, String> value) {
+        public OrderBuilder execAlgorithmParams(@Nullable Map<String, String> value) {
             execAlgorithmParams = value;
             return this;
         }
 
-        OrderBuilder execSpawnId(@Nullable ClientOrderId value) {
+        public OrderBuilder execSpawnId(@Nullable ClientOrderId value) {
             execSpawnId = value;
             return this;
         }
 
-        OrderBuilder tags(@Nullable List<String> value) {
+        public OrderBuilder tags(@Nullable List<String> value) {
             tags = value;
             return this;
         }
 
-        OrderBuilder initId(UUID4 value) {
+        public OrderBuilder initId(UUID4 value) {
             initId = value;
             return this;
         }
 
-        OrderBuilder tsInit(long value) {
+        public OrderBuilder tsInit(long value) {
             tsInit = value;
             return this;
         }
 
         /** Marks the order's {@code OrderInitialized} as created by reconciliation. */
-        OrderBuilder reconciliation(boolean value) {
+        public OrderBuilder reconciliation(boolean value) {
             reconciliation = value;
             return this;
         }
 
         /** Applies an {@code OrderSubmitted} for account ACCOUNT-001 after building. */
-        OrderBuilder submit(boolean value) {
+        public OrderBuilder submit(boolean value) {
             submit = value;
             return this;
         }
 
-        <B extends OrderBase.Builder<B, ?>> B common(B builder) {
+        public <B extends OrderBase.Builder<B, ?>> B common(B builder) {
             builder.traderId(traderId).strategyId(strategyId).instrumentId(instrumentId)
                     .clientOrderId(clientOrderId).orderSide(side)
                     .quantity(java.util.Objects.requireNonNull(quantity, "quantity not set"))
@@ -312,12 +312,12 @@ final class OrderTestKit {
             return builder;
         }
 
-        <B extends OrderBase.RestingBuilder<B, ?>> B resting(B builder) {
+        public <B extends OrderBase.RestingBuilder<B, ?>> B resting(B builder) {
             return common(builder).expireTime(expireTime).displayQty(displayQty)
                     .emulationTrigger(emulationTrigger).triggerInstrumentId(triggerInstrumentId);
         }
 
-        OrderBase build() {
+        public OrderBase build() {
             OrderBase order = switch (kind) {
                 case MARKET -> common(MarketOrder.builder()).build();
                 case LIMIT -> resting(LimitOrder.builder())
@@ -345,10 +345,10 @@ final class OrderTestKit {
     }
 
     /** The order's observable state, which two orders with the same history share. */
-    record State(String status, String quantities, String prices, String commissions,
+    public record State(String status, String quantities, String prices, String commissions,
             String timestamps, String ids, String pending, String flags, int events) {}
 
-    static State state(OrderBase order) {
+    public static State state(OrderBase order) {
         return new State(
                 order.status() + " prev=" + order.previousStatus(),
                 order.quantity() + " filled=" + order.filledQty() + " leaves=" + order.leavesQty()
@@ -371,12 +371,12 @@ final class OrderTestKit {
     }
 
     /** The order rebuilt from its own history. */
-    static OrderBase replay(Order order) {
+    public static OrderBase replay(Order order) {
         return (OrderBase) Order.fromEvents(order.events());
     }
 
     /** {@code init} as reconciliation would have created it. */
-    static io.pumatrader.model.events.order.OrderInitialized withReconciliation(
+    public static io.pumatrader.model.events.order.OrderInitialized withReconciliation(
             io.pumatrader.model.events.order.OrderInitialized init) {
         return new io.pumatrader.model.events.order.OrderInitialized(
                 init.traderId(), init.strategyId(), init.instrumentId(), init.clientOrderId(),
@@ -394,29 +394,29 @@ final class OrderTestKit {
     // --- Events ------------------------------------------------------------------------------
 
     /** An event builder with the order's IDs and upstream's spec defaults. */
-    static EventBuilder event(Order order) {
+    public static EventBuilder event(Order order) {
         return new EventBuilder(order);
     }
 
     /** Upstream's {@code TestOrderStubs::make_accepted_order}. */
-    static <T extends Order> T accepted(T order) {
+    public static <T extends Order> T accepted(T order) {
         order.apply(event(order).account(ACCOUNT_ID).venueOrderId("V-001").accepted());
         return order;
     }
 
     /** Upstream's {@code TestOrderStubs::make_filled_order}. */
-    static <T extends Order> T filled(T order, LiquiditySide liquiditySide) {
+    public static <T extends Order> T filled(T order, LiquiditySide liquiditySide) {
         accepted(order);
         order.apply(fill(order).liquiditySide(liquiditySide).build());
         return order;
     }
 
     /** Upstream's {@code OrderFilledTestBuilder}. */
-    static FillBuilder fill(Order order) {
+    public static FillBuilder fill(Order order) {
         return new FillBuilder(order);
     }
 
-    static final class EventBuilder {
+    public static final class EventBuilder {
         final Order order;
         @Nullable AccountId accountId;
         @Nullable VenueOrderId venueOrderId;
@@ -438,97 +438,97 @@ final class OrderTestKit {
             this.order = order;
         }
 
-        EventBuilder account(AccountId value) {
+        public EventBuilder account(AccountId value) {
             accountId = value;
             return this;
         }
 
-        EventBuilder account(String value) {
+        public EventBuilder account(String value) {
             return account(new AccountId(value));
         }
 
-        EventBuilder venueOrderId(@Nullable VenueOrderId value) {
+        public EventBuilder venueOrderId(@Nullable VenueOrderId value) {
             venueOrderId = value;
             return this;
         }
 
-        EventBuilder venueOrderId(String value) {
+        public EventBuilder venueOrderId(String value) {
             return venueOrderId(new VenueOrderId(value));
         }
 
-        EventBuilder causation(@Nullable UUID4 value) {
+        public EventBuilder causation(@Nullable UUID4 value) {
             causationId = value;
             return this;
         }
 
-        EventBuilder quantity(@Nullable Quantity value) {
+        public EventBuilder quantity(@Nullable Quantity value) {
             quantity = value;
             return this;
         }
 
-        EventBuilder quantity(String value) {
+        public EventBuilder quantity(String value) {
             return quantity(qty(value));
         }
 
-        EventBuilder price(@Nullable Price value) {
+        public EventBuilder price(@Nullable Price value) {
             price = value;
             return this;
         }
 
-        EventBuilder price(String value) {
+        public EventBuilder price(String value) {
             return price(px(value));
         }
 
-        EventBuilder triggerPrice(@Nullable Price value) {
+        public EventBuilder triggerPrice(@Nullable Price value) {
             triggerPrice = value;
             return this;
         }
 
-        EventBuilder triggerPrice(String value) {
+        public EventBuilder triggerPrice(String value) {
             return triggerPrice(px(value));
         }
 
-        EventBuilder protectionPrice(@Nullable Price value) {
+        public EventBuilder protectionPrice(@Nullable Price value) {
             protectionPrice = value;
             return this;
         }
 
-        EventBuilder reason(String value) {
+        public EventBuilder reason(String value) {
             reason = value;
             return this;
         }
 
-        EventBuilder eventId(UUID4 value) {
+        public EventBuilder eventId(UUID4 value) {
             eventId = value;
             return this;
         }
 
-        EventBuilder ts(long value) {
+        public EventBuilder ts(long value) {
             tsEvent = value;
             return this;
         }
 
-        EventBuilder tsInit(long value) {
+        public EventBuilder tsInit(long value) {
             tsInit = value;
             return this;
         }
 
-        EventBuilder reconciliation(boolean value) {
+        public EventBuilder reconciliation(boolean value) {
             reconciliation = value;
             return this;
         }
 
-        EventBuilder isQuoteQuantity(boolean value) {
+        public EventBuilder isQuoteQuantity(boolean value) {
             isQuoteQuantity = value;
             return this;
         }
 
-        EventBuilder duePostOnly(boolean value) {
+        public EventBuilder duePostOnly(boolean value) {
             duePostOnly = value;
             return this;
         }
 
-        EventBuilder releasedPrice(Price value) {
+        public EventBuilder releasedPrice(Price value) {
             releasedPrice = value;
             return this;
         }
@@ -541,96 +541,96 @@ final class OrderTestKit {
             return reason != null ? reason : "TEST";
         }
 
-        OrderSubmitted submitted() {
+        public OrderSubmitted submitted() {
             return new OrderSubmitted(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), accountOrDefault(), eventId, tsEvent, tsInit,
                     causationId);
         }
 
-        OrderAccepted accepted() {
+        public OrderAccepted accepted() {
             return new OrderAccepted(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), venueOrderId != null ? venueOrderId : VENUE_ORDER_ID,
                     accountOrDefault(), eventId, tsEvent, tsInit, reconciliation, causationId);
         }
 
-        OrderRejected rejected() {
+        public OrderRejected rejected() {
             return new OrderRejected(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), accountOrDefault(), reasonOrDefault(), eventId, tsEvent,
                     tsInit, reconciliation, duePostOnly, causationId);
         }
 
-        OrderDenied denied() {
+        public OrderDenied denied() {
             return new OrderDenied(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), reasonOrDefault(), eventId, tsEvent, tsInit,
                     causationId);
         }
 
-        OrderEmulated emulated() {
+        public OrderEmulated emulated() {
             return new OrderEmulated(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), eventId, tsEvent, tsInit, causationId);
         }
 
-        OrderReleased released() {
+        public OrderReleased released() {
             return new OrderReleased(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), releasedPrice, eventId, tsEvent, tsInit, causationId);
         }
 
-        OrderCanceled canceled() {
+        public OrderCanceled canceled() {
             return new OrderCanceled(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
                     accountId, reason, causationId);
         }
 
-        OrderExpired expired() {
+        public OrderExpired expired() {
             return new OrderExpired(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
                     accountId, causationId);
         }
 
-        OrderTriggered triggered() {
+        public OrderTriggered triggered() {
             return new OrderTriggered(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), eventId, tsEvent, tsInit, reconciliation, venueOrderId,
                     accountId, causationId);
         }
 
-        OrderPendingUpdate pendingUpdate() {
+        public OrderPendingUpdate pendingUpdate() {
             return new OrderPendingUpdate(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), accountId, eventId, tsEvent,
                     tsInit, reconciliation, venueOrderId, causationId, quantity);
         }
 
-        OrderPendingCancel pendingCancel() {
+        public OrderPendingCancel pendingCancel() {
             return new OrderPendingCancel(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), accountId, eventId, tsEvent,
                     tsInit, reconciliation, venueOrderId, causationId);
         }
 
-        OrderModifyRejected modifyRejected() {
+        public OrderModifyRejected modifyRejected() {
             return new OrderModifyRejected(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
                     tsEvent, tsInit, reconciliation, venueOrderId, accountId, causationId);
         }
 
-        OrderCancelRejected cancelRejected() {
+        public OrderCancelRejected cancelRejected() {
             return new OrderCancelRejected(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
                     tsEvent, tsInit, reconciliation, venueOrderId, accountId, causationId);
         }
 
-        OrderModifyDenied modifyDenied() {
+        public OrderModifyDenied modifyDenied() {
             return new OrderModifyDenied(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
                     tsEvent, tsInit, venueOrderId, accountId, causationId);
         }
 
-        OrderCancelDenied cancelDenied() {
+        public OrderCancelDenied cancelDenied() {
             return new OrderCancelDenied(order.traderId(), order.strategyId(),
                     order.instrumentId(), order.clientOrderId(), reasonOrDefault(), eventId,
                     tsEvent, tsInit, venueOrderId, accountId, causationId);
         }
 
         /** An {@code OrderUpdated}; the quantity defaults to the spec's 100,000. */
-        OrderUpdated updated() {
+        public OrderUpdated updated() {
             return new OrderUpdated(order.traderId(), order.strategyId(), order.instrumentId(),
                     order.clientOrderId(), venueOrderId, accountId,
                     quantity != null ? quantity : qty("100000"), price, triggerPrice,
@@ -643,7 +643,7 @@ final class OrderTestKit {
      * Upstream's {@code OrderFilledTestBuilder}: the trade ID is the client order ID with O
      * replaced by E, the quantity the order's, the price 1.0, MAKER, and 2 USD commission.
      */
-    static final class FillBuilder {
+    public static final class FillBuilder {
         final Order order;
         @Nullable TradeId tradeId;
         @Nullable PositionId positionId;
@@ -667,106 +667,106 @@ final class OrderTestKit {
             this.order = order;
         }
 
-        FillBuilder tradeId(String value) {
+        public FillBuilder tradeId(String value) {
             tradeId = new TradeId(value);
             return this;
         }
 
-        FillBuilder positionId(String value) {
+        public FillBuilder positionId(String value) {
             positionId = new PositionId(value);
             withoutPositionId = false;
             return this;
         }
 
-        FillBuilder withoutPositionId() {
+        public FillBuilder withoutPositionId() {
             withoutPositionId = true;
             return this;
         }
 
-        FillBuilder lastPx(Price value) {
+        public FillBuilder lastPx(Price value) {
             lastPx = value;
             return this;
         }
 
-        FillBuilder lastPx(String value) {
+        public FillBuilder lastPx(String value) {
             return lastPx(px(value));
         }
 
-        FillBuilder lastQty(Quantity value) {
+        public FillBuilder lastQty(Quantity value) {
             lastQty = value;
             return this;
         }
 
-        FillBuilder lastQty(String value) {
+        public FillBuilder lastQty(String value) {
             return lastQty(qty(value));
         }
 
-        FillBuilder liquiditySide(LiquiditySide value) {
+        public FillBuilder liquiditySide(LiquiditySide value) {
             liquiditySide = value;
             return this;
         }
 
-        FillBuilder commission(Money value) {
+        public FillBuilder commission(Money value) {
             commission = value;
             withoutCommission = false;
             return this;
         }
 
-        FillBuilder commission(String value) {
+        public FillBuilder commission(String value) {
             return commission(Money.parse(value));
         }
 
-        FillBuilder withoutCommission() {
+        public FillBuilder withoutCommission() {
             withoutCommission = true;
             return this;
         }
 
-        FillBuilder ts(long value) {
+        public FillBuilder ts(long value) {
             tsEvent = value;
             return this;
         }
 
-        FillBuilder account(String value) {
+        public FillBuilder account(String value) {
             accountId = new AccountId(value);
             return this;
         }
 
-        FillBuilder venueOrderId(String value) {
+        public FillBuilder venueOrderId(String value) {
             venueOrderId = new VenueOrderId(value);
             return this;
         }
 
-        FillBuilder currency(Currency value) {
+        public FillBuilder currency(Currency value) {
             currency = value;
             return this;
         }
 
-        FillBuilder reconciliation(boolean value) {
+        public FillBuilder reconciliation(boolean value) {
             reconciliation = value;
             return this;
         }
 
-        FillBuilder causation(@Nullable UUID4 value) {
+        public FillBuilder causation(@Nullable UUID4 value) {
             causationId = value;
             return this;
         }
 
-        FillBuilder instrumentId(InstrumentId value) {
+        public FillBuilder instrumentId(InstrumentId value) {
             instrumentId = value;
             return this;
         }
 
-        FillBuilder eventId(UUID4 value) {
+        public FillBuilder eventId(UUID4 value) {
             eventId = value;
             return this;
         }
 
-        FillBuilder side(OrderSide value) {
+        public FillBuilder side(OrderSide value) {
             side = value;
             return this;
         }
 
-        OrderFilled build() {
+        public OrderFilled build() {
             VenueOrderId venue = venueOrderId != null ? venueOrderId
                     : order.venueOrderId() != null ? order.venueOrderId() : VENUE_ORDER_ID;
             AccountId account = accountId != null ? accountId
@@ -789,7 +789,7 @@ final class OrderTestKit {
     }
 
     /** A fill void with upstream's {@code OrderFillVoidedSpec} defaults, for {@code order}. */
-    static VoidBuilder specVoid(Order order) {
+    public static VoidBuilder specVoid(Order order) {
         return new VoidBuilder(order.traderId(), order.strategyId(), order.instrumentId(),
                 order.clientOrderId());
     }
@@ -798,7 +798,7 @@ final class OrderTestKit {
      * A void that matches {@code fill} in every identity field, reopened, as upstream's
      * {@code matching_fill_void}.
      */
-    static VoidBuilder matchingVoid(OrderFilled fill, String voidedQty) {
+    public static VoidBuilder matchingVoid(OrderFilled fill, String voidedQty) {
         VoidBuilder builder = new VoidBuilder(fill.traderId(), fill.strategyId(),
                 fill.instrumentId(), fill.clientOrderId());
         builder.venueOrderId = fill.venueOrderId();
@@ -815,7 +815,7 @@ final class OrderTestKit {
         return builder;
     }
 
-    static final class VoidBuilder {
+    public static final class VoidBuilder {
         TraderId traderId;
         StrategyId strategyId;
         InstrumentId instrumentId;
@@ -843,92 +843,92 @@ final class OrderTestKit {
             this.clientOrderId = clientOrderId;
         }
 
-        VoidBuilder tradeId(String value) {
+        public VoidBuilder tradeId(String value) {
             tradeId = new TradeId(value);
             return this;
         }
 
-        VoidBuilder voidedQty(String value) {
+        public VoidBuilder voidedQty(String value) {
             voidedQty = qty(value);
             return this;
         }
 
-        VoidBuilder voidedQty(Quantity value) {
+        public VoidBuilder voidedQty(Quantity value) {
             voidedQty = value;
             return this;
         }
 
-        VoidBuilder commission(@Nullable String value) {
+        public VoidBuilder commission(@Nullable String value) {
             commission = value == null ? null : Money.parse(value);
             return this;
         }
 
-        VoidBuilder commission(@Nullable Money value) {
+        public VoidBuilder commission(@Nullable Money value) {
             commission = value;
             return this;
         }
 
-        VoidBuilder lastPx(String value) {
+        public VoidBuilder lastPx(String value) {
             lastPx = px(value);
             return this;
         }
 
-        VoidBuilder side(OrderSide value) {
+        public VoidBuilder side(OrderSide value) {
             side = value;
             return this;
         }
 
-        VoidBuilder orderType(OrderType value) {
+        public VoidBuilder orderType(OrderType value) {
             orderType = value;
             return this;
         }
 
-        VoidBuilder instrumentId(InstrumentId value) {
+        public VoidBuilder instrumentId(InstrumentId value) {
             instrumentId = value;
             return this;
         }
 
-        VoidBuilder venueOrderId(VenueOrderId value) {
+        public VoidBuilder venueOrderId(VenueOrderId value) {
             venueOrderId = value;
             return this;
         }
 
-        VoidBuilder accountId(AccountId value) {
+        public VoidBuilder accountId(AccountId value) {
             accountId = value;
             return this;
         }
 
-        VoidBuilder currency(Currency value) {
+        public VoidBuilder currency(Currency value) {
             currency = value;
             return this;
         }
 
-        VoidBuilder liquiditySide(LiquiditySide value) {
+        public VoidBuilder liquiditySide(LiquiditySide value) {
             liquiditySide = value;
             return this;
         }
 
-        VoidBuilder positionId(@Nullable PositionId value) {
+        public VoidBuilder positionId(@Nullable PositionId value) {
             positionId = value;
             return this;
         }
 
-        VoidBuilder ts(long value) {
+        public VoidBuilder ts(long value) {
             tsEvent = value;
             return this;
         }
 
-        VoidBuilder reconciliation(boolean value) {
+        public VoidBuilder reconciliation(boolean value) {
             reconciliation = value;
             return this;
         }
 
-        VoidBuilder reopened(boolean value) {
+        public VoidBuilder reopened(boolean value) {
             reopened = value;
             return this;
         }
 
-        OrderFillVoided build() {
+        public OrderFillVoided build() {
             return new OrderFillVoided(traderId, strategyId, instrumentId, clientOrderId,
                     venueOrderId, accountId, "CORRECTION-001", tradeId, voidedQty, commission,
                     side, orderType, lastPx, currency, liquiditySide, positionId, null, null,

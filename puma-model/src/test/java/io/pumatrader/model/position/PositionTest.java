@@ -37,6 +37,8 @@ import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.TradeId;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.CryptoPerpetual;
+import io.pumatrader.model.instruments.Instrument;
+import io.pumatrader.model.instruments.InstrumentStubs;
 import io.pumatrader.model.types.Currency;
 import io.pumatrader.model.types.Money;
 import io.pumatrader.model.types.Price;
@@ -57,6 +59,30 @@ class PositionTest {
     // ---------------------------------------------------------------------------------------------
     // Construction and identity
     // ---------------------------------------------------------------------------------------------
+
+    /**
+     * {@code test_negative_price_allowance_survives_snapshot_and_serialization}, without the
+     * serialization half (phase 6): a position records its instrument's allowance and keeps it as
+     * fills apply. A future allows negative prices; a linear perpetual does not.
+     */
+    @ParameterizedTest
+    @CsvSource({"future, true", "perpetual, false", "inverse option, true"})
+    void negativePriceAllowanceComesFromTheInstrument(String kind, boolean expected) {
+        Instrument instrument = switch (kind) {
+            case "future" -> InstrumentStubs.cryptoFutureBtcusdt();
+            case "perpetual" -> audusdSim();
+            default -> PositionTestKit.inverseCryptoOptionBtcDeribit();
+        };
+        Position position = new Position(instrument,
+                stub(instrument, OrderSide.BUY, qty(1)).lastPx("1.0").build());
+
+        assertThat(position.allowsNegativePrice()).isEqualTo(expected);
+        assertThat(position.allowsNegativePrice()).isEqualTo(instrument.allowsNegativePrice());
+
+        position.apply(stub(instrument, OrderSide.SELL, qty(1)).lastPx("1.1").tradeId("T-2")
+                .build());
+        assertThat(position.allowsNegativePrice()).isEqualTo(expected);
+    }
 
     @Test
     void newPositionRejectsMissingPositionId() {

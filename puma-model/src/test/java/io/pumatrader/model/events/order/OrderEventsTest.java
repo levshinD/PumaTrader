@@ -185,6 +185,27 @@ class OrderEventsTest {
                         + expected + ", liquidity_side=TAKER, ts_event=0)");
     }
 
+    /** {@code OrderEventAny::venue_order_id}: events with a venue order ID return it, the rest null. */
+    @Test
+    void venueOrderIdThroughTheEventInterface() {
+        assertThat(((OrderEvent) OrderEventStubs.orderFilled()).venueOrderId())
+                .isEqualTo(OrderEventStubs.orderFilled().venueOrderId());
+        List<OrderEvent> withId = List.of(OrderEventStubs.orderFilled(),
+                OrderEventStubs.orderAccepted(), OrderEventStubs.orderUpdated(),
+                OrderEventStubs.orderPendingCancel(), OrderEventStubs.orderCancelRejected(),
+                OrderEventStubs.orderExpired(), OrderEventStubs.orderTriggered());
+        for (OrderEvent event : withId) {
+            assertThat(event.venueOrderId()).as(event.typeName()).isNotNull();
+        }
+        List<OrderEvent> withoutId = List.of(OrderEventStubs.orderInitializedBuyLimit(),
+                OrderEventStubs.orderSubmitted(), OrderEventStubs.orderDeniedMaxSubmittedRate(),
+                OrderEventStubs.orderRejectedInsufficientMargin(), OrderEventStubs.orderEmulated(),
+                OrderEventStubs.orderReleased());
+        for (OrderEvent event : withoutId) {
+            assertThat(event.venueOrderId()).as(event.typeName()).isNull();
+        }
+    }
+
     @Test
     void orderFilledWithoutPositionIdDisplay() {
         String display = OrderEventStubs.orderFilled().toString();

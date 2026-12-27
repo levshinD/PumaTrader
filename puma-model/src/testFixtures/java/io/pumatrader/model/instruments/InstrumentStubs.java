@@ -28,13 +28,13 @@ import io.pumatrader.model.types.Quantity;
 public final class InstrumentStubs {
 
     /** 2014-04-08T00:00:00Z. */
-    static final long ACTIVATION_2014 = 1_396_915_200_000_000_000L;
+    public static final long ACTIVATION_2014 = 1_396_915_200_000_000_000L;
     /** 2014-07-08T00:00:00Z. */
-    static final long EXPIRATION_2014 = 1_404_777_600_000_000_000L;
+    public static final long EXPIRATION_2014 = 1_404_777_600_000_000_000L;
 
     private InstrumentStubs() {}
 
-    static Decimal dec(String value) {
+    public static Decimal dec(String value) {
         return Decimal.parse(value);
     }
 
@@ -87,7 +87,7 @@ public final class InstrumentStubs {
     }
 
     /** A {@code TEST.VENUE} instrument with the given grid, as upstream builds in several tests. */
-    static CryptoPerpetual testInstrument(Price priceIncrement, Quantity sizeIncrement) {
+    public static CryptoPerpetual testInstrument(Price priceIncrement, Quantity sizeIncrement) {
         return CryptoPerpetual.builder()
                 .instrumentId(InstrumentId.parse("TEST.VENUE"))
                 .rawSymbol(new Symbol("TEST"))
@@ -104,7 +104,7 @@ public final class InstrumentStubs {
                 .build();
     }
 
-    static CryptoFuture cryptoFutureBtcusdt() {
+    public static CryptoFuture cryptoFutureBtcusdt() {
         return CryptoFuture.builder()
                 .instrumentId(InstrumentId.parse("ETHUSDT-123.BINANCE"))
                 .rawSymbol(new Symbol("BTCUSDT"))
@@ -128,7 +128,7 @@ public final class InstrumentStubs {
                 .build();
     }
 
-    static CryptoFuture ethbtcQuanto() {
+    public static CryptoFuture ethbtcQuanto() {
         return CryptoFuture.builder()
                 .instrumentId(InstrumentId.parse("ETHBTC-123.BINANCE"))
                 .rawSymbol(new Symbol("ETHBTC"))

@@ -41,24 +41,24 @@ import org.jspecify.annotations.Nullable;
  * Order event fixtures, as upstream's {@code events/order/stubs.rs}, with upstream's test
  * defaults ({@code TestDefault}) and spec builders for the two events with many optional fields.
  */
-final class OrderEventStubs {
+public final class OrderEventStubs {
 
     private OrderEventStubs() {}
 
-    static final TraderId TRADER_ID = new TraderId("TRADER-001");
-    static final StrategyId STRATEGY_ID = new StrategyId("S-001");
-    static final StrategyId STRATEGY_ID_EMA_CROSS = new StrategyId("EMACross-001");
-    static final InstrumentId INSTRUMENT_ID = InstrumentId.parse("AUD/USD.SIM");
-    static final InstrumentId INSTRUMENT_ID_BTC_USDT = InstrumentId.parse("BTCUSDT.COINBASE");
-    static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
-    static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
-    static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
-    static final TradeId TRADE_ID = new TradeId("1");
-    static final UUID4 UUID = UUID4.parse("16578139-a945-4b65-b46c-bc131a15d8e7");
+    public static final TraderId TRADER_ID = new TraderId("TRADER-001");
+    public static final StrategyId STRATEGY_ID = new StrategyId("S-001");
+    public static final StrategyId STRATEGY_ID_EMA_CROSS = new StrategyId("EMACross-001");
+    public static final InstrumentId INSTRUMENT_ID = InstrumentId.parse("AUD/USD.SIM");
+    public static final InstrumentId INSTRUMENT_ID_BTC_USDT = InstrumentId.parse("BTCUSDT.COINBASE");
+    public static final ClientOrderId CLIENT_ORDER_ID = new ClientOrderId("O-19700101-000000-001-001-1");
+    public static final VenueOrderId VENUE_ORDER_ID = new VenueOrderId("001");
+    public static final AccountId ACCOUNT_ID = new AccountId("SIM-001");
+    public static final TradeId TRADE_ID = new TradeId("1");
+    public static final UUID4 UUID = UUID4.parse("16578139-a945-4b65-b46c-bc131a15d8e7");
 
     // Upstream's fixtures, each named as its upstream function.
 
-    static OrderFilled orderFilled() {
+    public static OrderFilled orderFilled() {
         return filled()
                 .strategyId(STRATEGY_ID_EMA_CROSS)
                 .instrumentId(INSTRUMENT_ID_BTC_USDT)
@@ -71,18 +71,18 @@ final class OrderEventStubs {
                 .build();
     }
 
-    static OrderDenied orderDeniedMaxSubmittedRate() {
+    public static OrderDenied orderDeniedMaxSubmittedRate() {
         return new OrderDenied(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, "RATE_LIMIT_EXCEEDED", UUID, 0, 0, null);
     }
 
-    static OrderRejected orderRejectedInsufficientMargin() {
+    public static OrderRejected orderRejectedInsufficientMargin() {
         return new OrderRejected(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, ACCOUNT_ID, "INSUFFICIENT_MARGIN", UUID, 0, 0, false, false,
                 null);
     }
 
-    static OrderInitialized orderInitializedBuyLimit() {
+    public static OrderInitialized orderInitializedBuyLimit() {
         return initialized()
                 .strategyId(STRATEGY_ID_EMA_CROSS)
                 .instrumentId(INSTRUMENT_ID_BTC_USDT)
@@ -99,76 +99,76 @@ final class OrderEventStubs {
                 .build();
     }
 
-    static OrderSubmitted orderSubmitted() {
+    public static OrderSubmitted orderSubmitted() {
         return new OrderSubmitted(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, ACCOUNT_ID, UUID, 0, 0, null);
     }
 
-    static OrderTriggered orderTriggered() {
+    public static OrderTriggered orderTriggered() {
         return new OrderTriggered(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, UUID, 0, 0, false, VENUE_ORDER_ID, ACCOUNT_ID, null);
     }
 
-    static OrderEmulated orderEmulated() {
+    public static OrderEmulated orderEmulated() {
         return new OrderEmulated(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, UUID, 0, 0, null);
     }
 
-    static OrderReleased orderReleased() {
+    public static OrderReleased orderReleased() {
         return new OrderReleased(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, Price.parse("22000"), UUID, 0, 0, null);
     }
 
-    static OrderUpdated orderUpdated() {
+    public static OrderUpdated orderUpdated() {
         return new OrderUpdated(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, VENUE_ORDER_ID, ACCOUNT_ID, Quantity.of(100),
                 Price.parse("22000"), null, null, false, UUID, 0, 0, false, null);
     }
 
-    static OrderPendingUpdate orderPendingUpdate() {
+    public static OrderPendingUpdate orderPendingUpdate() {
         return new OrderPendingUpdate(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, ACCOUNT_ID, UUID, 0, 0, false, VENUE_ORDER_ID, null, null);
     }
 
-    static OrderPendingCancel orderPendingCancel() {
+    public static OrderPendingCancel orderPendingCancel() {
         return new OrderPendingCancel(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, ACCOUNT_ID, UUID, 0, 0, false, VENUE_ORDER_ID, null);
     }
 
-    static OrderModifyRejected orderModifyRejected() {
+    public static OrderModifyRejected orderModifyRejected() {
         return new OrderModifyRejected(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, "ORDER_DOES_NOT_EXIST", UUID, 0, 0, false, VENUE_ORDER_ID,
                 ACCOUNT_ID, null);
     }
 
-    static OrderAccepted orderAccepted() {
+    public static OrderAccepted orderAccepted() {
         return new OrderAccepted(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, VENUE_ORDER_ID, ACCOUNT_ID, UUID, 0, 0, false, null);
     }
 
-    static OrderCancelRejected orderCancelRejected() {
+    public static OrderCancelRejected orderCancelRejected() {
         return new OrderCancelRejected(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, "ORDER_DOES_NOT_EXIST", UUID, 0, 0, false, VENUE_ORDER_ID,
                 ACCOUNT_ID, null);
     }
 
-    static OrderExpired orderExpired() {
+    public static OrderExpired orderExpired() {
         return new OrderExpired(TRADER_ID, STRATEGY_ID_EMA_CROSS, INSTRUMENT_ID_BTC_USDT,
                 CLIENT_ORDER_ID, UUID, 0, 0, false, VENUE_ORDER_ID, ACCOUNT_ID, null);
     }
 
     /** Upstream's {@code OrderInitializedSpec} with its defaults. */
-    static InitializedSpec initialized() {
+    public static InitializedSpec initialized() {
         return new InitializedSpec();
     }
 
     /** Upstream's {@code OrderFilledSpec} with its defaults. */
-    static FilledSpec filled() {
+    public static FilledSpec filled() {
         return new FilledSpec();
     }
 
     /** A builder for {@link OrderInitialized} with upstream's spec defaults. */
-    static final class InitializedSpec {
+    public static final class InitializedSpec {
         private TraderId traderId = TRADER_ID;
         private StrategyId strategyId = STRATEGY_ID;
         private InstrumentId instrumentId = INSTRUMENT_ID;
@@ -205,182 +205,182 @@ final class OrderEventStubs {
         private @Nullable List<String> tags;
         private @Nullable UUID4 causationId;
 
-        InitializedSpec traderId(TraderId v) {
+        public InitializedSpec traderId(TraderId v) {
             traderId = v;
             return this;
         }
 
-        InitializedSpec strategyId(StrategyId v) {
+        public InitializedSpec strategyId(StrategyId v) {
             strategyId = v;
             return this;
         }
 
-        InitializedSpec instrumentId(InstrumentId v) {
+        public InitializedSpec instrumentId(InstrumentId v) {
             instrumentId = v;
             return this;
         }
 
-        InitializedSpec clientOrderId(ClientOrderId v) {
+        public InitializedSpec clientOrderId(ClientOrderId v) {
             clientOrderId = v;
             return this;
         }
 
-        InitializedSpec orderSide(OrderSide v) {
+        public InitializedSpec orderSide(OrderSide v) {
             orderSide = v;
             return this;
         }
 
-        InitializedSpec orderType(OrderType v) {
+        public InitializedSpec orderType(OrderType v) {
             orderType = v;
             return this;
         }
 
-        InitializedSpec quantity(Quantity v) {
+        public InitializedSpec quantity(Quantity v) {
             quantity = v;
             return this;
         }
 
-        InitializedSpec timeInForce(TimeInForce v) {
+        public InitializedSpec timeInForce(TimeInForce v) {
             timeInForce = v;
             return this;
         }
 
-        InitializedSpec postOnly(boolean v) {
+        public InitializedSpec postOnly(boolean v) {
             postOnly = v;
             return this;
         }
 
-        InitializedSpec reduceOnly(boolean v) {
+        public InitializedSpec reduceOnly(boolean v) {
             reduceOnly = v;
             return this;
         }
 
-        InitializedSpec quoteQuantity(boolean v) {
+        public InitializedSpec quoteQuantity(boolean v) {
             quoteQuantity = v;
             return this;
         }
 
-        InitializedSpec reconciliation(boolean v) {
+        public InitializedSpec reconciliation(boolean v) {
             reconciliation = v;
             return this;
         }
 
-        InitializedSpec eventId(UUID4 v) {
+        public InitializedSpec eventId(UUID4 v) {
             eventId = v;
             return this;
         }
 
-        InitializedSpec tsEvent(long v) {
+        public InitializedSpec tsEvent(long v) {
             tsEvent = v;
             return this;
         }
 
-        InitializedSpec tsInit(long v) {
+        public InitializedSpec tsInit(long v) {
             tsInit = v;
             return this;
         }
 
-        InitializedSpec price(@Nullable Price v) {
+        public InitializedSpec price(@Nullable Price v) {
             price = v;
             return this;
         }
 
-        InitializedSpec activationPrice(@Nullable Price v) {
+        public InitializedSpec activationPrice(@Nullable Price v) {
             activationPrice = v;
             return this;
         }
 
-        InitializedSpec triggerPrice(@Nullable Price v) {
+        public InitializedSpec triggerPrice(@Nullable Price v) {
             triggerPrice = v;
             return this;
         }
 
-        InitializedSpec triggerType(@Nullable TriggerType v) {
+        public InitializedSpec triggerType(@Nullable TriggerType v) {
             triggerType = v;
             return this;
         }
 
-        InitializedSpec limitOffset(@Nullable Decimal v) {
+        public InitializedSpec limitOffset(@Nullable Decimal v) {
             limitOffset = v;
             return this;
         }
 
-        InitializedSpec trailingOffset(@Nullable Decimal v) {
+        public InitializedSpec trailingOffset(@Nullable Decimal v) {
             trailingOffset = v;
             return this;
         }
 
-        InitializedSpec trailingOffsetType(@Nullable TrailingOffsetType v) {
+        public InitializedSpec trailingOffsetType(@Nullable TrailingOffsetType v) {
             trailingOffsetType = v;
             return this;
         }
 
-        InitializedSpec expireTime(@Nullable Long v) {
+        public InitializedSpec expireTime(@Nullable Long v) {
             expireTime = v;
             return this;
         }
 
-        InitializedSpec displayQty(@Nullable Quantity v) {
+        public InitializedSpec displayQty(@Nullable Quantity v) {
             displayQty = v;
             return this;
         }
 
-        InitializedSpec emulationTrigger(@Nullable TriggerType v) {
+        public InitializedSpec emulationTrigger(@Nullable TriggerType v) {
             emulationTrigger = v;
             return this;
         }
 
-        InitializedSpec triggerInstrumentId(@Nullable InstrumentId v) {
+        public InitializedSpec triggerInstrumentId(@Nullable InstrumentId v) {
             triggerInstrumentId = v;
             return this;
         }
 
-        InitializedSpec contingencyType(@Nullable ContingencyType v) {
+        public InitializedSpec contingencyType(@Nullable ContingencyType v) {
             contingencyType = v;
             return this;
         }
 
-        InitializedSpec orderListId(@Nullable OrderListId v) {
+        public InitializedSpec orderListId(@Nullable OrderListId v) {
             orderListId = v;
             return this;
         }
 
-        InitializedSpec linkedOrderIds(@Nullable List<ClientOrderId> v) {
+        public InitializedSpec linkedOrderIds(@Nullable List<ClientOrderId> v) {
             linkedOrderIds = v;
             return this;
         }
 
-        InitializedSpec parentOrderId(@Nullable ClientOrderId v) {
+        public InitializedSpec parentOrderId(@Nullable ClientOrderId v) {
             parentOrderId = v;
             return this;
         }
 
-        InitializedSpec execAlgorithmId(@Nullable ExecAlgorithmId v) {
+        public InitializedSpec execAlgorithmId(@Nullable ExecAlgorithmId v) {
             execAlgorithmId = v;
             return this;
         }
 
-        InitializedSpec execAlgorithmParams(@Nullable Map<String, String> v) {
+        public InitializedSpec execAlgorithmParams(@Nullable Map<String, String> v) {
             execAlgorithmParams = v;
             return this;
         }
 
-        InitializedSpec execSpawnId(@Nullable ClientOrderId v) {
+        public InitializedSpec execSpawnId(@Nullable ClientOrderId v) {
             execSpawnId = v;
             return this;
         }
 
-        InitializedSpec tags(@Nullable List<String> v) {
+        public InitializedSpec tags(@Nullable List<String> v) {
             tags = v;
             return this;
         }
 
-        InitializedSpec causationId(@Nullable UUID4 v) {
+        public InitializedSpec causationId(@Nullable UUID4 v) {
             causationId = v;
             return this;
         }
 
-        OrderInitialized build() {
+        public OrderInitialized build() {
             return new OrderInitialized(traderId, strategyId, instrumentId, clientOrderId,
                     orderSide, orderType, quantity, timeInForce, postOnly, reduceOnly,
                     quoteQuantity, reconciliation, eventId, tsEvent, tsInit, price,
@@ -393,7 +393,7 @@ final class OrderEventStubs {
     }
 
     /** A builder for {@link OrderFilled} with upstream's spec defaults. */
-    static final class FilledSpec {
+    public static final class FilledSpec {
         private TraderId traderId = TRADER_ID;
         private StrategyId strategyId = STRATEGY_ID;
         private InstrumentId instrumentId = INSTRUMENT_ID;
@@ -416,92 +416,92 @@ final class OrderEventStubs {
         private @Nullable Map<String, String> info;
         private @Nullable UUID4 causationId;
 
-        FilledSpec strategyId(StrategyId v) {
+        public FilledSpec strategyId(StrategyId v) {
             strategyId = v;
             return this;
         }
 
-        FilledSpec instrumentId(InstrumentId v) {
+        public FilledSpec instrumentId(InstrumentId v) {
             instrumentId = v;
             return this;
         }
 
-        FilledSpec clientOrderId(ClientOrderId v) {
+        public FilledSpec clientOrderId(ClientOrderId v) {
             clientOrderId = v;
             return this;
         }
 
-        FilledSpec venueOrderId(VenueOrderId v) {
+        public FilledSpec venueOrderId(VenueOrderId v) {
             venueOrderId = v;
             return this;
         }
 
-        FilledSpec tradeId(TradeId v) {
+        public FilledSpec tradeId(TradeId v) {
             tradeId = v;
             return this;
         }
 
-        FilledSpec orderSide(OrderSide v) {
+        public FilledSpec orderSide(OrderSide v) {
             orderSide = v;
             return this;
         }
 
-        FilledSpec orderType(OrderType v) {
+        public FilledSpec orderType(OrderType v) {
             orderType = v;
             return this;
         }
 
-        FilledSpec lastQty(Quantity v) {
+        public FilledSpec lastQty(Quantity v) {
             lastQty = v;
             return this;
         }
 
-        FilledSpec lastPx(Price v) {
+        public FilledSpec lastPx(Price v) {
             lastPx = v;
             return this;
         }
 
-        FilledSpec currency(Currency v) {
+        public FilledSpec currency(Currency v) {
             currency = v;
             return this;
         }
 
-        FilledSpec liquiditySide(LiquiditySide v) {
+        public FilledSpec liquiditySide(LiquiditySide v) {
             liquiditySide = v;
             return this;
         }
 
-        FilledSpec eventId(UUID4 v) {
+        public FilledSpec eventId(UUID4 v) {
             eventId = v;
             return this;
         }
 
-        FilledSpec tsEvent(long v) {
+        public FilledSpec tsEvent(long v) {
             tsEvent = v;
             return this;
         }
 
-        FilledSpec positionId(@Nullable PositionId v) {
+        public FilledSpec positionId(@Nullable PositionId v) {
             positionId = v;
             return this;
         }
 
-        FilledSpec commission(@Nullable Money v) {
+        public FilledSpec commission(@Nullable Money v) {
             commission = v;
             return this;
         }
 
-        FilledSpec info(@Nullable Map<String, String> v) {
+        public FilledSpec info(@Nullable Map<String, String> v) {
             info = v;
             return this;
         }
 
-        FilledSpec causationId(@Nullable UUID4 v) {
+        public FilledSpec causationId(@Nullable UUID4 v) {
             causationId = v;
             return this;
         }
 
-        OrderFilled build() {
+        public OrderFilled build() {
             return new OrderFilled(traderId, strategyId, instrumentId, clientOrderId,
                     venueOrderId, accountId, tradeId, orderSide, orderType, lastQty, lastPx,
                     currency, liquiditySide, eventId, tsEvent, tsInit, reconciliation,

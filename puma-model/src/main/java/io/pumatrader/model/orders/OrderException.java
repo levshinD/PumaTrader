@@ -10,6 +10,7 @@
 
 package io.pumatrader.model.orders;
 
+import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.TradeId;
 
 /**
@@ -41,7 +42,9 @@ public final class OrderException extends RuntimeException {
         /** A fill void's commission is missing or conflicts with its fill's commission. */
         INVALID_FILL_VOID_COMMISSION,
         /** An invariant failed, such as an event for another order or a quantity overflow. */
-        INVARIANT
+        INVARIANT,
+        /** No cached order has the client order ID ({@code OrderError::NotFound}). */
+        NOT_FOUND
     }
 
     private final Kind kind;
@@ -90,6 +93,11 @@ public final class OrderException extends RuntimeException {
     static OrderException invalidFillVoidCommission(TradeId tradeId) {
         return new OrderException(Kind.INVALID_FILL_VOID_COMMISSION,
                 "Fill void commission is missing or conflicts with trade_id " + tradeId);
+    }
+
+    /** {@code OrderError::NotFound}: "Order not found: {id}", raised by the cache. */
+    public static OrderException notFound(ClientOrderId clientOrderId) {
+        return new OrderException(Kind.NOT_FOUND, "Order not found: " + clientOrderId);
     }
 
     static OrderException invariant(String message) {
