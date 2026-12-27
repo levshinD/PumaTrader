@@ -64,6 +64,16 @@ oracle/.venv/bin/python -I oracle/data_strings.py > puma-model/src/test/resource
 
 The script's docstring describes the rows. As for order sequences, `data-strings-pinned.tsv` overrides the rows where the wheel is behind the pinned commit, and the test reports overrides that have gone stale.
 
+## Message bus cases
+
+`msgbus_cases.py` drives NautilusTrader's message bus (the Rust bus, through Python): whether a pattern receives a topic, and which handlers each publish of seeded subscribe, unsubscribe and publish scripts reaches, in order, for `puma-common`'s `MessageBusOracleTest`:
+
+```bash
+oracle/.venv/bin/python -I oracle/msgbus_cases.py > puma-common/src/test/resources/oracle/msgbus-cases.tsv
+```
+
+The wheel's Python handlers get IDs from their address, so a pattern is held by one handler at a time and the ID never decides the order. All the wheel's buses share one thread-local bus; the script disposes it between cases. The wheel's `dispose` did not reset `pub_count` in a probe, while the pinned source's `test_dispose_resets_counters` says it should; the cases compare no counters.
+
 ## Decimal vectors
 
 `decimal-vectors/` is a Rust program pinned to `rust_decimal = 1.43.0`, the version NautilusTrader uses. It writes the test vectors that `puma-core`'s `DecimalVectorTest` replays (ADR 0004). Its `rust-toolchain.toml` pins Rust 1.101.0, which rustup installs for that folder only.
