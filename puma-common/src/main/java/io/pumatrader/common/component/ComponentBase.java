@@ -1,0 +1,241 @@
+// -------------------------------------------------------------------------------------------------
+//  PumaTrader. Derived from NautilusTrader, Copyright (C) 2015-2026 Nautech Systems Pty Ltd.
+//  Modifications Copyright (C) 2026 PumaTrader contributors.
+//  Ported from: nautilus_trader/crates/common/src/component.rs @ 3bc9d273
+//
+//  Licensed under the GNU Lesser General Public License Version 3.0 (the "License");
+//  You may not use this file except in compliance with the License.
+//  You may obtain a copy of the License at https://www.gnu.org/licenses/lgpl-3.0.en.html
+// -------------------------------------------------------------------------------------------------
+
+package io.pumatrader.common.component;
+
+import io.pumatrader.common.cache.Cache;
+import io.pumatrader.common.logging.ComponentLogger;
+import io.pumatrader.common.logging.LogSink;
+import io.pumatrader.common.msgbus.MessageBus;
+import io.pumatrader.core.time.Clock;
+import io.pumatrader.model.identifiers.ComponentId;
+import io.pumatrader.model.identifiers.TraderId;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * The lifecycle of {@link Component} as upstream's default trait methods, with the hooks for a
+ * subclass to override. A component starts in {@code PRE_INITIALIZED}.
+ *
+ * <p>Hooks throw unchecked exceptions where upstream returns an error. An {@link Error} is not
+ * caught: like a Rust panic it leaves the component in the in-between state.
+ */
+public abstract class ComponentBase implements Component {
+
+    private final ComponentId componentId;
+    private ComponentState state = ComponentState.PRE_INITIALIZED;
+    private @Nullable TraderId traderId;
+    private @Nullable Clock clock;
+    private @Nullable Cache cache;
+    private @Nullable MessageBus msgbus;
+    private @Nullable ComponentLogger log;
+
+    /** A component with {@code componentId}, in {@code PRE_INITIALIZED}. */
+    protected ComponentBase(ComponentId componentId) {
+        this.componentId = Objects.requireNonNull(componentId, "componentId");
+    }
+
+    @Override
+    public final ComponentId componentId() {
+        return componentId;
+    }
+
+    @Override
+    public final ComponentState state() {
+        return state;
+    }
+
+    @Override
+    public void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus,
+            LogSink logSink) {
+        if (this.traderId != null) {
+            throw new IllegalStateException(
+                    "Component " + componentId + " already registered with trader "
+                            + this.traderId);
+        }
+        this.traderId = Objects.requireNonNull(traderId, "traderId");
+        this.clock = Objects.requireNonNull(clock, "clock");
+        this.cache = Objects.requireNonNull(cache, "cache");
+        this.msgbus = Objects.requireNonNull(msgbus, "msgbus");
+        ComponentLogger logger =
+                new ComponentLogger(traderId, componentId.value(), clock, logSink);
+        this.log = logger;
+        logger.debug("Registered " + componentId + " with trader " + traderId);
+    }
+
+    /** Whether {@link #register} has run. */
+    public final boolean isRegistered() {
+        return traderId != null;
+    }
+
+    /** The trader ID. @throws IllegalStateException if not registered */
+    protected final TraderId traderId() {
+        return registered(traderId, "trader ID");
+    }
+
+    /** The clock. @throws IllegalStateException if not registered */
+    protected final Clock clock() {
+        return registered(clock, "clock");
+    }
+
+    /** The cache. @throws IllegalStateException if not registered */
+    protected final Cache cache() {
+        return registered(cache, "cache");
+    }
+
+    /** The message bus. @throws IllegalStateException if not registered */
+    protected final MessageBus msgbus() {
+        return registered(msgbus, "message bus");
+    }
+
+    /** The component's logger. @throws IllegalStateException if not registered */
+    protected final ComponentLogger log() {
+        return registered(log, "logger");
+    }
+
+    private <T> T registered(@Nullable T value, String resource) {
+        if (value == null) {
+            throw new IllegalStateException("Cannot access the " + resource + ": component "
+                    + componentId + " is not registered");
+        }
+        return value;
+    }
+
+    // -- Lifecycle -------------------------------------------------------------------------------
+
+    @Override
+    public final void initialize() {
+        transition(ComponentTrigger.INITIALIZE);
+    }
+
+    @Override
+    public final void start() {
+        transition(ComponentTrigger.START);
+        onStart();
+        transition(ComponentTrigger.START_COMPLETED);
+    }
+
+    @Override
+    public final void stop() {
+        transition(ComponentTrigger.STOP);
+        onStop();
+        transition(ComponentTrigger.STOP_COMPLETED);
+    }
+
+    @Override
+    public final void resume() {
+        transition(ComponentTrigger.RESUME);
+        onResume();
+        transition(ComponentTrigger.RESUME_COMPLETED);
+    }
+
+    @Override
+    public final void degrade() {
+        transition(ComponentTrigger.DEGRADE);
+        onDegrade();
+        transition(ComponentTrigger.DEGRADE_COMPLETED);
+    }
+
+    @Override
+    public final void fault() {
+        transition(ComponentTrigger.FAULT);
+        try {
+            onFault();
+        } finally {
+            releaseSubscriptions();
+        }
+        transition(ComponentTrigger.FAULT_COMPLETED);
+    }
+
+    @Override
+    public final void reset() {
+        transition(ComponentTrigger.RESET);
+        onReset();
+        releaseSubscriptions();
+        transition(ComponentTrigger.RESET_COMPLETED);
+    }
+
+    @Override
+    public final void dispose() {
+        transition(ComponentTrigger.DISPOSE);
+        try {
+            onDispose();
+        } catch (RuntimeException e) {
+            transition(ComponentTrigger.FAULT);
+            transition(ComponentTrigger.FAULT_COMPLETED);
+            throw e;
+        }
+        releaseSubscriptions();
+        transition(ComponentTrigger.DISPOSE_COMPLETED);
+    }
+
+    private void transition(ComponentTrigger trigger) {
+        state = state.transition(trigger);
+    }
+
+    /** Releases nothing; a component that subscribes overrides this. */
+    @Override
+    public void releaseSubscriptions() {}
+
+    // -- Hooks -----------------------------------------------------------------------------------
+
+    /** Runs on start. The default logs upstream's warning that it was not overridden. */
+    protected void onStart() {
+        warnNotOverridden("The `on_start` handler was called when not overridden, it's expected "
+                + "that any actions required when stopping the component occur here, such as "
+                + "unsubscribing from data");
+    }
+
+    /** Runs on stop. The default logs upstream's warning that it was not overridden. */
+    protected void onStop() {
+        warnNotOverridden("The `on_stop` handler was called when not overridden, it's expected "
+                + "that any actions required when stopping the component occur here, such as "
+                + "unsubscribing from data");
+    }
+
+    /** Runs on resume. The default logs upstream's warning that it was not overridden. */
+    protected void onResume() {
+        warnNotOverridden("The `on_resume` handler was called when not overridden, it's "
+                + "expected that any actions required when resuming the component following a "
+                + "stop occur here");
+    }
+
+    /** Runs on reset. The default logs upstream's warning that it was not overridden. */
+    protected void onReset() {
+        warnNotOverridden("The `on_reset` handler was called when not overridden, it's expected "
+                + "that any actions required when resetting the component occur here, such as "
+                + "resetting indicators and other state");
+    }
+
+    /** Runs on dispose. The default does nothing. */
+    protected void onDispose() {}
+
+    /** Runs on degrade. The default does nothing. */
+    protected void onDegrade() {}
+
+    /** Runs on fault. The default does nothing. */
+    protected void onFault() {}
+
+    /**
+     * Logs a default hook's warning. Upstream logs through the global logger; a Java component
+     * has a logger only once registered, so an unregistered component logs nothing.
+     */
+    private void warnNotOverridden(String message) {
+        ComponentLogger logger = log;
+        if (logger != null) {
+            logger.warn(message);
+        }
+    }
+
+    @Override
+    public String toString() {
+        return componentId.value();
+    }
+}
