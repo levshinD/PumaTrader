@@ -56,6 +56,6 @@ public record Bar(BarType barType, Price open, Price high, Price low, Price clos
     @Override
     public String toString() {
         return barType + "," + open + "," + high + "," + low + "," + close + "," + volume + ","
-                + Long.toUnsignedString(tsEvent);
+                + tsEvent;
     }
 }

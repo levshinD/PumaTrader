@@ -27,7 +27,7 @@ public record MarkPriceUpdate(InstrumentId instrumentId, Price value, long tsEve
     /** Upstream's {@code Display}: instrument, value, event time, init time. */
     @Override
     public String toString() {
-        return instrumentId + "," + value + "," + Long.toUnsignedString(tsEvent) + ","
-                + Long.toUnsignedString(tsInit);
+        return instrumentId + "," + value + "," + tsEvent + ","
+                + tsInit;
     }
 }

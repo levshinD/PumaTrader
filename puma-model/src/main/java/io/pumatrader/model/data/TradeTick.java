@@ -43,6 +43,6 @@ public record TradeTick(InstrumentId instrumentId, Price price, Quantity size,
     @Override
     public String toString() {
         return instrumentId + "," + price + "," + size + "," + aggressorSide + "," + tradeId + ","
-                + Long.toUnsignedString(tsEvent);
+                + tsEvent;
     }
 }

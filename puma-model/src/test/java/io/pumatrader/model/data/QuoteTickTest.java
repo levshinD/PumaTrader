@@ -171,15 +171,18 @@ class QuoteTickTest {
         assertThat(quote.askPrice().isZero()).isTrue();
     }
 
-    /** Upstream's {@code u64::MAX} timestamps: an unsigned long, printed unsigned. */
+    /**
+     * Upstream uses {@code u64::MAX}; timestamps here are non-negative signed longs
+     * ({@link io.pumatrader.core.UnixNanos}), so the largest is {@code Long.MAX_VALUE}.
+     */
     @Test
     void maxValues() {
         QuoteTick quote = new QuoteTick(InstrumentId.parse("TEST.SIM"), Price.parse("999999.9999"),
                 Price.parse("999999.9999"), Quantity.parse("999999999.9999"),
-                Quantity.parse("999999999.9999"), -1L, -1L);
+                Quantity.parse("999999999.9999"), Long.MAX_VALUE, Long.MAX_VALUE);
 
-        assertThat(quote.tsEvent()).isEqualTo(-1L);
-        assertThat(quote.toString()).endsWith(",18446744073709551615");
+        assertThat(quote.tsEvent()).isEqualTo(Long.MAX_VALUE);
+        assertThat(quote.toString()).endsWith(",9223372036854775807");
     }
 
     @Test

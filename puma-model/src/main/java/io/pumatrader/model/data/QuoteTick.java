@@ -107,6 +107,6 @@ public record QuoteTick(InstrumentId instrumentId, Price bidPrice, Price askPric
     @Override
     public String toString() {
         return instrumentId + "," + bidPrice + "," + askPrice + "," + bidSize + "," + askSize + ","
-                + Long.toUnsignedString(tsEvent);
+                + tsEvent;
     }
 }
