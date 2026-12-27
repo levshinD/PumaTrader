@@ -38,6 +38,52 @@ class UnixNanosTest {
         assertThat(UnixNanos.toRfc3339(nanos)).isEqualTo(expected);
     }
 
+    /** Upstream's {@code test_unix_nanos_to_iso8601} ({@code core/src/datetime.rs}). */
+    @ParameterizedTest
+    @CsvSource({
+        "0, 1970-01-01T00:00:00.000000000Z",
+        "1, 1970-01-01T00:00:00.000000001Z",
+        "1000, 1970-01-01T00:00:00.000001000Z",
+        "1000000, 1970-01-01T00:00:00.001000000Z",
+        "1000000000, 1970-01-01T00:00:01.000000000Z",
+        "951782400000000000, 2000-02-29T00:00:00.000000000Z",
+        "1609459199999999999, 2020-12-31T23:59:59.999999999Z",
+        "1702857600000000000, 2023-12-18T00:00:00.000000000Z",
+    })
+    void toIso8601(long nanos, String expected) {
+        assertThat(UnixNanos.toIso8601(nanos)).isEqualTo(expected);
+    }
+
+    /**
+     * Upstream's {@code test_unix_nanos_to_iso8601_matches_jiff_oracle} and its proptest, with
+     * {@code java.time} as the oracle in place of Jiff, over the non-negative {@code long} range.
+     */
+    @ParameterizedTest
+    @ValueSource(longs = {0, 1, 951_782_400_123_456_789L, 1_609_459_199_999_999_999L,
+        Long.MAX_VALUE, 5_097_600_000_000_000L, 5_356_800_000_000_000L})
+    void toIso8601MatchesJavaTime(long nanos) {
+        assertThat(UnixNanos.toIso8601(nanos)).isEqualTo(javaTimeIso8601(nanos));
+    }
+
+    @Property
+    void toIso8601MatchesJavaTimeEverywhere(@ForAll @LongRange(min = 0) long nanos) {
+        assertThat(UnixNanos.toIso8601(nanos)).isEqualTo(javaTimeIso8601(nanos));
+    }
+
+    /** Upstream's {@code test_iso8601_roundtrip}. */
+    @Test
+    void iso8601RoundTrips() {
+        long nanos = 1_707_577_123_456_789_000L;
+        assertThat(UnixNanos.parse(UnixNanos.toIso8601(nanos))).isEqualTo(nanos);
+    }
+
+    private static String javaTimeIso8601(long nanos) {
+        return java.time.format.DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ss.SSSSSSSSS'Z'")
+                .withZone(java.time.ZoneOffset.UTC)
+                .format(java.time.Instant.ofEpochSecond(nanos / 1_000_000_000L,
+                        nanos % 1_000_000_000L));
+    }
+
     @ParameterizedTest
     @CsvSource({
         "123, 123",

@@ -7,6 +7,7 @@ errorprone = "2.54.0"
 nullaway = "0.14.4"
 jspecify = "1.0.1"
 disruptor = "4.0.0"
+slf4j = "2.0.20"
 pitest = "1.31.1"
 pitest-junit5 = "1.2.3"
 jmh = "1.37"
@@ -27,6 +28,7 @@ errorprone-core = { module = "com.google.errorprone:error_prone_core", version.r
 nullaway = { module = "com.uber.nullaway:nullaway", version.ref = "nullaway" }
 jspecify = { module = "org.jspecify:jspecify", version.ref = "jspecify" }
 disruptor = { module = "com.lmax:disruptor", version.ref = "disruptor" }
+slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
 
 # Gradle plugins, used as dependencies of build-logic
 errorprone-gradle-plugin = { module = "net.ltgt.errorprone:net.ltgt.errorprone.gradle.plugin", version.ref = "errorprone-plugin" }

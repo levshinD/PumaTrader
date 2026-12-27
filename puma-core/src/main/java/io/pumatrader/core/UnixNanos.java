@@ -158,6 +158,26 @@ public final class UnixNanos {
     }
 
     /**
+     * ISO 8601 in UTC with nine fractional digits and a {@code Z}, as upstream's
+     * {@code unix_nanos_to_iso8601} ({@code core/src/datetime.rs}), which log lines use. For
+     * example {@code 2023-12-18T00:00:00.000000000Z}.
+     */
+    public static String toIso8601(long nanos) {
+        Check.nonNegative(nanos, "nanos");
+        OffsetDateTime time = OffsetDateTime.ofInstant(
+                java.time.Instant.ofEpochSecond(asSecs(nanos), nanos % NANOS_PER_SECOND),
+                ZoneOffset.UTC);
+        StringBuilder text = new StringBuilder(30);
+        text.append(time.toLocalDate()).append('T');
+        appendTwo(text, time.getHour()).append(':');
+        appendTwo(text, time.getMinute()).append(':');
+        appendTwo(text, time.getSecond()).append('.');
+        String subsec = Long.toString(nanos % NANOS_PER_SECOND);
+        text.append("000000000", subsec.length(), 9).append(subsec);
+        return text.append('Z').toString();
+    }
+
+    /**
      * RFC 3339 in UTC with a {@code +00:00} offset, and with 0, 3, 6 or 9 fractional digits,
      * the fewest that show the value exactly. For example {@code 2017-07-14T02:40:00.500+00:00}.
      */

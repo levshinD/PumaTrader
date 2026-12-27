@@ -23,7 +23,8 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 4 | `puma-common` | Message bus, with the JMH baseline |
 | 5a | `puma-common` | Cache: instruments, market data, general key-value |
 | 5b | `puma-common` | Cache: orders and positions, with their indexes |
-| 6 | `puma-common` | Component lifecycle, `Actor` (subscriptions, handlers, timers), minimal logging |
+| 6a | `puma-common` | Component lifecycle, the component registry, minimal logging |
+| 6b | `puma-common` | `Actor`: subscriptions, handlers, timers, publishing, requests, the actor registry |
 | 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
 | 9 | `puma-testkit` | Determinism replay test |
@@ -108,9 +109,46 @@ Out of scope: indicators and warm-up (`indicators.rs`, `warmup_buffer.rs`; phase
 
 Tests: `actor/tests.rs` (197) and `registry.rs` (14), `access.rs` (11): port the lifecycle, subscription, handler and timer tests; skip the indicator, warm-up, book, DeFi and Python tests, listed in step 6. `component.rs` (32): port all.
 
+### Step 6a: component lifecycle, registry and logging
+
+Upstream's step 6 is about three times what this spec first assumed: `component.rs` (32 tests), `actor/tests.rs` (196), `registry.rs` (31) and `dispatch.rs` (92). It is split like step 5 (decided 2026-12-27): 6a is the lifecycle, the component registry and logging; 6b is the actor, with its exact tests listed when it starts.
+
+Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Upstream turns queued delivery on only for Python callbacks (`QueuedCallbackScope` is entered in `python/` and in tests), to keep Rust borrows of a component from overlapping while Python runs. The Java engine thread calls handlers directly. Step 8 revisits it if Jep needs callbacks deferred. Likewise `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
+
+Behaviour (`component.rs`, `enums.rs`):
+
+- `ComponentState` (14 states) and `ComponentTrigger` (15 triggers), named as upstream displays them (`PRE_INITIALIZED`, `START_COMPLETED`). The 29-rule table is data; any other pair throws `IllegalStateException("Invalid state trigger READY -> STOP")`.
+- `initialize` applies `Initialize`. `start`, `stop`, `resume` and `degrade` apply the trigger, run the hook (`onStart` and so on), then apply the completing trigger. A hook that throws leaves the component in the in-between state (`Starting`) and the exception propagates.
+- `fault`: `Fault`, `onFault`, then subscriptions are released whether or not `onFault` threw, then `FaultCompleted` only if it did not.
+- `reset`: `Reset`, `onReset`; if it threw, the component stays `Resetting` and keeps its subscriptions; otherwise subscriptions are released, then `ResetCompleted`.
+- `dispose`: `Dispose`, `onDispose`; if it threw, `Fault` and `FaultCompleted` (to `Faulted`, without calling `onFault`) and the exception propagates, keeping subscriptions; otherwise subscriptions are released, then `DisposeCompleted`.
+- `releaseSubscriptions()` is a hook with an empty default that must be idempotent. The actor overrides it in 6b.
+- Default hooks: `onStart`, `onStop`, `onResume` and `onReset` log upstream's warning that the handler was not overridden; `onDispose`, `onDegrade` and `onFault` do nothing.
+- State predicates: `isReady`, `notRunning`, `isRunning`, `isStopped`, `isDegraded`, `isFaulted`, `isDisposed`.
+
+Component registry. Upstream keeps a thread-local registry; the Java registry is an instance the kernel owns (`ComponentRegistry`, insertion-ordered). By ID: `start`, `stop`, `reset`, `dispose`, `releaseSubscriptions` and `state`; `register`, `get`, `remove` (returns the removed component) and `deregister`. An unknown ID throws `IllegalStateException("Component 'X' not found in registry")` (upstream says "global registry"). Upstream refuses a call on a component that is already borrowed, which happens when a hook calls back into the registry for its own component. The Java registry marks a component busy for the length of a call, refuses a reentrant one with `IllegalStateException("Component 'X' is busy: a lifecycle call on it is already running")`, and clears the mark when the call ends, also when its hook throws.
+
+Java shape:
+
+- `io.pumatrader.common.component`: `ComponentState`, `ComponentTrigger`, `Component` (the interface: ID, state, lifecycle and predicates), `ComponentBase` (an abstract class that holds the state, implements the lifecycle as final methods and has protected hooks), `ComponentRegistry`.
+- `register(TraderId, Clock, Cache, MessageBus, LogSink)`, and an overload without the sink that logs through SLF4J. Upstream's `register` has no bus, because its bus is thread-local; the Java bus is an object, so it is passed in. `ComponentBase.register` stores them and creates the component's logger, and refuses a second registration (`Component X already registered with trader T`, after upstream's `DataActorCore::register`). Using them before registering throws. A default hook's warning needs the logger, so an unregistered component logs nothing (upstream logs through its global logger).
+- An `Error` thrown by a hook (a Rust panic) is not caught: the component stays in the in-between state, and `dispose` does not fault.
+- Hooks throw unchecked exceptions where upstream returns `anyhow::Result`.
+
+Tests from `component.rs` (26 of 32), with the Java registry and a test component like upstream's (hooks that fail on demand, a release counter):
+
+- Transition table: `transition_rejects_invalid_trigger` (every pair not in the table, not only upstream's cases), `transition_accepts_valid_trigger` (all 29), `state_predicates_match_the_current_state`, `is_disposed_only_after_disposal`, `initialize_advances_from_pre_initialized`.
+- Hooks: `start_halts_transition_when_on_start_fails`, `stop_halts_transition_when_on_stop_fails`, `resume_halts_transition_when_on_resume_fails`, `degrade_halts_transition_when_on_degrade_fails`, `reset_retains_subscriptions_when_on_reset_fails`, `reset_releases_subscriptions_on_success`, `dispose_faults_and_retains_subscriptions_when_on_dispose_fails`, `dispose_releases_subscriptions_on_success`, `fault_releases_subscriptions_even_when_on_fault_fails`, `fault_releases_subscriptions_on_success`, `lifecycle_error_returns_without_logging` (each failing hook: the state, the release count, and nothing logged at error level; upstream's shutdown-on-error trigger has no Java counterpart yet).
+- Registry: `component_borrow_tracking_prevents_double_borrow`, `component_borrow_released_after_lifecycle_call`, `component_borrow_released_on_panic` (as the busy mark: cleared after a call, and after a hook throws), `registry_entry_points_reject_unknown_component`, `registry_entry_points_reject_borrowed_component` (a hook calling its own component's entry points through the registry), `registry_entry_points_drive_the_full_lifecycle`, `release_component_subscriptions_invokes_the_component_hook`, `deregister_component_removes_only_the_named_component`, `component_registry_debug_reports_components_and_borrows` (as `toString`), `registry_remove_returns_the_registered_component`.
+- Skipped (6), with `detach` and queued delivery to step 8: `registry_entry_points_reject_a_held_allocation_under_queued_delivery`, `lifecycle_runs_a_detached_hook_between_its_transitions`, `lifecycle_completes_a_failed_detached_hook`, `lifecycle_prepares_no_detached_hook_for_an_invalid_transition`, `lifecycle_steps_hold_the_allocation_under_queued_delivery`, `fault_drops_its_retired_values_after_the_last_step`.
+
+Property (jqwik, `ComponentLifecyclePropertiesTest`): random lifecycle calls, with hooks that fail one time in five, match a model of the rules above call by call: the state, whether the call throws, and the release count. A component that reaches `DISPOSED` or `FAULTED`, which no rule leaves, is replaced by a fresh one. Of about 6,800 calls over 500 runs, 23% complete, 7% fail in a hook and 70% are refused by the table.
+
 ### Logging
 
 Upstream's `logging/` (7,800 lines, 143 tests) is a full logging system: a writer thread, file rotation, colour, filtering per component. Phase 2 ports only what components need: a logger per component name, levels, and a timestamp taken from the component's `Clock`, so backtest logs carry simulated time and are reproducible. It writes through the SLF4J API, with no binding in the core modules; `puma-boot` and the tests choose the binding. File rotation, colour and the writer thread are left to the SLF4J binding. Port no logging tests except those that pin the line format, if the determinism test (step 9) compares logs.
+
+Step 6a's shape (`io.pumatrader.common.logging`): a `ComponentLogger` per component, with `debug`, `info`, `warn` and `error`, which builds a `LogLine` (the clock's time, level, trader ID, component ID, message) and hands it to a `LogSink`. The default sink writes through SLF4J (logger name `{traderId}.{componentId}`), so the core modules take only `slf4j-api`. A line's text is upstream's plain format, `{ISO 8601 time} [{LEVEL}] {traderId}.{componentId}: {message}`. Tests use a recording sink instead of an SLF4J binding. Of `logger.rs`'s tests, two pin the line format and are ported: `test_log_line_display` and `test_log_line_wrapper_plain_string` (checked here against the whole line). The time is upstream's `unix_nanos_to_iso8601` (`core/src/datetime.rs`), nine fractional digits and a `Z`, added to `puma-core` as `UnixNanos.toIso8601` with its tests (`test_unix_nanos_to_iso8601`, the Jiff-oracle cases with `java.time` as the oracle, the proptest, and `test_iso8601_roundtrip`; the cases above `i64::MAX` do not apply to a Java `long`). The library is `slf4j-api` 2.0.20.
 
 ## Strategy (step 7)
 
