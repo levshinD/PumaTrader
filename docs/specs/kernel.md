@@ -25,7 +25,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 5b | `puma-common` | Cache: orders and positions, with their indexes |
 | 6a | `puma-common` | Component lifecycle, the component registry, minimal logging |
 | 6b | `puma-common` | Data commands and responses (`messages/data`), with `Params` in `puma-core` |
-| 6c | `puma-common` | `DataActor`: registration, subscriptions and handlers, publishing, timers, release |
+| 6c | `puma-common` | `DataActor`: registration, subscriptions and handlers, time events, release, `ShutdownSystem`; `UuidSource` in `puma-core` |
 | 6d | `puma-common` | `DataActor` requests and responses (`requests.rs`), the actor registry (`registry.rs`, `access.rs`) |
 | 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
@@ -42,6 +42,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | `io.pumatrader.common.messages.data.*` | `crates/common/src/messages/data/*.rs` | 7,200 lines; 60 tests (with macro expansions) |
 | `io.pumatrader.core.Params` | `crates/core/src/params.rs` | 590 lines; 6 tests |
 | `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
+| `io.pumatrader.common.messages.system.*` | `crates/common/src/messages/system/shutdown.rs` | `ShutdownSystem` only, of 980 lines; 13 tests, none for it |
 | `io.pumatrader.common.logging.*` | `crates/common/src/logging/` | 7,800 lines; 143 tests (mostly out of scope) |
 | `io.pumatrader.trading.Strategy` | `crates/trading/src/strategy/` | sized in step 7 |
 
@@ -162,7 +163,7 @@ The actor is too large for one step. `data_actor.rs` (7,300 lines) and `actor/te
 - 6c: `DataActor`: registration, subscribe and unsubscribe, handlers gated on `Running`, publishing, timers, cache and clock access, and releasing subscriptions. The routing checks that read the cache (`quote_routing`, `ensure_subscription_routes`, `SubscribeCommand::validate_routing`) come with it.
 - 6d: historical requests and their responses (`requests.rs`, `request_*`, `on_historical_*`), and the actor registry (`registry.rs`, `access.rs`).
 
-6c and 6d each list their exact tests when they start.
+6d lists its exact tests when it starts.
 
 ### Step 6b: data commands and responses
 
@@ -226,6 +227,109 @@ Tests (46 ported, 22 skipped):
 - Added: every subscribe and unsubscribe record with an optional venue refuses a missing client and venue, and so does `RequestInstruments`. `toUnsubscribe` maps each of the eight families. `group` passes venue-wide releases through unmerged. `ensureRoutableInstrumentIds` and `ensureRoutableBarTypes` are tested for each refusal. Every response family reports its kind and record count and trims by `tsInit`. A positive limit and the `is_parent` flag are tested too.
 - Property (jqwik, `UnsubscribeGroupPropertiesTest`): over 1,000 runs of up to 20 random releases drawn from one to four routes, `UnsubscribeCommand.group` gives one command per route in order of first appearance, keeps each member once and in input order, never merges two commands whose metadata differs, passes venue-wide releases through, and is idempotent. In about 54% of runs at least two releases merge.
 
+### Step 6c: `DataActor` subscriptions and handlers
+
+Behaviour (`actor/data_actor.rs`, `DataActor` and `DataActorCore`):
+
+- **Identity and registration.** An actor's ID comes from its config and defaults to `DataActor`. `register` stores the trader ID, clock, cache, bus and logger, as `ComponentBase` does (step 6a). It also registers the actor as its clock's default time-event handler, then initializes the actor (`READY`). A second `register` is refused (`DataActor X already registered with trader T`) and keeps the first dependencies.
+- **Handlers.** Each subscribed type arrives through a final `handle*` method that calls the matching hook: `onQuote`, `onTrade`, `onBar`, `onMarkPrice`, `onIndexPrice`, `onFundingRate`, `onInstrument` and `onTimeEvent`. Data that arrives while the actor is not `RUNNING` is dropped. A hook that throws a `RuntimeException` is logged at `ERROR` and does not stop delivery; an `Error` propagates. Every hook has an empty default.
+- **Subscribing.** `subscribeQuotes`, `subscribeTrades`, `subscribeMarkPrices`, `subscribeIndexPrices`, `subscribeFundingRates` and `subscribeInstrument` take a list of instrument IDs (or one ID); `subscribeBars` takes bar types; `subscribeInstruments` takes a venue. Each takes an optional client ID and params. Each call:
+  1. Normalizes and validates the list before any effect, as `IdentifierLists` (step 6b) and the routing rules below. An invalid list throws `IllegalArgumentException("invalid quote subscription identifier list: ...")` and changes nothing.
+  2. Builds one command: the list, the client, the venue when every member is on one venue (otherwise none), a new command ID, the clock's time, and the params.
+  3. For each member whose topic the actor is not yet subscribed to, subscribes the handler on the bus and retains that member's projection of the command as the subscription's identity.
+  4. Sends one command for the newly acquired members, if any, to `DataEngine.queue_execute`.
+  A member already subscribed keeps its first identity (client, params, command ID); the duplicate is logged at `WARN` and sends nothing.
+- **Routing.**
+  - Quotes: a list must be all synthetic or all client-routed, unless the client is an external data client in the cache (`quote identifier lists cannot mix client, synthetic, and spread routes`).
+  - Trades: a list is split into one command for its client-routed members and one per synthetic venue.
+  - Instrument (by ID): with more than one member, a synthetic member needs an external data client (`Cannot subscribe synthetic instruments for this data type`).
+  - Bars subscribe on the topic of the bar type's standard form, so a composite bar type and its standard form share one subscription.
+  - Upstream's third quote route, aggregated spreads, needs spread instruments; it joins with combos (phase 7).
+- **Unsubscribing.** `unsubscribe*` validates the list the same way, removes the members the actor holds, and releases their retained identities. Members it does not hold are ignored, so a repeated unsubscribe sends nothing. The client and params given to `unsubscribe*` are not used. Releasing groups the retained identities by the command that acquired them, merges each group with `UnsubscribeCommand.group`, and sends one unsubscribe per merged group. Each unsubscribe gets a new command ID and the clock's time, and keeps the acquisition's members, client, venue and params. `unsubscribeInstruments` releases the venue-wide subscription the same way.
+- **Releasing everything.** `releaseSubscriptions` (the 6a hook, run by `reset`, `dispose` and `fault`) unsubscribes every handler family. It goes family by family, in upstream's order (instruments, quotes, trades, bars, mark prices, index prices, funding rates), and in topic order within a family. It then sends the releases as above: the list subscriptions first, merged by acquisition, then the venue-wide instrument subscriptions, each with a new command ID, as upstream's `unsubscribe_all`. It is idempotent, and does nothing before registration. So the lifecycle rules of 6a decide when subscriptions are released: a failed `reset` or `dispose` keeps them, and `fault` releases them even when `onFault` throws.
+- **Other calls.**
+  - `shutdownSystem(reason)` publishes a `ShutdownSystem` command (trader ID, component ID, optional reason, a new command ID, the clock's time) on `commands.system.shutdown`.
+  - `onSave()` returns named byte arrays (empty by default) and `onLoad(state)` receives them.
+  - `clock()` and `cache()` (step 6a, protected) give the registered clock and cache. The cache's read-only view for strategy code is a step 7 question (upstream hands out a borrow).
+  - Handler counts for each of the seven families (`quoteHandlerCount()` and so on) and `hasQuoteHandler`, `hasTradeHandler` and `hasBarHandler` are exposed, as upstream's, for tests.
+- Calling a subscribe or unsubscribe method before `register` throws `IllegalStateException`.
+
+Java shape:
+
+- `io.pumatrader.common.actor`:
+  - `DataActor`, an abstract class extending `ComponentBase`, with the hooks above as protected methods.
+  - `DataActorConfig` (component ID, `logEvents`, `logCommands`).
+  - A package-private `ActorSubscriptions`, which holds each family's subscriptions in a `TreeMap` keyed by topic, so iteration is in topic order without sorting (CLAUDE.md: no hash order in output). Upstream keeps a hash map per family and sorts it when releasing.
+  - Upstream's split between the `DataActor` trait (facade) and `DataActorCore` (bookkeeping that takes a handler) becomes one class. Its bus handlers are method references to the `handle*` methods, created once per actor when it registers (a constructor may not let `this` escape), with IDs `{actorId}.quotes` and so on.
+  - `UnsubscribeCommand` (step 6b) gains `withCommandId`, which gives each merged release its new command ID.
+- `io.pumatrader.common.messages.system.ShutdownSystem` (`messages/system`), a record.
+- **Seeded IDs** (decided 2026-12-27). Upstream mints command IDs with `UUID4::new()`, a random source without a seed. `Component.register` gains a `UuidSource` (`io.pumatrader.core`, a seeded generator that `EventIds` also implements), so one kernel-owned seed drives every component's IDs. The 6a `register` overloads and tests change to pass it.
+- `Cache` gains upstream's external data clients: `addExternalDataClient`, `isExternalDataClient`, `hasExternalDataClients`, and `externalDataClients` (sorted). `reset` keeps them, as upstream.
+- **Logging.** Commands sent are logged at `INFO` when `logCommands` is set (`[CMD]--> ...`). Upstream also logs every received message at `DEBUG` and every message dropped while not running at `TRACE`. Those per-message lines are not ported: on the quote path they would build a log line for every tick. They come back if the determinism log (step 9) needs them.
+
+Out of scope, with their tests:
+
+- Requests and responses, and the actor registry: 6d.
+- Books (phase 4); signals, queue and socket state (phase 5); instrument status and close (phase 5); option greeks and chains (phase 7).
+- Custom data, `publishData` and `subscribeData`: with `DataType` and `CustomData` (step 6b, out of scope).
+- Synthetic instruments (`addSynthetic`) and spread routes (phase 7), DeFi, bar warm-up and indicators (phase 8).
+- Queued delivery and `detach` (step 8), and Python.
+
+Tests from `actor/tests.rs` (48 of 196), with a test actor that records what it receives and a recording endpoint on `DataEngine.queue_execute`:
+
+- Identity, registration and the lifecycle (7):
+  - `test_data_actor_default_actor_id_is_the_type_name` (the default ID `DataActor`)
+  - `test_data_actor_component_id_erases_actor_id`
+  - `test_registered_clock_dispatches_time_events_only_while_actor_is_running`
+  - `test_data_actor_rejects_second_registration_without_replacing_dependencies`
+  - `test_data_actor_clock_api`
+  - `test_on_save_and_on_load`
+  - `test_shutdown_system_publishes_command` (both cases)
+- Commands and routes (17):
+  - `test_subscription_facade_sends_exact_command_matrix` (the eight families in scope)
+  - `test_trade_lists_preserve_explicit_client_and_synthetic_routes` (both cases)
+  - `test_quote_list_release_preserves_acquisition_boundaries`
+  - `test_identifier_list_subscriptions_retain_each_instrument_route` (quotes and trades)
+  - `test_identifier_list_subscription_delivers_and_releases_each_topic`
+  - `test_invalid_identifier_list_has_no_subscription_effects` (all cases)
+  - `test_release_subscriptions_emits_retained_unsubscribe_commands` (the families in scope)
+  - `test_release_subscriptions_emits_commands_in_topic_order`
+  - `test_duplicate_subscription_keeps_first_identity`
+  - `test_repeated_unsubscribe_does_not_emit_fallback_command`
+  - `test_reset_releases_subscription_before_restart`
+  - `test_failed_reset_retains_subscriptions`
+  - `test_failed_retirement_subscription_release` (both cases)
+  - `test_instrument_lists_acquire_and_release_original_routes`
+  - `test_bar_lists_preserve_standard_ownership_and_original_routes`
+  - `test_actor_bar_lists_reject_invalid_venues_before_effects`
+  - `test_actor_lists_validate_routes_before_retaining_members` (the `Quotes` and `Instrument` cases; the six book, status, close and greeks cases are skipped)
+- Receiving and unsubscribing (16): `test_subscribe_and_receive_` and `test_unsubscribe_` for quotes, trades and bars; `test_subscribe_and_receive_` for instruments, instrument, mark prices, index prices and funding rates; `test_unsubscribe_` for instruments, instrument, mark prices, index prices and funding rates.
+- Handler tracking (8):
+  - `test_data_actor_core_tracks_quote_handlers` and `test_data_actor_core_removes_quote_handler_on_unsubscribe`
+  - the same pair for trades and for bars
+  - `test_data_actor_core_multiple_subscriptions_tracked`
+  - `test_release_subscriptions_removes_every_handler_family_and_is_idempotent` (the families in scope)
+- Skipped (148), by subject:
+  - requests and responses (34) and the actor registry (4) in 6d
+  - bar warm-up (19)
+  - books (16)
+  - signals, queue and socket state (30)
+  - custom data and `publish_data` (8)
+  - DeFi (10)
+  - options, instrument status and close (10)
+  - synthetics and spread routes (5)
+  - queued delivery and Rust borrows (7)
+  - Rust facades, macros and owned cache reads (5); the cache API tests check that reads return copies, not borrows, which Java's read-only view gives by construction
+- Added:
+  - a hook that throws is logged and does not stop the next delivery
+  - an unregistered actor refuses to subscribe
+  - a composite and a standard bar type share one subscription
+  - `Cache` external data clients survive `reset` (`CacheTest`; the data-client half of upstream's `test_cache_external_clients_are_independent_and_survive_reset`)
+  - data is dropped unless the actor is running, an `Error` from a hook propagates, `register` initializes the actor, and commands are logged only with `logCommands`
+  - the actor reads the cache it was registered with
+  - a `UuidSource` with the same seed gives the same IDs (`UUID4Test`), and two actors with the same seed send the same commands
+- Property (jqwik): random subscribe and unsubscribe calls over a few instruments, clients and params, checked against a model (`DataActorSubscriptionPropertiesTest`, quotes and trades, 500 tries). Subscribes take one or two members and unsubscribes up to four, so that about a third of runs release several acquisitions at once. The model holds the set of held topics and each one's retained identity. The checks: the subscriptions on the bus equal the held topics, every subscribe command holds only newly acquired members, and every unsubscribe sends, per acquisition and in first-seen order, one release with that acquisition's identity and a new command ID. A final `releaseSubscriptions` leaves the bus empty, and releases each held member exactly once.
+
 ## Strategy (step 7)
 
 - `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
@@ -244,4 +348,5 @@ Approved on 2026-12-25:
 - One routing structure on the bus, with a channel per message type, instead of upstream's typed and `Any` paths (above).
 - Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
 - The actor in three steps, 6b to 6d, with the data commands first; custom data, books, instrument status and close, and options messages deferred (above).
+- Components take a seeded `UuidSource` at registration, owned by the kernel, for every UUID they mint (step 6c).
 - Market data types as phase 2 step 2, with their own spec. The plan's phase 1 listed instruments, orders, events and positions but not market data, which the bus, cache and actors need.

@@ -14,6 +14,7 @@ import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.logging.ComponentLogger;
 import io.pumatrader.common.logging.LogSink;
 import io.pumatrader.common.msgbus.MessageBus;
+import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.Clock;
 import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
@@ -35,6 +36,7 @@ public abstract class ComponentBase implements Component {
     private @Nullable Clock clock;
     private @Nullable Cache cache;
     private @Nullable MessageBus msgbus;
+    private @Nullable UuidSource uuids;
     private @Nullable ComponentLogger log;
 
     /** A component with {@code componentId}, in {@code PRE_INITIALIZED}. */
@@ -54,7 +56,7 @@ public abstract class ComponentBase implements Component {
 
     @Override
     public void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus,
-            LogSink logSink) {
+            UuidSource uuids, LogSink logSink) {
         if (this.traderId != null) {
             throw new IllegalStateException(
                     "Component " + componentId + " already registered with trader "
@@ -64,6 +66,7 @@ public abstract class ComponentBase implements Component {
         this.clock = Objects.requireNonNull(clock, "clock");
         this.cache = Objects.requireNonNull(cache, "cache");
         this.msgbus = Objects.requireNonNull(msgbus, "msgbus");
+        this.uuids = Objects.requireNonNull(uuids, "uuids");
         ComponentLogger logger =
                 new ComponentLogger(traderId, componentId.value(), clock, logSink);
         this.log = logger;
@@ -93,6 +96,15 @@ public abstract class ComponentBase implements Component {
     /** The message bus. @throws IllegalStateException if not registered */
     protected final MessageBus msgbus() {
         return registered(msgbus, "message bus");
+    }
+
+    /**
+     * The source of the IDs the component mints.
+     *
+     * @throws IllegalStateException if not registered
+     */
+    protected final UuidSource uuids() {
+        return registered(uuids, "ID source");
     }
 
     /** The component's logger. @throws IllegalStateException if not registered */

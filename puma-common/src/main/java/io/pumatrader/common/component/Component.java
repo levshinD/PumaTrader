@@ -14,6 +14,7 @@ import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.logging.LogSink;
 import io.pumatrader.common.logging.Slf4jLogSink;
 import io.pumatrader.common.msgbus.MessageBus;
+import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.Clock;
 import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
@@ -36,16 +37,23 @@ public interface Component {
     ComponentState state();
 
     /**
-     * Registers the component with its trader, clock, cache and bus. Upstream's {@code register}
-     * takes no bus, because its bus is thread-local; the Java bus is an object.
+     * Registers the component with its trader, clock, cache and bus, and the source of the IDs it
+     * mints. Upstream's {@code register} takes no bus, because its bus is thread-local, and no ID
+     * source, because it draws IDs at random; the Java bus is an object, and the kernel owns one
+     * seeded {@link UuidSource} for every component.
      *
      * @throws IllegalStateException if the component is already registered
      */
-    void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus, LogSink logSink);
+    void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus,
+            UuidSource uuids, LogSink logSink);
 
-    /** {@link #register(TraderId, Clock, Cache, MessageBus, LogSink)}, logging through SLF4J. */
-    default void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus) {
-        register(traderId, clock, cache, msgbus, Slf4jLogSink.INSTANCE);
+    /**
+     * {@link #register(TraderId, Clock, Cache, MessageBus, UuidSource, LogSink)}, logging through
+     * SLF4J.
+     */
+    default void register(TraderId traderId, Clock clock, Cache cache, MessageBus msgbus,
+            UuidSource uuids) {
+        register(traderId, clock, cache, msgbus, uuids, Slf4jLogSink.INSTANCE);
     }
 
     /**

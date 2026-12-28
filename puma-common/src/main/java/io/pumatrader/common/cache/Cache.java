@@ -94,6 +94,7 @@ public final class Cache implements CacheView {
     private final Map<BarType, BoundedDeque<Bar>> bars = new HashMap<>();
     private final Map<ClientOrderId, Order> orders = new HashMap<>();
     private final Map<PositionId, Position> positions = new HashMap<>();
+    private final TreeSet<ClientId> externalDataClients = new TreeSet<>();
     /** Package-private so the tests can check it, as upstream's tests read {@code cache.index}. */
     final CacheIndex index = new CacheIndex();
     private @Nullable Thread owner;
@@ -115,7 +116,8 @@ public final class Cache implements CacheView {
 
     /**
      * Clears the general store, market data, orders, positions and the index, and with
-     * {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments.
+     * {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments. External data
+     * clients are kept, as upstream.
      */
     public void reset() {
         checkThread();
@@ -138,6 +140,35 @@ public final class Cache implements CacheView {
     /** Resets the cache. With a database (phase 6) this also closes it. */
     public void dispose() {
         reset();
+    }
+
+    // -- External data clients -------------------------------------------------------------------
+
+    /**
+     * Marks {@code clientId} as an external data client: one that routes identifier lists itself,
+     * so the actor's routing checks let its lists through.
+     */
+    public void addExternalDataClient(ClientId clientId) {
+        checkThread();
+        externalDataClients.add(Objects.requireNonNull(clientId, "clientId"));
+    }
+
+    @Override
+    public boolean isExternalDataClient(ClientId clientId) {
+        checkThread();
+        return externalDataClients.contains(clientId);
+    }
+
+    @Override
+    public boolean hasExternalDataClients() {
+        checkThread();
+        return !externalDataClients.isEmpty();
+    }
+
+    @Override
+    public List<ClientId> externalDataClients() {
+        checkThread();
+        return List.copyOf(externalDataClients);
     }
 
     // -- General store ---------------------------------------------------------------------------

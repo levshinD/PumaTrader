@@ -67,6 +67,17 @@ public interface CacheView {
     /** The general store's keys, sorted. */
     List<String> generalKeys();
 
+    // -- External data clients -----------------------------------------------------------------
+
+    /** Whether {@code clientId} is an external data client. */
+    boolean isExternalDataClient(ClientId clientId);
+
+    /** Whether any external data client is registered. */
+    boolean hasExternalDataClients();
+
+    /** The external data clients, sorted. */
+    List<ClientId> externalDataClients();
+
     // -- Currencies and instruments ------------------------------------------------------------
 
     @Nullable Currency currency(String code);
