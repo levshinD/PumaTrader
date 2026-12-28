@@ -19,6 +19,7 @@ import io.pumatrader.common.logging.LogLine;
 import io.pumatrader.common.logging.RecordingLogSink;
 import io.pumatrader.common.msgbus.MessageBus;
 import io.pumatrader.core.UUID4;
+import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.TestClock;
 import io.pumatrader.model.identifiers.TraderId;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class ComponentBaseTest {
     private void register(ComponentBase component) {
         component.register(TRADER, clock, new Cache(),
                 new MessageBus(TRADER, UUID4.parse("00000000-0000-4000-8000-000000000001")),
-                sink);
+                UuidSource.seeded(1), sink);
     }
 
     // -- Predicates ------------------------------------------------------------------------------

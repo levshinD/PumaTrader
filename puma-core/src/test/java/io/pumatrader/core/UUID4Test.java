@@ -46,4 +46,21 @@ class UUID4Test {
         assertThat(a.toString().charAt(19)).isIn('8', '9', 'a', 'b');
         assertThat(UUID4.parse(a.toString())).isEqualTo(a);
     }
+
+    // -- UuidSource (step 6c) ------------------------------------------------------------------
+
+    @Test
+    void uuidSourceWithTheSameSeedGivesTheSameIds() {
+        UuidSource first = UuidSource.seeded(42);
+        UuidSource second = UuidSource.seeded(42);
+        UuidSource other = UuidSource.seeded(43);
+
+        var a = java.util.stream.Stream.generate(first::next).limit(5).toList();
+        var b = java.util.stream.Stream.generate(second::next).limit(5).toList();
+        var c = java.util.stream.Stream.generate(other::next).limit(5).toList();
+
+        assertThat(a).isEqualTo(b).doesNotHaveDuplicates();
+        assertThat(c).doesNotContainAnyElementsOf(a);
+        assertThat(a).allSatisfy(id -> assertThat(id.toString().charAt(14)).isEqualTo('4'));
+    }
 }

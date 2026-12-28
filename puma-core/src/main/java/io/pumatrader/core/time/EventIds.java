@@ -9,6 +9,7 @@
 package io.pumatrader.core.time;
 
 import io.pumatrader.core.UUID4;
+import io.pumatrader.core.UuidSource;
 import java.util.SplittableRandom;
 
 /**
@@ -16,7 +17,7 @@ import java.util.SplittableRandom;
  * same calls give the same IDs. Upstream draws them at random ({@code UUID4::new}). Live timers
  * draw from their scheduler thread, so drawing is synchronized.
  */
-public final class EventIds {
+public final class EventIds implements UuidSource {
 
     private final SplittableRandom random;
 
@@ -26,6 +27,7 @@ public final class EventIds {
     }
 
     /** The next event ID. */
+    @Override
     public synchronized UUID4 next() {
         return UUID4.random(random);
     }

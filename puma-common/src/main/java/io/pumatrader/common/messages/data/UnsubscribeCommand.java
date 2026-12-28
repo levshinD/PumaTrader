@@ -29,6 +29,28 @@ public sealed interface UnsubscribeCommand extends DataCommand
     /** The ID of a related message, if any. */
     @Nullable UUID4 correlationId();
 
+    /** Returns this release with another command ID; everything else is kept. */
+    default UnsubscribeCommand withCommandId(UUID4 commandId) {
+        return switch (this) {
+            case UnsubscribeInstrument c -> new UnsubscribeInstrument(c.instrumentIds(),
+                    c.clientId(), c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeInstruments c -> new UnsubscribeInstruments(c.clientId(), c.venue(),
+                    commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeQuotes c -> new UnsubscribeQuotes(c.instrumentIds(), c.clientId(),
+                    c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeTrades c -> new UnsubscribeTrades(c.instrumentIds(), c.clientId(),
+                    c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeBars c -> new UnsubscribeBars(c.barTypes(), c.clientId(), c.venue(),
+                    commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeMarkPrices c -> new UnsubscribeMarkPrices(c.instrumentIds(),
+                    c.clientId(), c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeIndexPrices c -> new UnsubscribeIndexPrices(c.instrumentIds(),
+                    c.clientId(), c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+            case UnsubscribeFundingRates c -> new UnsubscribeFundingRates(c.instrumentIds(),
+                    c.clientId(), c.venue(), commandId, c.tsInit(), c.correlationId(), c.params());
+        };
+    }
+
     /**
      * Merges releases of the same subscription ({@code UnsubscribeCommand::group}).
      *

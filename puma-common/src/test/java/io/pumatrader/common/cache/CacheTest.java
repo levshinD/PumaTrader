@@ -33,6 +33,7 @@ import io.pumatrader.model.data.TradeTick;
 import io.pumatrader.model.enums.AggregationSource;
 import io.pumatrader.model.enums.InstrumentClass;
 import io.pumatrader.model.enums.PriceType;
+import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.instruments.CryptoFuture;
@@ -1001,5 +1002,31 @@ class CacheTest {
 
         assertThat(failure.get()).isInstanceOf(AssertionError.class)
                 .hasMessageStartingWith("Cache is owned by");
+    }
+
+    // -- External data clients (step 6c) -------------------------------------------------------
+
+    /**
+     * Added: upstream's {@code test_cache_external_clients_are_independent_and_survive_reset},
+     * for data clients only (external execution clients come with the execution engine).
+     */
+    @Test
+    void externalDataClientsSurviveReset() {
+        var cache = new Cache();
+        var alpha = new ClientId("DATA-ALPHA");
+        var bravo = new ClientId("DATA-BRAVO");
+        var unknown = new ClientId("UNKNOWN");
+        assertThat(cache.hasExternalDataClients()).isFalse();
+
+        cache.addExternalDataClient(bravo);
+        cache.addExternalDataClient(alpha);
+        cache.addExternalDataClient(bravo);
+        cache.reset();
+
+        assertThat(cache.isExternalDataClient(alpha)).isTrue();
+        assertThat(cache.isExternalDataClient(bravo)).isTrue();
+        assertThat(cache.isExternalDataClient(unknown)).isFalse();
+        assertThat(cache.hasExternalDataClients()).isTrue();
+        assertThat(cache.externalDataClients()).containsExactly(alpha, bravo);
     }
 }
