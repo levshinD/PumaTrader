@@ -24,7 +24,9 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 5a | `puma-common` | Cache: instruments, market data, general key-value |
 | 5b | `puma-common` | Cache: orders and positions, with their indexes |
 | 6a | `puma-common` | Component lifecycle, the component registry, minimal logging |
-| 6b | `puma-common` | `Actor`: subscriptions, handlers, timers, publishing, requests, the actor registry |
+| 6b | `puma-common` | Data commands and responses (`messages/data`), with `Params` in `puma-core` |
+| 6c | `puma-common` | `DataActor`: registration, subscriptions and handlers, publishing, timers, release |
+| 6d | `puma-common` | `DataActor` requests and responses (`requests.rs`), the actor registry (`registry.rs`, `access.rs`) |
 | 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
 | 9 | `puma-testkit` | Determinism replay test |
@@ -37,6 +39,8 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | `io.pumatrader.common.msgbus.*` | `crates/common/src/msgbus/*.rs` | 12,950 lines (plus `external/`); 165 tests |
 | `io.pumatrader.common.cache.*` | `crates/common/src/cache/*.rs` | 37,800 lines; 600 tests (507 in `tests.rs`) |
 | `io.pumatrader.common.component.*` | `crates/common/src/component.rs` | 1,950 lines; 32 tests |
+| `io.pumatrader.common.messages.data.*` | `crates/common/src/messages/data/*.rs` | 7,200 lines; 60 tests (with macro expansions) |
+| `io.pumatrader.core.Params` | `crates/core/src/params.rs` | 590 lines; 6 tests |
 | `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
 | `io.pumatrader.common.logging.*` | `crates/common/src/logging/` | 7,800 lines; 143 tests (mostly out of scope) |
 | `io.pumatrader.trading.Strategy` | `crates/trading/src/strategy/` | sized in step 7 |
@@ -111,7 +115,7 @@ Tests: `actor/tests.rs` (197) and `registry.rs` (14), `access.rs` (11): port the
 
 ### Step 6a: component lifecycle, registry and logging
 
-Upstream's step 6 is about three times what this spec first assumed: `component.rs` (32 tests), `actor/tests.rs` (196), `registry.rs` (31) and `dispatch.rs` (92). It is split like step 5 (decided 2026-12-27): 6a is the lifecycle, the component registry and logging; 6b is the actor, with its exact tests listed when it starts.
+Upstream's step 6 is about three times what this spec first assumed: `component.rs` (32 tests), `actor/tests.rs` (196), `registry.rs` (31) and `dispatch.rs` (92). It is split like step 5 (decided 2026-12-27): 6a is the lifecycle, the component registry and logging; the actor follows in three steps, 6b to 6d (below).
 
 Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Upstream turns queued delivery on only for Python callbacks (`QueuedCallbackScope` is entered in `python/` and in tests), to keep Rust borrows of a component from overlapping while Python runs. The Java engine thread calls handlers directly. Step 8 revisits it if Jep needs callbacks deferred. Likewise `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
 
@@ -150,6 +154,78 @@ Upstream's `logging/` (7,800 lines, 143 tests) is a full logging system: a write
 
 Step 6a's shape (`io.pumatrader.common.logging`): a `ComponentLogger` per component, with `debug`, `info`, `warn` and `error`, which builds a `LogLine` (the clock's time, level, trader ID, component ID, message) and hands it to a `LogSink`. The default sink writes through SLF4J (logger name `{traderId}.{componentId}`), so the core modules take only `slf4j-api`. A line's text is upstream's plain format, `{ISO 8601 time} [{LEVEL}] {traderId}.{componentId}: {message}`. Tests use a recording sink instead of an SLF4J binding. Of `logger.rs`'s tests, two pin the line format and are ported: `test_log_line_display` and `test_log_line_wrapper_plain_string` (checked here against the whole line). The time is upstream's `unix_nanos_to_iso8601` (`core/src/datetime.rs`), nine fractional digits and a `Z`, added to `puma-core` as `UnixNanos.toIso8601` with its tests (`test_unix_nanos_to_iso8601`, the Jiff-oracle cases with `java.time` as the oracle, the proptest, and `test_iso8601_roundtrip`; the cases above `i64::MAX` do not apply to a Java `long`). The library is `slf4j-api` 2.0.20.
 
+### Steps 6b to 6d: the actor
+
+The actor is too large for one step. `data_actor.rs` (7,300 lines) and `actor/tests.rs` (196 tests) rest on the data command messages (`messages/data/`, 7,200 lines), which no earlier step ported. It is split in three (decided 2026-12-27):
+
+- 6b: the data commands and responses the actor sends and receives, and `Params`.
+- 6c: `DataActor`: registration, subscribe and unsubscribe, handlers gated on `Running`, publishing, timers, cache and clock access, and releasing subscriptions. The routing checks that read the cache (`quote_routing`, `ensure_subscription_routes`, `SubscribeCommand::validate_routing`) come with it.
+- 6d: historical requests and their responses (`requests.rs`, `request_*`, `on_historical_*`), and the actor registry (`registry.rs`, `access.rs`).
+
+6c and 6d each list their exact tests when they start.
+
+### Step 6b: data commands and responses
+
+Behaviour (`messages/data/{mod,subscribe,unsubscribe,request,response,identifiers}.rs`, `core/src/params.rs`):
+
+- Commands are immutable values sent to the data engine endpoint. `DataCommand` is a subscribe, an unsubscribe or a request. Each subscribe and unsubscribe command carries the command ID, an optional client ID and venue, `tsInit`, an optional correlation ID and optional `Params`. A subscribe or unsubscribe command with neither a client ID nor a venue is refused (``Both `client_id` and `venue` were None``). `SubscribeInstruments` and `UnsubscribeInstruments` always carry a venue.
+- Identifier lists: quote, trade, instrument, mark price, index price and funding rate commands carry a list of instrument IDs, and bar commands a list of bar types, as upstream's v2 lists do. A list is normalized when built: duplicates are removed in first-occurrence order, and an empty list is refused (`instrument IDs cannot be empty`, `bar types cannot be empty`). `withInstrumentIds(...)` and `withBarTypes(...)` project a command onto other members, keeping every other field. `singleInstrumentId()` and `singleBarType()` give the one member, or throw `subscription requires one instrument ID on this adapter path, received 2` (`request` for requests). `ensureRoutableInstrumentIds` and `ensureRoutableBarTypes` check that a list is non-empty and unique, and that it spans one venue unless a client ID is given (`multiple instrument venues require an explicit client ID`).
+- `SubscribeCommand.toUnsubscribe(commandId, tsInit, correlationId)` builds the matching unsubscribe command with the same members, client, venue and params.
+- `UnsubscribeCommand.group(commands)` merges releases that share a family, command ID, `tsInit`, correlation ID, client, venue and params into one command, keeping the first command's position and the members' order. Releases that differ in any of these stay apart. This is how the actor's release sends one command per original subscription (6c).
+- Requests (`RequestInstrument`, `RequestInstruments`, `RequestQuotes`, `RequestTrades`, `RequestFundingRates`, `RequestBars`, `RequestJoin`) carry a request ID, an optional client ID, `tsInit`, optional params, and, by type, a time window (`start`, `end`), a positive `limit` and the identifier list. `RequestCommand.venue()` is the venue of the first member (the first bar type's instrument, for bars), and none for an empty list. `RequestJoin` refuses an empty list of request IDs (`request_ids must not be empty`), and `withDates(start, end, tsInit, requestId)` gives the bootstrap leg: the same request IDs and params, the new window, a new request ID, and the parent's request ID as its correlation ID.
+- Responses (`InstrumentResponse`, `InstrumentsResponse`, `QuotesResponse`, `TradesResponse`, `FundingRatesResponse`, `BarsResponse`) carry the correlation ID (the request's ID), the client ID, the members, the data, the window, `tsInit` and params. `DataResponse` gives `kind()` (`Quotes`, `Bars` and so on) and `recordCount()` (none for a single instrument). `trimToBounds()` keeps the rows from the first with `tsInit >= start` to the last with `tsInit <= end`, without sorting, as upstream (`range_for_bounds`); an unbounded side keeps everything on that side.
+- `DataResponseEnvelope` wraps a response for delivery: `completed`, an optional sub-correlation ID and an optional failure reason. `terminal(correlationId, reason)` completes a request with no payload; `withFailure(reason)` completes it, keeping the payload. An envelope with no payload must be complete, and one with a failure reason always is. `DataRequestFailed` is a request ID, a reason and optionally the data returned before the failure.
+- `Params` (`core/src/params.rs`) is an immutable map from names to JSON-like values, iterated in insertion order and compared without regard to order. It has typed getters that return nothing for a missing key or a value of another type. `isParentSubscription(params)` reads the `is_parent` flag.
+
+Java shape:
+
+- `io.pumatrader.common.messages.data`: sealed interfaces `DataCommand`, `SubscribeCommand`, `UnsubscribeCommand`, `RequestCommand` and `DataResponse`, with one record per command and response type. Shared accessors (`commandId`, `clientId`, `venue`, `tsInit`, `correlationId`, `params`) are on the sealed interfaces; the list commands also implement `InstrumentListCommand` or `BarTypeListCommand` (`instrumentIds`, `withInstrumentIds`, `singleInstrumentId`, and the bar type equivalents). Upstream's `DataResponse::client_id` and the like are `match` arms over every variant; in Java they are record components that each permitted record declares. `IdentifierLists` holds the normalizing and routing checks. A wrong count throws `IdentifierCountException`, an `IllegalArgumentException`.
+- Records compare every field. Upstream compares the `SubscribeCommand` and `UnsubscribeCommand` enums by command ID alone. Its tests compare the JSON of the commands instead, which is what record equality does. 6c revisits this if the actor needs equality by ID.
+- Optional values are `@Nullable` record components, as elsewhere in the core: client ID, venue, correlation ID, params, and the time window as nanoseconds (`@Nullable Long`). Upstream's requests carry their window as `jiff::Timestamp` and its responses carry `UnixNanos`; Java uses nanoseconds for both. The limit is a `@Nullable Integer` that must be positive (`NonZeroUsize`).
+- Data lists are immutable copies (`List.copyOf`), so a trimmed response never changes the list it came from. Upstream shares the rows (`Arc`) and narrows a view of them; that is an allocation detail, and its pointer tests are skipped.
+- `RequestJoin.withDates` takes the new request ID as an argument. Upstream calls `UUID4::new()`, a random source without a seed (CLAUDE.md). The caller passes an ID from its seeded source.
+- `io.pumatrader.core.Params`, with values as a sealed `ParamValue`: `Null`, `Bool`, `Int` (`long`), `Real` (`double`), `Text`, `Array` and `Obj` (nested `Params`). These are the JSON kinds of upstream's `serde_json::Value`. The getters are `getLong`, `getUnsignedLong` (a non-negative `Int`), `getBoolean`, `getString` and `getDouble`. A `double` here is an edge value from configuration or the Python boundary, never used in engine arithmetic. `Params` goes in `puma-core` because upstream keeps it in `nautilus_core` and the model will need it for `DataType` metadata.
+- No serialization. Upstream's tests compare JSON from `serde`; the Java tests compare records. Wire formats come with the event journal (phase 6).
+
+Out of scope:
+
+- Custom data: `SubscribeCustomData`, `UnsubscribeCustomData`, `RequestCustomData` and `CustomDataResponse` need `DataType` and `CustomData` in `puma-model` (`model/src/data/{data_type,custom}.rs`, 2,200 lines, 48 tests). They join with signals, which are custom data too, in the step that first needs them.
+- Order books: the book commands, requests and responses (phase 4).
+- Instrument status and close: the model types are not ported. They join with the live Deribit adapter (phase 5).
+- Option greeks, option chains and `RequestOptionChainReferencePrice` (phase 7, with options analytics).
+- DeFi (`messages/defi`), system and execution messages (`messages/mod.rs`; execution commands are step 7 and phase 3), and Python.
+
+Tests (46 ported, 22 skipped):
+
+- `identifiers.rs` (5 of 5): `converts_single_inputs`, `converts_collection_inputs_in_first_occurrence_order`, `rejects_empty_collection_inputs`, `normalizes_full_bar_types_in_first_occurrence_order`, `rejects_empty_bar_type_inputs`. Upstream's seven input forms (an ID, arrays, slices, vectors) are one `List` factory and a single-member overload in Java.
+- `mod.rs` (23 of 33):
+  - `test_bar_request_uses_first_venue`, with both cases (standard and composite).
+  - `failure_envelopes_complete_the_request` and `deserialized_failure_envelopes_complete_the_request`, as the envelope's construction rule.
+  - The `identifier_message_tests!` triple (dispatch projection, release grouping, list normalization) for six families: quotes, trades, instrument, mark prices, index prices and funding rates (18 tests). The normalization test builds the command with a repeated and an empty list, instead of deserializing one.
+  - `bar_lists_serialize_normalize_and_project_metadata` and `bar_release_grouping_preserves_metadata_boundaries`.
+  - Skipped (10): the triple for instrument status, instrument close and option greeks (9), and `test_book_identifier_lists_preserve_settings` (books).
+- `request.rs` (10 of 13):
+  - `instrument_request_tests!` for instrument, quotes, trades and funding rates (4).
+  - `test_bars_request_identifier_lists`.
+  - The `RequestJoin` tests: `test_new_assigns_every_field`, `test_new_rejects_empty_request_ids`, `test_with_dates_correlates_the_leg_back_to_the_parent`, `test_with_dates_replaces_rather_than_merges_the_parent_window` and `test_with_dates_always_mints_a_fresh_request_id`. The last one, as two calls with two IDs from a seeded source.
+  - Skipped (3): the book snapshot, book depth and book deltas requests.
+- `response.rs` (4 of 5):
+  - `test_quote_response_shares_supplied_buffer`, as the fields a response keeps.
+  - `test_shared_response_trim_keeps_existing_allocation` (the three cases, as the rows kept).
+  - `test_shared_response_trim_preserves_other_consumers`.
+  - `test_response_trim_preserves_narrowed_backing` (all nine cases).
+  - Skipped (1): `test_quote_response_vector_constructor_keeps_row_allocation` (a Rust allocation check).
+- `subscribe.rs` (0 of 4): the four option chain tests (phase 7).
+- `messages/mod.rs` (0 of 2): system and execution message display.
+- `params.rs` (4 of 6):
+  - `test_params_getters`.
+  - `test_params_shared_reads_and_serialization`, reads and equality only.
+  - `test_params_derivation_preserves_original_and_shared_values`.
+  - `test_params_empty_and_order_independent_equality`.
+  - Skipped (2): `test_params_shared_storage_accounts_for_materialization` (heap accounting) and `test_params_ref_get_usize_respects_target_width` (Java has no `usize`).
+- Added: every subscribe and unsubscribe record with an optional venue refuses a missing client and venue, and so does `RequestInstruments`. `toUnsubscribe` maps each of the eight families. `group` passes venue-wide releases through unmerged. `ensureRoutableInstrumentIds` and `ensureRoutableBarTypes` are tested for each refusal. Every response family reports its kind and record count and trims by `tsInit`. A positive limit and the `is_parent` flag are tested too.
+- Property (jqwik, `UnsubscribeGroupPropertiesTest`): over 1,000 runs of up to 20 random releases drawn from one to four routes, `UnsubscribeCommand.group` gives one command per route in order of first appearance, keeps each member once and in input order, never merges two commands whose metadata differs, passes venue-wide releases through, and is idempotent. In about 54% of runs at least two releases merge.
+
 ## Strategy (step 7)
 
 - `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
@@ -167,4 +243,5 @@ Approved on 2026-12-25:
 
 - One routing structure on the bus, with a channel per message type, instead of upstream's typed and `Any` paths (above).
 - Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
+- The actor in three steps, 6b to 6d, with the data commands first; custom data, books, instrument status and close, and options messages deferred (above).
 - Market data types as phase 2 step 2, with their own spec. The plan's phase 1 listed instruments, orders, events and positions but not market data, which the bus, cache and actors need.
