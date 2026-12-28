@@ -1,0 +1,69 @@
+# Strategies and the Python host
+
+**Status: planned, phase 2.** Actor and `Strategy` outline: [`kernel.md`](../specs/kernel.md). The Python host will have its own spec, `python-host.md`.
+
+## Actors and strategies
+
+| Type | Can do |
+| --- | --- |
+| `Actor` | Subscribe to data and events, set timers, publish, read the cache |
+| `Strategy` | All of that, plus create and manage orders |
+
+A strategy overrides the handlers it needs:
+
+| Handler | Called when |
+| --- | --- |
+| `onStart`, `onStop` | The strategy starts or stops. Subscribe in `onStart` |
+| `onQuoteTick`, `onTradeTick`, `onBar` | Subscribed market data arrives |
+| `onOrderEvent`, `onPositionEvent` | One of its orders or positions changes |
+| `onTimeEvent` | A timer or alert fires |
+
+It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID.
+
+Rules for strategy code:
+
+- **Never block.** No network calls, sleeps or file access in a handler: they stop the whole engine.
+- **Take time from the strategy's clock,** never from the system.
+- **Read engine state; never change it.** All changes go through order commands.
+- **Don't rely on running before another strategy** on the same event. If one must follow the other, have the first publish a message.
+
+## Python strategies
+
+Strategies are written in Python. CPython runs **inside the JVM** through [Jep](https://github.com/ninia/jep), and the engine thread calls the Python handlers directly.
+
+```mermaid
+flowchart LR
+    subgraph jvm[JVM, engine thread]
+        host["Java strategy host<br/>puma-python"]
+        engine[Bus, cache, risk engine]
+        subgraph cpython[CPython through Jep]
+            package["pumatrader package"]
+            user["Your strategy<br/>numpy, pandas"]
+        end
+    end
+    engine -->|event| host
+    host -->|on_quote_tick| package
+    package --> user
+    user -->|submit_order| package
+    package -->|Java call| host
+    host -->|SubmitOrder| engine
+```
+
+| Option | Why it was or wasn't chosen |
+| --- | --- |
+| **Jep (chosen)** | Full CPython with numpy and pandas; a direct call, so backtests stay deterministic |
+| GraalPy | Fast calls, but packages with C extensions are less certain |
+| Separate Python process | Better isolation, but a round trip per event would make backtests very slow |
+
+Design points:
+
+- **Same names as NautilusTrader** (`on_quote_tick`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
+- **Prices, quantities and money cross as exact values,** never as Python floats.
+- **One interpreter, one thread.** Jep ties an interpreter to the thread that created it, so the engine thread must create it, use it and close it.
+- **A Python exception must not vanish.** It should surface as a Java exception naming the strategy and handler.
+
+To check in phase 2: Jep on Java 25, the cost of one callback, and whether book updates need batching.
+
+## Sources
+
+- NautilusTrader: [Strategies](https://github.com/nautechsystems/nautilus_trader/blob/3bc9d273aa472d18c5b5a9a5ddc0c604e56a234c/docs/concepts/strategies.md), [Actors](https://github.com/nautechsystems/nautilus_trader/blob/3bc9d273aa472d18c5b5a9a5ddc0c604e56a234c/docs/concepts/actors.md), [Python](https://github.com/nautechsystems/nautilus_trader/blob/3bc9d273aa472d18c5b5a9a5ddc0c604e56a234c/docs/concepts/python.md)
