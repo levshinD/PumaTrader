@@ -44,6 +44,8 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | `io.pumatrader.common.cache.*` | `crates/common/src/cache/*.rs` | 37,800 lines; 600 tests (507 in `tests.rs`) |
 | `io.pumatrader.common.component.*` | `crates/common/src/component.rs` | 1,950 lines; 32 tests |
 | `io.pumatrader.common.messages.data.*` | `crates/common/src/messages/data/*.rs` | 7,200 lines; 60 tests (with macro expansions) |
+| `io.pumatrader.common.messages.execution.*` | `crates/common/src/messages/execution/{mod,submit,modify,cancel,query}.rs` | 1,400 lines; 9 tests |
+| `io.pumatrader.common.generators.*` | `crates/common/src/generators/{client_order_id,order_list_id}.rs` | 720 lines; 19 tests |
 | `io.pumatrader.core.Params` | `crates/core/src/params.rs` | 590 lines; 6 tests |
 | `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
 | `io.pumatrader.common.messages.system.*` | `crates/common/src/messages/system/shutdown.rs` | `ShutdownSystem` only, of 980 lines; 13 tests, none for it |
@@ -386,6 +388,34 @@ Tests (35 ported, 1 skipped from `requests.rs`; the rest of `registry.rs` and `a
 - The order factory builds `MarketOrder`, `LimitOrder`, `StopMarketOrder` and `StopLimitOrder` from phase 1, with client order IDs from upstream's generator (`ClientOrderIdGenerator`: `O-{date}-{time}-{trader tag}-{strategy tag}-{count}`, from the clock's time).
 - Step 7 lands as a `puma-model` PR for `OrderList` and then four PRs, 7a to 7d (decided 2026-12-28; see the steps table). Each lists its upstream tests before code starts.
 - Left out of step 7: order emulation routing, execution algorithms, the OTO/OCO contingency manager and portfolio reads (phase 3), the position ID generator (phase 3, with the execution engine), and the Python bindings (step 8).
+
+### Step 7a: order commands and ID generators
+
+Behaviour (`messages/execution/{mod,submit,modify,cancel,query}.rs`, `generators/{client_order_id,order_list_id}.rs`):
+
+- `TradingCommand` is a submit, submit list, modify, batch modify, cancel, batch cancel, cancel all, query order or query account. Each carries the trader, an optional client ID, the command ID, `tsInit`, and optional params, correlation ID and causation ID. All but `QueryAccount` carry a strategy and an instrument; asking `QueryAccount` for its instrument throws (`No instrument ID for command`).
+- `SubmitOrder.fromOrder` takes the order's definition from its current fields (`Order.toInitEvent`), not from its first event.
+- `SubmitOrderList` takes its instrument from the list, and refuses definitions that do not match the list's client order IDs in number and order. It does not call `OrderList.validate()`, as upstream; the strategy does that (7c).
+- The generators count up from an initial count: `O-{date}-{time}-{trader tag}-{strategy tag}-{count}` and `OL-…`, in UTC to the second. The count does not restart when the second changes. `restoreCount` raises the count to the highest among given IDs with the same format and tags, and never lowers it.
+- `ClientOrderIdGenerator` can leave out the hyphens, or give UUIDs, which do not advance the count.
+
+Java shape:
+
+- `io.pumatrader.common.messages.execution`: a sealed `TradingCommand` and nine records. Each has a constructor without the causation ID, as upstream's `new`. Batches copy their lists. `toString` is upstream's `Display`, with `RustDebug.optionId` for its `Some("V-001")` forms.
+- Commands travel on the bus's typed channel for `TradingCommand.class`; the bus needs no change.
+- `io.pumatrader.common.generators`: both generators share `SequenceIds`, where upstream repeats the code. UUIDs come from the seeded `UuidSource`.
+- Counts are a `long`: one above `Long.MAX_VALUE` in an ID is ignored by `restoreCount`, where upstream reads up to `u64::MAX`.
+
+Out of scope: `ExecutionReport` and the report commands in `report.rs` (phase 3), serialization (phase 6), and the position ID generator (phase 3).
+
+Tests (25 ported, 3 skipped):
+
+- `mod.rs` (4 of 7), in `TradingCommandsTest`: `trading_command_display_delegates_to_inner` (as the text of each command), `trading_command_accessors_report_the_inner_identity`, `trading_command_params_expose_the_inner_params`, `trading_command_instrument_id_panics_for_query_account`. Skipped: `trading_command_round_trips_each_variant` and `trading_command_rejects_unknown_type` (serialization), and `execution_report_order_with_fills_uses_inner_display`.
+- `cancel.rs` (2 of 2): `test_cancel_all_orders_display` (2 cases) and `test_batch_cancel_orders_display`.
+- `client_order_id.rs` (12 of 12) and `order_list_id.rs` (7 of 7). The tests of upstream's string buffer check the IDs instead.
+- `msgbus/api.rs`: the trading command re-entrancy tests, listed in `msgbus.md`.
+- Added: the text of each command with its optional values; `fromOrder` after an update; mismatched list definitions; batches copy their lists; the date format; `restoreCount` over mixed IDs, for both generators; seeded UUIDs.
+- Property (jqwik, `IdGeneratorPropertiesTest`): over random start counts and clock steps, IDs never repeat, and a new generator that restores from them in any order continues where the first stopped.
 
 ## Determinism test (step 9)
 

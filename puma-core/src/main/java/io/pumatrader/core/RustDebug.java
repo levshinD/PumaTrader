@@ -50,6 +50,14 @@ public final class RustDebug {
     }
 
     /**
+     * Rust's {@code Debug} of an optional identifier: {@code None}, or {@code Some("...")}.
+     * Upstream's identifiers print between quotes with nothing escaped.
+     */
+    public static String optionId(@Nullable String value) {
+        return value == null ? "None" : "Some(\"" + value + "\")";
+    }
+
+    /**
      * Rust's {@code Debug} of an {@code Option<Vec<Ustr>>}: {@code None}, or {@code Some([...])}.
      */
     public static String optionUstrList(@Nullable List<String> values) {
