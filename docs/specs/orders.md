@@ -7,7 +7,7 @@ Upstream: NautilusTrader `develop` @ `3bc9d273`, checked out at `~/src/nautilus_
 
 In scope: the order events, the order status state machine, and four order types: `MarketOrder`, `LimitOrder`, `StopMarketOrder`, `StopLimitOrder`.
 
-Out of scope: `MarketToLimit`, `MarketIfTouched`, `LimitIfTouched`, trailing stops, order lists and contingent orders (OTO, OCO, OUO), emulation, execution algorithms, batch events (`*_batch.rs`), the order builder, and order snapshots. The state machine still keeps the Emulated and Released states and their rules, because the table is ported whole and costs nothing to keep. Contingency, emulation and exec-algorithm fields are kept on `OrderInitialized` as nullable fields, so events keep the upstream shape.
+Out of scope: `MarketToLimit`, `MarketIfTouched`, `LimitIfTouched`, trailing stops, contingent order handling (OTO, OCO, OUO), emulation, execution algorithms, batch events (`*_batch.rs`), the order builder, and order snapshots. The state machine still keeps the Emulated and Released states and their rules, because the table is ported whole and costs nothing to keep. Contingency, emulation and exec-algorithm fields are kept on `OrderInitialized` as nullable fields, so events keep the upstream shape.
 
 ## Rust sources
 
@@ -17,6 +17,7 @@ Out of scope: `MarketToLimit`, `MarketIfTouched`, `LimitIfTouched`, trailing sto
 | `io.pumatrader.model.orders.OrderStatusTransitions` | `crates/model/src/orders/mod.rs` (`OrderStatus::transition`, lines 225–320) |
 | `io.pumatrader.model.orders.OrderCore` and `Order` | `crates/model/src/orders/mod.rs` (`Order` trait, `OrderCore`) |
 | `io.pumatrader.model.orders.{MarketOrder,LimitOrder,StopMarketOrder,StopLimitOrder}` | `crates/model/src/orders/{market,limit,stop_market,stop_limit}.rs` |
+| `io.pumatrader.model.orders.OrderList` and `OrderListValidationException` | `crates/model/src/orders/list.rs` |
 
 ## Events
 
@@ -90,6 +91,16 @@ Tests in 8b:
 - Not ported from the void tests: `test_prepended_events_invalidate_fill_totals_without_applying_state` (`prepend_events`) and `test_restored_fill_totals_use_history_instead_of_snapshot_average` (serde).
 - The jqwik sequences include voids of known and unknown trades, reopened or not, weighted so that about one applied event in twenty is a void.
 - The oracle sequences add 15 void cases: partial, reopened, after FILLED, CANCELED and EXPIRED, cumulative, duplicate, stale, over and zero voids, unknown trades, pending commands, reconciliation and restated fills.
+
+## Order lists
+
+Added in phase 2, before step 7 (`kernel.md`), because the order commands and the order factory carry lists.
+
+- `OrderList` holds the list ID, an instrument that stands for the list (the first order's; the orders may trade other instruments at the same venue), the strategy, the client order IDs in order, and `tsInit`. The orders live in the cache.
+- Building a list never fails. `validate()` throws `OrderListValidationException` (kinds `EMPTY_CLIENT_ORDER_IDS` and `DUPLICATE_CLIENT_ORDER_IDS`, upstream's messages) so that `Strategy.submitOrderList` can deny a bad list with an event, as upstream.
+- `fromOrders` takes the ID, instrument and strategy from the first order and throws `IllegalArgumentException` for no orders, a first order with no list ID, or orders on more than one venue (upstream panics).
+- Equality and hash are by list ID only, as upstream. `toString` is upstream's `Display`, with the IDs printed as Rust's `Debug` list (`["O-001", "O-002"]`).
+- Tests: all 12 in `list.rs`, plus the full display, equality that ignores other fields, the empty list, the defensive copy, and the two other `fromOrders` refusals.
 
 ## Fill voids
 
