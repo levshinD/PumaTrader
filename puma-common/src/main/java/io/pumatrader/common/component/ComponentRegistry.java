@@ -2,6 +2,7 @@
 //  PumaTrader. Derived from NautilusTrader, Copyright (C) 2015-2026 Nautech Systems Pty Ltd.
 //  Modifications Copyright (C) 2026 PumaTrader contributors.
 //  Ported from: nautilus_trader/crates/common/src/component.rs @ 3bc9d273
+//  Ported from: nautilus_trader/crates/common/src/actor/registry.rs @ 3bc9d273
 //
 //  Licensed under the GNU Lesser General Public License Version 3.0 (the "License");
 //  You may not use this file except in compliance with the License.
@@ -16,6 +17,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -44,6 +46,46 @@ public final class ComponentRegistry {
     /** The component registered under {@code id}, or null. */
     public @Nullable Component get(ComponentId id) {
         return components.get(id);
+    }
+
+    /**
+     * The component registered under {@code id} as a {@code type} ({@code get_actor_unchecked}).
+     * Upstream keeps a second, actor registry for typed access; actors are components here, so
+     * this registry serves both. Upstream's checked access, which refuses an actor already
+     * borrowed, guards Rust aliasing and has no Java counterpart: a reference is returned
+     * whether or not a lifecycle call on the component is running.
+     *
+     * @throws IllegalStateException if no component has {@code id}, or it is not a {@code type}
+     */
+    public <T extends Component> T get(ComponentId id, Class<T> type) {
+        Component component = components.get(Objects.requireNonNull(id, "id"));
+        if (component == null) {
+            throw new IllegalStateException("Component '" + id + "' not found in registry");
+        }
+        if (!type.isInstance(component)) {
+            throw new IllegalStateException("Component type mismatch for '" + id + "': expected "
+                    + type.getName() + ", found " + component.getClass().getName());
+        }
+        return type.cast(component);
+    }
+
+    /**
+     * The component registered under {@code id} as a {@code type}, or empty if there is none or
+     * it is of another type ({@code try_get_actor_unchecked}).
+     */
+    public <T extends Component> Optional<T> find(ComponentId id, Class<T> type) {
+        Component component = components.get(Objects.requireNonNull(id, "id"));
+        return type.isInstance(component) ? Optional.of(type.cast(component)) : Optional.empty();
+    }
+
+    /** Whether a component is registered under {@code id} ({@code actor_exists}). */
+    public boolean contains(ComponentId id) {
+        return components.containsKey(id);
+    }
+
+    /** How many components are registered ({@code actor_count}). */
+    public int size() {
+        return components.size();
     }
 
     /** Removes and returns the component registered under {@code id}, or null. */

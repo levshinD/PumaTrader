@@ -15,9 +15,23 @@ import io.pumatrader.common.actor.ActorSubscriptions.Held;
 import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.component.ComponentBase;
 import io.pumatrader.common.logging.LogSink;
+import io.pumatrader.common.messages.data.BarsResponse;
 import io.pumatrader.common.messages.data.DataCommand;
+import io.pumatrader.common.messages.data.DataResponse;
+import io.pumatrader.common.messages.data.DataResponseEnvelope;
+import io.pumatrader.common.messages.data.FundingRatesResponse;
 import io.pumatrader.common.messages.data.IdentifierLists;
 import io.pumatrader.common.messages.data.InstrumentListCommand;
+import io.pumatrader.common.messages.data.InstrumentResponse;
+import io.pumatrader.common.messages.data.InstrumentsResponse;
+import io.pumatrader.common.messages.data.QuotesResponse;
+import io.pumatrader.common.messages.data.RequestBars;
+import io.pumatrader.common.messages.data.RequestCommand;
+import io.pumatrader.common.messages.data.RequestFundingRates;
+import io.pumatrader.common.messages.data.RequestInstrument;
+import io.pumatrader.common.messages.data.RequestInstruments;
+import io.pumatrader.common.messages.data.RequestQuotes;
+import io.pumatrader.common.messages.data.RequestTrades;
 import io.pumatrader.common.messages.data.SubscribeBars;
 import io.pumatrader.common.messages.data.SubscribeCommand;
 import io.pumatrader.common.messages.data.SubscribeFundingRates;
@@ -27,6 +41,7 @@ import io.pumatrader.common.messages.data.SubscribeInstruments;
 import io.pumatrader.common.messages.data.SubscribeMarkPrices;
 import io.pumatrader.common.messages.data.SubscribeQuotes;
 import io.pumatrader.common.messages.data.SubscribeTrades;
+import io.pumatrader.common.messages.data.TradesResponse;
 import io.pumatrader.common.messages.data.UnsubscribeCommand;
 import io.pumatrader.common.messages.system.ShutdownSystem;
 import io.pumatrader.common.msgbus.Handler;
@@ -61,7 +76,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A component that subscribes to data and receives it through its hooks ({@code DataActor} and
- * {@code DataActorCore}). See {@code docs/specs/kernel.md}, step 6c.
+ * {@code DataActorCore}). See {@code docs/specs/kernel.md}, steps 6c and 6d.
  *
  * <p>Each subscription is held per topic with the identity it was acquired with: that member's
  * projection of the subscribe command. Subscribing a topic already held keeps the first identity
@@ -72,6 +87,11 @@ import org.jspecify.annotations.Nullable;
  * <p>Data arrives through final {@code handle*} methods, which call the matching hook only while
  * the actor is {@code RUNNING}. A hook that throws a {@link RuntimeException} is logged at
  * {@code ERROR} and delivery carries on; an {@link Error} propagates.
+ *
+ * <p>Historical requests ({@code request*}, step 6d) register the actor's response handler for
+ * the request ID and send the request. Responses arrive through {@link #handleResponse} in any
+ * state. {@link #releaseSubscriptions()} also forgets every pending request and group and
+ * removes their bus handlers; stopping keeps them.
  */
 public abstract class DataActor extends ComponentBase {
 
@@ -79,6 +99,7 @@ public abstract class DataActor extends ComponentBase {
 
     private final DataActorConfig config;
     private final ActorSubscriptions subscriptions = new ActorSubscriptions();
+    private final ActorRequests requests = new ActorRequests();
     private @Nullable Handlers handlers;
 
     /** The bus handlers, one per family, made once when the actor registers. */
@@ -89,7 +110,8 @@ public abstract class DataActor extends ComponentBase {
             Handler<MarkPriceUpdate> markPrices,
             Handler<IndexPriceUpdate> indexPrices,
             Handler<FundingRateUpdate> fundingRates,
-            Handler<Instrument> instruments) {}
+            Handler<Instrument> instruments,
+            Handler<Object> responses) {}
 
     /** An actor with {@code config}. */
     protected DataActor(DataActorConfig config) {
@@ -132,7 +154,8 @@ public abstract class DataActor extends ComponentBase {
                 Handler.of(id + ".mark_prices", this::handleMarkPrice),
                 Handler.of(id + ".index_prices", this::handleIndexPrice),
                 Handler.of(id + ".funding_rates", this::handleFundingRate),
-                Handler.of(id + ".instruments", this::handleInstrument));
+                Handler.of(id + ".instruments", this::handleInstrument),
+                Handler.of(id + ".responses", this::handleResponse));
         clock.registerDefaultHandler(this::handleTimeEvent);
         initialize();
     }
@@ -172,6 +195,25 @@ public abstract class DataActor extends ComponentBase {
 
     /** Receives an instrument. */
     protected void onInstrument(Instrument instrument) {}
+
+    /** Receives the quotes of a historical response. */
+    protected void onHistoricalQuotes(List<QuoteTick> quotes) {}
+
+    /** Receives the trades of a historical response. */
+    protected void onHistoricalTrades(List<TradeTick> trades) {}
+
+    /** Receives the bars of a historical response. */
+    protected void onHistoricalBars(List<Bar> bars) {}
+
+    /** Receives the funding rates of a historical response. */
+    protected void onHistoricalFundingRates(List<FundingRateUpdate> fundingRates) {}
+
+    /**
+     * Receives each response envelope of a pending request after its payload hook, and the
+     * terminal envelope of each completion group. A completing envelope has already completed
+     * the request; a failure may carry partial data.
+     */
+    protected void onDataResponse(DataResponseEnvelope response) {}
 
     /** The actor's state to persist, as named byte arrays in order. The default is empty. */
     public SequencedMap<String, byte[]> onSave() {
@@ -274,6 +316,88 @@ public abstract class DataActor extends ComponentBase {
         }
         try {
             onInstrument(instrument);
+        } catch (RuntimeException e) {
+            logHookError(e);
+        }
+    }
+
+    /**
+     * Delivers a response to one of the actor's requests ({@code handle_response}), whatever the
+     * actor's state. A {@link DataResponse} on its own is taken as completing, as upstream's
+     * {@code send_response}. A response for a request that is not pending is dropped. The payload
+     * goes to its hook ({@code onInstrument} for instruments, {@code onHistorical*} for lists),
+     * then the envelope to {@link #onDataResponse}; groups made ready notify after the outermost
+     * delivery returns.
+     */
+    public final void handleResponse(Object message) {
+        DataResponseEnvelope envelope = switch (message) {
+            case DataResponseEnvelope e -> e;
+            case DataResponse r -> DataResponseEnvelope.of(r, true, null);
+            default -> throw new IllegalArgumentException(
+                    "not a data response: " + message.getClass().getName());
+        };
+        ActorRequests.Scope scope = requests.begin(envelope.correlationId());
+        if (scope == null) {
+            return;
+        }
+        try {
+            DataResponse payload = envelope.response();
+            if (payload != null) {
+                deliverPayload(payload);
+            }
+            if (requests.complete(envelope, scope)) {
+                runResponseHook(envelope);
+            }
+        } finally {
+            requests.leave(scope);
+        }
+        drainRequestGroups();
+    }
+
+    private void deliverPayload(DataResponse payload) {
+        try {
+            switch (payload) {
+                case InstrumentResponse r -> onInstrument(r.data());
+                case InstrumentsResponse r -> {
+                    for (Instrument instrument : r.data()) {
+                        try {
+                            onInstrument(instrument);
+                        } catch (RuntimeException e) {
+                            logHookError(e);
+                        }
+                    }
+                }
+                case QuotesResponse r -> onHistoricalQuotes(r.data());
+                case TradesResponse r -> onHistoricalTrades(r.data());
+                case BarsResponse r -> onHistoricalBars(r.data());
+                case FundingRatesResponse r -> onHistoricalFundingRates(r.data());
+            }
+        } catch (RuntimeException e) {
+            logHookError(e);
+        }
+    }
+
+    /** Hands out ready group terminals while no delivery is open ({@code drain_request_groups}). */
+    private void drainRequestGroups() {
+        DataResponseEnvelope envelope;
+        while ((envelope = requests.nextGroupResponse()) != null) {
+            ActorRequests.Scope scope = requests.begin(envelope.correlationId());
+            if (scope == null) {
+                continue;
+            }
+            try {
+                if (requests.complete(envelope, scope)) {
+                    runResponseHook(envelope);
+                }
+            } finally {
+                requests.leave(scope);
+            }
+        }
+    }
+
+    private void runResponseHook(DataResponseEnvelope envelope) {
+        try {
+            onDataResponse(envelope);
         } catch (RuntimeException e) {
             logHookError(e);
         }
@@ -717,13 +841,18 @@ public abstract class DataActor extends ComponentBase {
      * Releases every held subscription: family by family (instruments, quotes, trades, bars,
      * mark prices, index prices, funding rates), in topic order within a family. List
      * subscriptions are released first, merged by acquisition; venue-wide instrument
-     * subscriptions follow. Idempotent, and a no-op before registration.
+     * subscriptions follow. First, every pending request and group is forgotten and the
+     * requests' response handlers are taken off the bus ({@code clear_pending_requests}), so
+     * late responses are dropped. Idempotent, and a no-op before registration.
      */
     @Override
     public void releaseSubscriptions() {
         Handlers h = handlers;
         if (h == null) {
             return;
+        }
+        for (UUID4 id : requests.clear()) {
+            msgbus().takeResponseHandler(id);
         }
         var retained = new ArrayList<SubscribeCommand>();
         var venueWide = new ArrayList<SubscribeCommand>();
@@ -749,6 +878,236 @@ public abstract class DataActor extends ComponentBase {
         for (SubscribeCommand identity : venueWide) {
             send(identity.toUnsubscribe(uuids().next(), now(), null));
         }
+    }
+
+    // -- Requests --------------------------------------------------------------------------------
+
+    /**
+     * Requests the definitions of the instruments ({@code request_instrument}) and returns the
+     * request ID. Responses go to {@link #onInstrument} and {@link #onDataResponse}.
+     *
+     * @param start the window's start, UNIX nanoseconds, or null; not after now
+     * @param end the window's end, UNIX nanoseconds, or null; not after now, nor before start
+     * @throws IllegalArgumentException if the list or the window is invalid; nothing is sent
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestInstrument(List<InstrumentId> instrumentIds, @Nullable Long start,
+            @Nullable Long end, @Nullable ClientId clientId, @Nullable Params params) {
+        checkRegistered();
+        List<InstrumentId> ids = requestable(instrumentIds, clientId);
+        long now = checkWindow(start, end);
+        return request(new RequestInstrument(ids, start, end, clientId, uuids().next(), now,
+                params));
+    }
+
+    /** As {@link #requestInstrument(List, Long, Long, ClientId, Params)}, for one instrument. */
+    public final UUID4 requestInstrument(InstrumentId instrumentId, @Nullable Long start,
+            @Nullable Long end, @Nullable ClientId clientId, @Nullable Params params) {
+        return requestInstrument(List.of(instrumentId), start, end, clientId, params);
+    }
+
+    /**
+     * Requests the instrument definitions of a venue or client ({@code request_instruments}).
+     *
+     * @throws IllegalArgumentException if the window is invalid, or there is neither a venue
+     *     nor a client
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestInstruments(@Nullable Venue venue, @Nullable Long start,
+            @Nullable Long end, @Nullable ClientId clientId, @Nullable Params params) {
+        checkRegistered();
+        long now = checkWindow(start, end);
+        IdentifierLists.checkClientIdOrVenue(clientId, venue);
+        return request(new RequestInstruments(start, end, clientId, venue, uuids().next(), now,
+                params));
+    }
+
+    /**
+     * Requests historical quotes ({@code request_quotes}). Responses go to
+     * {@link #onHistoricalQuotes} and {@link #onDataResponse}.
+     *
+     * @param limit the most rows, or null; positive, and only for one instrument
+     * @throws IllegalArgumentException if the list, the limit or the window is invalid
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestQuotes(List<InstrumentId> instrumentIds, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        checkRegistered();
+        List<InstrumentId> ids = requestable(instrumentIds, clientId);
+        checkSingleLimit(ids, limit, "quotes");
+        long now = checkWindow(start, end);
+        return request(new RequestQuotes(ids, start, end, limit, clientId, uuids().next(), now,
+                params));
+    }
+
+    /** As {@link #requestQuotes(List, Long, Long, Integer, ClientId, Params)}, for one. */
+    public final UUID4 requestQuotes(InstrumentId instrumentId, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        return requestQuotes(List.of(instrumentId), start, end, limit, clientId, params);
+    }
+
+    /**
+     * Requests historical trades ({@code request_trades}). Responses go to
+     * {@link #onHistoricalTrades} and {@link #onDataResponse}.
+     *
+     * @param limit the most rows, or null; positive, and only for one instrument
+     * @throws IllegalArgumentException if the list, the limit or the window is invalid
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestTrades(List<InstrumentId> instrumentIds, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        checkRegistered();
+        List<InstrumentId> ids = requestable(instrumentIds, clientId);
+        checkSingleLimit(ids, limit, "trades");
+        long now = checkWindow(start, end);
+        return request(new RequestTrades(ids, start, end, limit, clientId, uuids().next(), now,
+                params));
+    }
+
+    /** As {@link #requestTrades(List, Long, Long, Integer, ClientId, Params)}, for one. */
+    public final UUID4 requestTrades(InstrumentId instrumentId, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        return requestTrades(List.of(instrumentId), start, end, limit, clientId, params);
+    }
+
+    /**
+     * Requests historical funding rates ({@code request_funding_rates}). Responses go to
+     * {@link #onHistoricalFundingRates} and {@link #onDataResponse}.
+     *
+     * @throws IllegalArgumentException if the list, the limit or the window is invalid
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestFundingRates(List<InstrumentId> instrumentIds,
+            @Nullable Long start, @Nullable Long end, @Nullable Integer limit,
+            @Nullable ClientId clientId, @Nullable Params params) {
+        checkRegistered();
+        List<InstrumentId> ids = requestable(instrumentIds, clientId);
+        long now = checkWindow(start, end);
+        return request(new RequestFundingRates(ids, start, end, limit, clientId, uuids().next(),
+                now, params));
+    }
+
+    /** As {@link #requestFundingRates(List, Long, Long, Integer, ClientId, Params)}. */
+    public final UUID4 requestFundingRates(InstrumentId instrumentId, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        return requestFundingRates(List.of(instrumentId), start, end, limit, clientId, params);
+    }
+
+    /**
+     * Requests historical bars ({@code request_bars}). Responses go to {@link #onHistoricalBars}
+     * and {@link #onDataResponse}. Bar types must be standard. Bar warm-up, which upstream
+     * turns on with the {@code update_subscriptions} param, comes with indicators (phase 8)
+     * and is refused until then.
+     *
+     * @throws IllegalArgumentException if the list, the limit or the window is invalid, a bar
+     *     type is composite, or {@code update_subscriptions} is set
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestBars(List<BarType> barTypes, @Nullable Long start,
+            @Nullable Long end, @Nullable Integer limit, @Nullable ClientId clientId,
+            @Nullable Params params) {
+        checkRegistered();
+        List<BarType> types = IdentifierLists.barTypes(barTypes);
+        IdentifierLists.ensureRoutableBarTypes(types, clientId != null);
+        for (BarType barType : types) {
+            if (barType instanceof BarType.Composite) {
+                throw new IllegalArgumentException("Composite bar types are not supported for "
+                        + "`request_bars`, was " + barType + "; request aggregation via the "
+                        + "`bar_types` params instead");
+            }
+        }
+        long now = checkWindow(start, end);
+        if (params != null && params.getBoolean("update_subscriptions").orElse(false)) {
+            throw new IllegalArgumentException(
+                    "Bar warm-up (`update_subscriptions`) is not supported yet");
+        }
+        return request(new RequestBars(types, start, end, limit, clientId, uuids().next(), now,
+                params));
+    }
+
+    /** As {@link #requestBars(List, Long, Long, Integer, ClientId, Params)}, for one. */
+    public final UUID4 requestBars(BarType barType, @Nullable Long start, @Nullable Long end,
+            @Nullable Integer limit, @Nullable ClientId clientId, @Nullable Params params) {
+        return requestBars(List.of(barType), start, end, limit, clientId, params);
+    }
+
+    /**
+     * Registers a completion group for this actor's requests and returns its ID
+     * ({@code request_group}): {@code requestId}, or a new one. Each child keeps its own
+     * delivery; once every child completes, the group sends one payload-free terminal envelope
+     * to {@link #onDataResponse}, failed with the first failed child in the order given. Groups
+     * may hold groups and share children. A group of completed requests notifies before this
+     * method returns, unless a response is being delivered, when it notifies after that
+     * delivery. Completed IDs stay groupable until the requests are cleared.
+     *
+     * @throws IllegalArgumentException if the list is empty or holds a duplicate or unknown ID,
+     *     or the group ID is in use; nothing is registered then
+     * @throws IllegalStateException if the actor is not registered
+     */
+    public final UUID4 requestGroup(List<UUID4> requestIds, @Nullable UUID4 requestId) {
+        checkRegistered();
+        UUID4 id = requests.registerGroup(requestIds, requestId, uuids()::next);
+        drainRequestGroups();
+        return id;
+    }
+
+    /** Whether the actor awaits completion of {@code requestId}, a request or a group. */
+    public final boolean isPendingRequest(UUID4 requestId) {
+        return requests.isPending(requestId);
+    }
+
+    /** The actor's pending requests and groups, in registration order. */
+    public final List<UUID4> pendingRequests() {
+        return requests.pending();
+    }
+
+    /** Registers the response handler and the request, then sends it. */
+    private UUID4 request(RequestCommand command) {
+        UUID4 id = command.requestId();
+        msgbus().registerResponseHandler(id, handlers().responses());
+        requests.register(id);
+        send(command);
+        return id;
+    }
+
+    /** Normalizes and checks a request's instrument list, unwrapped as upstream's. */
+    private static List<InstrumentId> requestable(List<InstrumentId> instrumentIds,
+            @Nullable ClientId clientId) {
+        List<InstrumentId> ids = IdentifierLists.instrumentIds(instrumentIds);
+        IdentifierLists.ensureRoutableInstrumentIds(ids, clientId != null);
+        return ids;
+    }
+
+    private static void checkSingleLimit(List<InstrumentId> ids, @Nullable Integer limit,
+            String kind) {
+        if (ids.size() != 1 && limit != null) {
+            throw new IllegalArgumentException(
+                    "A record limit is unsupported for multi-instrument " + kind + " requests");
+        }
+    }
+
+    /**
+     * Checks the window against the clock ({@code check_timestamps}) and returns now.
+     *
+     * @throws IllegalArgumentException if start or end is after now, or start after end
+     */
+    private long checkWindow(@Nullable Long start, @Nullable Long end) {
+        long now = now();
+        if (start != null && start > now) {
+            throw new IllegalArgumentException("start was > now");
+        }
+        if (end != null && end > now) {
+            throw new IllegalArgumentException("end was > now");
+        }
+        if (start != null && end != null && start > end) {
+            throw new IllegalArgumentException("start was > end");
+        }
+        return now;
     }
 
     // -- Other calls -----------------------------------------------------------------------------
@@ -879,12 +1238,20 @@ public abstract class DataActor extends ComponentBase {
         }
     }
 
-    /** Sends a command to the data engine's queue ({@code send_data_cmd}). */
+    /**
+     * Sends a command to the data engine's queue ({@code send_data_cmd}); a request also counts
+     * as one on the bus, as upstream's {@code send_data_command}.
+     */
     private void send(DataCommand command) {
         if (config.logCommands()) {
             log().info("[CMD]--> " + command);
         }
-        msgbus().send(DataCommand.class, Switchboard.DATA_ENGINE_QUEUE_EXECUTE, command);
+        if (command instanceof RequestCommand) {
+            msgbus().sendRequest(DataCommand.class, Switchboard.DATA_ENGINE_QUEUE_EXECUTE,
+                    command);
+        } else {
+            msgbus().send(DataCommand.class, Switchboard.DATA_ENGINE_QUEUE_EXECUTE, command);
+        }
     }
 
     /** A list of the members' routes, in first-occurrence order of each route. */

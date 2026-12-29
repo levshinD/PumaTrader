@@ -11,6 +11,9 @@ package io.pumatrader.common.actor;
 import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.logging.RecordingLogSink;
 import io.pumatrader.common.messages.data.DataCommand;
+import io.pumatrader.common.messages.data.DataResponse;
+import io.pumatrader.common.messages.data.DataResponseEnvelope;
+import io.pumatrader.common.messages.data.RequestCommand;
 import io.pumatrader.common.messages.data.SubscribeCommand;
 import io.pumatrader.common.messages.data.UnsubscribeCommand;
 import io.pumatrader.common.msgbus.Handler;
@@ -108,6 +111,21 @@ final class ActorFixture {
     void publishFundingRate(FundingRateUpdate update) {
         bus.publishFundingRate(bus.switchboard().fundingRateTopic(update.instrumentId()),
                 update);
+    }
+
+    /** Upstream's {@code send_response}: a completing response for {@code requestId}. */
+    void respond(UUID4 requestId, DataResponse response) {
+        bus.sendResponse(requestId, response);
+    }
+
+    /** Upstream's {@code send_response_envelope}. */
+    void respond(DataResponseEnvelope envelope) {
+        bus.sendResponse(envelope.correlationId(), envelope, envelope.completed());
+    }
+
+    List<RequestCommand> requests() {
+        return commands.stream().filter(RequestCommand.class::isInstance)
+                .map(RequestCommand.class::cast).toList();
     }
 
     String quotesTopic(InstrumentId id) {

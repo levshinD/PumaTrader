@@ -26,7 +26,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 6a | `puma-common` | Component lifecycle, the component registry, minimal logging |
 | 6b | `puma-common` | Data commands and responses (`messages/data`), with `Params` in `puma-core` |
 | 6c | `puma-common` | `DataActor`: registration, subscriptions and handlers, time events, release, `ShutdownSystem`; `UuidSource` in `puma-core` |
-| 6d | `puma-common` | `DataActor` requests and responses (`requests.rs`), the actor registry (`registry.rs`, `access.rs`) |
+| 6d | `puma-common` | `DataActor` requests, responses and completion groups (`requests.rs`); typed actor lookup in `ComponentRegistry` (`registry.rs`, `access.rs`) |
 | 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
 | 9 | `puma-testkit` | Determinism replay test |
@@ -107,7 +107,7 @@ Actor (`actor/`):
 
 - An `Actor` is a component with an ID, a clock, the bus and the cache. It subscribes to data and events (quotes, trades, bars, mark, index and funding prices, instruments, order and position events, time events) and receives them through handlers (`onQuoteTick`, `onTradeTick`, `onBar`, `onOrderEvent`, `onPositionEvent`, `onTimeEvent`, and so on). Subscribing sends a subscribe command to the data engine endpoint and subscribes the actor's handler to the topic.
 - Handlers run only while the actor is running, as upstream; data arriving in other states is dropped.
-- `registry.rs` (the actor registry and access by ID) and `access.rs`: port the behaviour, with the registry owned by the kernel.
+- `registry.rs` (the actor registry and access by ID) and `access.rs`: port the behaviour, with the registry owned by the kernel. Step 6d serves it from the 6a `ComponentRegistry` (below).
 - Requests for historical data (`requests.rs`) are recorded and routed to the data engine endpoint; the data engine is not ported in phase 2, so the tests use a stub endpoint.
 
 Out of scope: indicators and warm-up (`indicators.rs`, `warmup_buffer.rs`; phase 8), order book subscriptions (phase 4), DeFi, signals and custom data beyond the general `Data` path, and Python bindings (step 8).
@@ -163,7 +163,7 @@ The actor is too large for one step. `data_actor.rs` (7,300 lines) and `actor/te
 - 6c: `DataActor`: registration, subscribe and unsubscribe, handlers gated on `Running`, publishing, timers, cache and clock access, and releasing subscriptions. The routing checks that read the cache (`quote_routing`, `ensure_subscription_routes`, `SubscribeCommand::validate_routing`) come with it.
 - 6d: historical requests and their responses (`requests.rs`, `request_*`, `on_historical_*`), and the actor registry (`registry.rs`, `access.rs`).
 
-6d lists its exact tests when it starts.
+Step 6d's tests are listed in its section below.
 
 ### Step 6b: data commands and responses
 
@@ -269,7 +269,7 @@ Java shape:
 
 Out of scope, with their tests:
 
-- Requests and responses, and the actor registry: 6d.
+- Requests and responses, and the actor registry: 6d (below).
 - Books (phase 4); signals, queue and socket state (phase 5); instrument status and close (phase 5); option greeks and chains (phase 7).
 - Custom data, `publishData` and `subscribeData`: with `DataType` and `CustomData` (step 6b, out of scope).
 - Synthetic instruments (`addSynthetic`) and spread routes (phase 7), DeFi, bar warm-up and indicators (phase 8).
@@ -330,6 +330,52 @@ Tests from `actor/tests.rs` (48 of 196), with a test actor that records what it 
   - a `UuidSource` with the same seed gives the same IDs (`UUID4Test`), and two actors with the same seed send the same commands
 - Property (jqwik): random subscribe and unsubscribe calls over a few instruments, clients and params, checked against a model (`DataActorSubscriptionPropertiesTest`, quotes and trades, 500 tries). Subscribes take one or two members and unsubscribes up to four, so that about a third of runs release several acquisitions at once. The model holds the set of held topics and each one's retained identity. The checks: the subscriptions on the bus equal the held topics, every subscribe command holds only newly acquired members, and every unsubscribe sends, per acquisition and in first-seen order, one release with that acquisition's identity and a new command ID. A final `releaseSubscriptions` leaves the bus empty, and releases each held member exactly once.
 
+### Step 6d: requests, responses and the actor registry
+
+Behaviour (`actor/data_actor.rs` `request_*`, `handle_response` and `request_group`; `actor/requests.rs`):
+
+- **Requests.** `requestInstrument`, `requestQuotes`, `requestTrades`, `requestFundingRates` (instrument lists, or one ID), `requestBars` (bar types) and `requestInstruments` (a venue) take an optional window (`start`, `end`, UNIX nanoseconds), a limit where upstream has one, an optional client and params, and return the request ID. Each call:
+  1. Checks its input before any effect. Lists are normalized and checked as `IdentifierLists` (step 6b); unlike subscriptions, the error is upstream's message unwrapped (`instrument IDs cannot be empty`). The window is checked against the clock: `start was > now`, `end was > now`, `start was > end`. Quotes and trades accept a limit only for one instrument (`A record limit is unsupported for multi-instrument quotes requests`). Bars must be standard (`Composite bar types are not supported for `request_bars`, was ...`). `requestInstruments` needs a venue or a client (6b).
+  2. Takes a new request ID from the seeded `UuidSource` and the clock's time as `tsInit`.
+  3. Registers the actor's response handler (`{actorId}.responses`, made at registration) on the bus for the request ID, records the request as pending, and sends it to `DataEngine.queue_execute` through `sendRequest`, so the bus counts it as a request. With `logCommands` it is logged as `[CMD]--> ...`, as upstream.
+- **Responses.** `handleResponse` takes a `DataResponseEnvelope`, or a bare `DataResponse` as completing (upstream's `send_response`). It runs in any state: upstream does not gate responses on `RUNNING`. A response for a request that is not pending is dropped. Otherwise the payload goes to its hook (`onInstrument` for one or many instruments, `onHistoricalQuotes`, `onHistoricalTrades`, `onHistoricalBars`, `onHistoricalFundingRates`), then the envelope to `onDataResponse`. A completing envelope completes the request first, with its failure reason; partial envelopes keep it pending. A hook that throws is logged and does not stop the completion.
+- **Completion groups** (`request_group`). `requestGroup(ids, requestId)` registers a group of the actor's requests and groups, under `requestId` or a new ID, and returns its ID. When every child is complete, the group sends one payload-free terminal envelope to `onDataResponse`, failed with the first failed child in the order given (`Request {id}: {reason}`); the other children are not cancelled. Groups may hold groups and share children, and completed IDs stay groupable until the requests are cleared. A group notifies only while no response is being delivered: one made ready inside a response hook notifies after the outermost delivery returns, and groups made ready by one completion notify in registration order, breadth first. A group of completed children notifies before `requestGroup` returns. An empty list, a duplicate or unknown ID, or a group ID already in use is refused (`Request group must not be empty`, `Duplicate request ID in group: X`, `Unknown request ID: X`, `Request ID already registered: X`) and registers nothing; a new group ID is drawn only after the children pass.
+- **Cleanup.** `releaseSubscriptions` (run by `reset`, `dispose` and `fault`) first forgets every pending request and group and takes the pending requests' handlers off the bus (`clear_pending_requests`), then releases the subscriptions as in 6c. A handler registered on the bus by someone else, even under a group's ID, is left. Clearing starts a new generation, so a response whose hook reset the actor completes nothing afterwards; upstream compares `Rc` pointers, the Java class a counter. `stop` keeps pending requests, and the 6a rules decide the rest: a failed `reset` or `dispose` keeps them, `fault` clears them even when `onFault` throws.
+- `isPendingRequest(id)` and `pendingRequests()` report pending requests and groups. `pendingRequests()` is in registration order, where upstream's is unspecified (hash order).
+
+Java shape:
+
+- `io.pumatrader.common.actor.ActorRequests` (package-private, `requests.rs`): the request states, groups, parent links and the ready queue in insertion-ordered maps, a delivery depth and a generation counter. `begin` opens a `Scope`, `leave` closes it once; upstream closes it when the `ResponseScope` drops.
+- `DataActor` gains the request methods, `handleResponse`, the `onHistorical*` and `onDataResponse` hooks, `requestGroup`, `isPendingRequest` and `pendingRequests`.
+- **Actor registry** (decided 2026-12-28). Upstream keeps a thread-local actor registry next to the component registry, for typed access by ID. Actors are components here, and response handlers point at the actor directly, so typed lookup is needed only by the trader and the Python host. It goes in the 6a `ComponentRegistry`: `get(id, type)` throws for a missing component (`Component 'X' not found in registry`) or another type (`Component type mismatch for 'X': expected A, found B`), and `find(id, type)` returns an empty `Optional` instead; `contains` and `size` too. One registry means an actor cannot be registered in one and missing from the other. Upstream's checked access (`access.rs`), which refuses a borrowed actor, guards Rust aliasing and is not ported: a lookup returns the reference whether or not a lifecycle call on it is running.
+- `MessageBus` gains `responseHandlerCount()`, for tests (upstream's tests read `correlation_index`).
+
+Out of scope, with their tests: custom data, book and option chain requests (as 6c); bar warm-up (`update_subscriptions`, phase 8), which `requestBars` refuses (`Bar warm-up (`update_subscriptions`) is not supported yet`) rather than ignores; queued delivery, detached callbacks and the Python group step (step 8).
+
+Tests (35 ported, 1 skipped from `requests.rs`; the rest of `registry.rs` and `access.rs` skipped):
+
+- `actor/tests.rs`, requests (17 of 25), in `DataActorRequestsTest`:
+  - `test_request_instrument`, `test_request_instruments`, `test_request_quotes`, `test_request_trades`, `test_request_funding_rates`, `test_request_bars`
+  - `test_request_quotes_accepts_equal_start_and_end`, `test_request_quotes_rejects_invalid_time_range` (3 cases), `test_request_bars_rejects_composite_type_without_registering_or_sending`
+  - `test_request_facade_sends_exact_command_matrix` (the families in scope)
+  - `test_request_envelopes_preserve_handler_and_allow_completion_chaining`, `test_request_group_preserves_payload_and_terminal_order` (2 cases), `test_request_group_cleanup_preserves_unrelated_bus_handler`, `test_request_group_cleanup_during_delivery` (4 cases)
+  - `test_request_group_chains_through_sync_command_queue`: Java has no data command queue yet, so the recording endpoint is the queue, and each drain answers the requests queued before it began
+  - `test_request_handler_lifecycle` (4 cases), `test_failed_retirement_request_cleanup` (3 cases, released through the `ComponentRegistry`)
+  - Skipped (8): book snapshot, deltas and depth requests (3), `test_request_data` and `test_handle_data_response_preserves_custom_data_payload_shape` (custom data), and the queued-delivery and missing-route tests `test_queued_delivery_runs_a_response_in_publication_order`, `test_queued_delivery_drops_a_response_for_a_cleared_request` and `test_response_for_a_missing_actor_logs_its_route` (step 8; Java handlers capture the actor, so there is no route to miss).
+- `requests.rs` (4 of 5), in `ActorRequestsTest`: `groups_wait_for_all_children_and_preserve_failure_order`, `completed_children_remain_joinable_and_scopes_defer_notifications`, `invalid_group_has_no_effects` (3 cases), `clear_invalidates_scopes_and_discards_ready_groups`. Skipped: `replacement_lifecycle_rejects_old_response_scope` (Rust's `Clone` of the lifecycle; nothing copies it in Java).
+- Registry (14), in `ComponentRegistryLookupTest`:
+  - `actor/tests.rs` (4): `test_register_and_get` (2 cases), `test_get_nonexistent`, `test_get_actor_unchecked_panic`, `test_get_actor_unchecked_mutate`
+  - `registry.rs` (9 of 31): `test_register_and_get_actor`, `test_mutation_through_reference`, `test_try_get_returns_none_for_missing`, `test_try_get_returns_none_for_wrong_type`, `test_actor_ref_survives_registry_removal`, `test_deregister_actor_removes_only_requested_actor_and_retains_guard`, `test_actor_ref_survives_same_id_replacement`, `test_get_actor_unchecked_panics_on_type_mismatch`, `test_actor_entry_rejects_missing_and_mistyped_actors` (the synchronous case). Skipped (22): detached, owned and queued delivery (step 8), the thread-local test (the Java registry is an object), and checked access under queued delivery.
+  - `access.rs` (1 of 11): the missing and wrong-type half of `test_actor_access_distinguishes_missing_wrong_type_and_busy`. Skipped (10): Rust borrow tracking, allocation lifetimes and unwinding, and the Python facade.
+- Added:
+  - an unregistered actor refuses to request; invalid lists, a limit on several instruments and a request with neither venue nor client send nothing and register nothing; a client lets a list span venues
+  - `update_subscriptions` is refused
+  - responses arrive while the actor is not running; a late response after a reset is dropped; an error in a historical hook is logged and the response still completes
+  - the same seed gives the same request and group IDs; requests are logged only with `logCommands`
+  - in `ActorRequestsTest`: `clear` returns pending requests but not groups, in order; a group ID is drawn only after the children pass; leaving a scope twice closes it once
+  - typed lookup accepts a supertype
+- Property (jqwik, `DataActorRequestPropertiesTest`, 500 tries): random requests, groups over the IDs seen so far (cleared ones included), partial and terminal responses (half of them failures) and resets, checked after every step against a model with no counters, in which a group is ready when all its children are complete. The checks: the envelopes `onDataResponse` saw, in order; the pending requests and groups, in order; the response handlers on the bus; the quotes received. In about half the runs a group notifies, in a quarter one fails, in a quarter a group holds a group, and in a third a group is refused for an unknown (cleared) ID.
+
 ## Strategy (step 7)
 
 - `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
@@ -349,4 +395,5 @@ Approved on 2026-12-25:
 - Logging through the SLF4J API with clock timestamps, and no other port of `logging/`.
 - The actor in three steps, 6b to 6d, with the data commands first; custom data, books, instrument status and close, and options messages deferred (above).
 - Components take a seeded `UuidSource` at registration, owned by the kernel, for every UUID they mint (step 6c).
+- Typed actor lookup lives in the 6a `ComponentRegistry`, not in a second actor registry; upstream's checked access is not ported (step 6d).
 - Market data types as phase 2 step 2, with their own spec. The plan's phase 1 listed instruments, orders, events and positions but not market data, which the bus, cache and actors need.

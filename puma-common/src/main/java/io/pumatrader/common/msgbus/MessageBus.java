@@ -534,6 +534,11 @@ public final class MessageBus {
         return responseHandlers.get(correlationId);
     }
 
+    /** How many response handlers are registered ({@code correlation_index.len()}). */
+    public int responseHandlerCount() {
+        return responseHandlers.size();
+    }
+
     /** Removes and returns the handler for the correlation ID. */
     public @Nullable Handler<Object> takeResponseHandler(UUID4 correlationId) {
         checkThread();
