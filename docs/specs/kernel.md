@@ -27,7 +27,11 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 6b | `puma-common` | Data commands and responses (`messages/data`), with `Params` in `puma-core` |
 | 6c | `puma-common` | `DataActor`: registration, subscriptions and handlers, time events, release, `ShutdownSystem`; `UuidSource` in `puma-core` |
 | 6d | `puma-common` | `DataActor` requests, responses and completion groups (`requests.rs`); typed actor lookup in `ComponentRegistry` (`registry.rs`, `access.rs`) |
-| 7 | `puma-trading` | `Strategy` base class, with order commands sent to a stub endpoint (the execution engine is phase 3) |
+| 7 (pre) | `puma-model` | `OrderList` (`orders/list.rs`), which the order commands and the order factory need; specified in `orders.md` |
+| 7a | `puma-common` | Order commands (`messages/execution`) and the client order ID and order list ID generators |
+| 7b | `puma-common` | `OrderFactory`: market, limit, stop-market and stop-limit orders, and order lists |
+| 7c | `puma-trading` | `Strategy` core: config and IDs, order commands sent to a recording stub endpoint, pending update and cancel marking, cancel all, close position, queries, event dispatch |
+| 7d | `puma-trading` | `Strategy` GTD expiry timers and market exit |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
 | 9 | `puma-testkit` | Determinism replay test |
 
@@ -44,7 +48,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
 | `io.pumatrader.common.messages.system.*` | `crates/common/src/messages/system/shutdown.rs` | `ShutdownSystem` only, of 980 lines; 13 tests, none for it |
 | `io.pumatrader.common.logging.*` | `crates/common/src/logging/` | 7,800 lines; 143 tests (mostly out of scope) |
-| `io.pumatrader.trading.Strategy` | `crates/trading/src/strategy/` | sized in step 7 |
+| `io.pumatrader.trading.Strategy` | `crates/trading/src/strategy/` | 13,100 lines; 189 tests (140 in `mod.rs`, 27 in `core.rs`, 13 in `config.rs`, 6 in `api.rs`, 3 in `binding.rs`) |
 
 ## Clock and timers (step 3)
 
@@ -380,7 +384,8 @@ Tests (35 ported, 1 skipped from `requests.rs`; the rest of `registry.rs` and `a
 
 - `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
 - The order factory builds `MarketOrder`, `LimitOrder`, `StopMarketOrder` and `StopLimitOrder` from phase 1, with client order IDs from upstream's generator (`ClientOrderIdGenerator`: `O-{date}-{time}-{trader tag}-{strategy tag}-{count}`, from the clock's time).
-- Step 7 sizes `crates/trading/src/strategy/` and lists its tests.
+- Step 7 lands as a `puma-model` PR for `OrderList` and then four PRs, 7a to 7d (decided 2026-12-28; see the steps table). Each lists its upstream tests before code starts.
+- Left out of step 7: order emulation routing, execution algorithms, the OTO/OCO contingency manager and portfolio reads (phase 3), the position ID generator (phase 3, with the execution engine), and the Python bindings (step 8).
 
 ## Determinism test (step 9)
 
