@@ -17,6 +17,8 @@ import static io.pumatrader.common.msgbus.Fixtures.recording;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import io.pumatrader.common.messages.execution.CancelAllOrders;
+import io.pumatrader.common.messages.execution.TradingCommand;
 import io.pumatrader.common.msgbus.Fixtures.RecordingTap;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.time.TimeEvent;
@@ -24,7 +26,9 @@ import io.pumatrader.core.time.TimeEventHandler;
 import io.pumatrader.model.data.Bar;
 import io.pumatrader.model.data.QuoteTick;
 import io.pumatrader.model.data.TradeTick;
+import io.pumatrader.model.enums.OrderSide;
 import io.pumatrader.model.events.order.OrderEvent;
+import io.pumatrader.model.identifiers.StrategyId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -37,7 +41,7 @@ import org.junit.jupiter.api.Test;
  * {@code timer.rs}. Skipped, with reasons in {@code docs/specs/msgbus.md}: the encoding, filter
  * and streaming-type tests and the external egress tests (phase 6), the thread-local and
  * {@code RefCell} tests, option chains (phase 7), book deltas (phase 4), and the re-entrancy tests
- * for commands and reports, which wait for those types (phase 3).
+ * for data commands and responses, account state and reports (phase 3).
  */
 class MessageBusTest {
 
@@ -483,20 +487,64 @@ class MessageBusTest {
         assertThat(retrieved).isTrue();
     }
 
-    /** Upstream's {@code test_nested_reentrant_calls}, with an untyped command in the middle. */
+    private static TradingCommand cancelAll() {
+        return new CancelAllOrders(Fixtures.TRADER, null, new StrategyId("S-001"), Fixtures.BTC,
+                OrderSide.BUY, UUID4.parse("00000000-0000-4000-8000-000000000001"), 0, null, null);
+    }
+
+    @Test
+    void sendTradingCommandAllowsReentrantTopicAccess() {
+        List<Topic> topics = new ArrayList<>();
+        bus.registerEndpoint(TradingCommand.class, e("ReentrantTest.tradingCmd"),
+                Handler.of("h", command ->
+                        topics.add(bus.switchboard().tradesTopic(command.instrumentId()))));
+
+        bus.send(TradingCommand.class, e("ReentrantTest.tradingCmd"), cancelAll());
+
+        assertThat(topics).containsExactly(bus.switchboard().tradesTopic(Fixtures.BTC));
+    }
+
+    @Test
+    void orderEventHandlerCanSendTradingCommand() {
+        List<TradingCommand> received = new ArrayList<>();
+        bus.registerEndpoint(TradingCommand.class, e("ReentrantTest.execCmd"),
+                Handler.of("cmd", received::add));
+        bus.registerOrderEventEndpoint(e("ReentrantTest.orderEvt"), Handler.of("evt", event ->
+                bus.send(TradingCommand.class, e("ReentrantTest.execCmd"), cancelAll())));
+
+        bus.sendOrderEvent(e("ReentrantTest.orderEvt"), Fixtures.denied());
+
+        assertThat(received).containsExactly(cancelAll());
+    }
+
+    @Test
+    void tradingCommandHandlerCanSendOrderEvent() {
+        List<OrderEvent> received = new ArrayList<>();
+        bus.registerOrderEventEndpoint(e("ReentrantTest.orderEvt2"),
+                Handler.of("evt", received::add));
+        bus.registerEndpoint(TradingCommand.class, e("ReentrantTest.execCmd2"),
+                Handler.of("cmd", command ->
+                        bus.sendOrderEvent(e("ReentrantTest.orderEvt2"), Fixtures.denied())));
+
+        bus.send(TradingCommand.class, e("ReentrantTest.execCmd2"), cancelAll());
+
+        assertThat(received).hasSize(1);
+    }
+
+    /** Upstream's {@code test_nested_reentrant_calls}. */
     @Test
     void nestedReentrantCalls() {
         AtomicInteger depth = new AtomicInteger();
         AtomicBoolean finalReceived = new AtomicBoolean();
         bus.registerOrderEventEndpoint(e("ReentrantTest.finalEvt"),
                 Handler.of("final", event -> finalReceived.set(true)));
-        bus.registerEndpoint(e("ReentrantTest.midCmd"), Handler.of("mid", command -> {
+        bus.registerEndpoint(TradingCommand.class, e("ReentrantTest.midCmd"), Handler.of("mid", command -> {
             depth.incrementAndGet();
             bus.sendOrderEvent(e("ReentrantTest.finalEvt"), Fixtures.denied());
         }));
         bus.registerOrderEventEndpoint(e("ReentrantTest.initEvt"), Handler.of("init", event -> {
             depth.incrementAndGet();
-            bus.send(e("ReentrantTest.midCmd"), "CancelAllOrders");
+            bus.send(TradingCommand.class, e("ReentrantTest.midCmd"), cancelAll());
         }));
 
         bus.sendOrderEvent(e("ReentrantTest.initEvt"), Fixtures.denied());
