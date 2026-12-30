@@ -1659,6 +1659,12 @@ public final class OrderCore {
         return orderListId;
     }
 
+    /** Puts the order in a list, here and in its first event ({@code set_order_list_id}). */
+    void setOrderListId(OrderListId id) {
+        events.set(0, ((OrderInitialized) events.getFirst()).withOrderListId(id));
+        orderListId = id;
+    }
+
     @Nullable List<ClientOrderId> linkedOrderIds() {
         return linkedOrderIds;
     }

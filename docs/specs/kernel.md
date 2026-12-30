@@ -29,7 +29,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 6d | `puma-common` | `DataActor` requests, responses and completion groups (`requests.rs`); typed actor lookup in `ComponentRegistry` (`registry.rs`, `access.rs`) |
 | 7 (pre) | `puma-model` | `OrderList` (`orders/list.rs`), which the order commands and the order factory need; specified in `orders.md` |
 | 7a | `puma-common` | Order commands (`messages/execution`) and the client order ID and order list ID generators |
-| 7b | `puma-common` | `OrderFactory`: market, limit, stop-market and stop-limit orders, and order lists |
+| 7b | `puma-common` | `OrderFactory`: market, limit, stop-market and stop-limit orders, order lists and brackets; order lists in the `Cache` |
 | 7c | `puma-trading` | `Strategy` core: config and IDs, order commands sent to a recording stub endpoint, pending update and cancel marking, cancel all, close position, queries, event dispatch |
 | 7d | `puma-trading` | `Strategy` GTD expiry timers and market exit |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
@@ -46,6 +46,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | `io.pumatrader.common.messages.data.*` | `crates/common/src/messages/data/*.rs` | 7,200 lines; 60 tests (with macro expansions) |
 | `io.pumatrader.common.messages.execution.*` | `crates/common/src/messages/execution/{mod,submit,modify,cancel,query}.rs` | 1,400 lines; 9 tests |
 | `io.pumatrader.common.generators.*` | `crates/common/src/generators/{client_order_id,order_list_id}.rs` | 720 lines; 19 tests |
+| `io.pumatrader.common.factories.*` | `crates/common/src/factories/order.rs` | 3,092 lines; 52 tests |
 | `io.pumatrader.core.Params` | `crates/core/src/params.rs` | 590 lines; 6 tests |
 | `io.pumatrader.common.actor.*` | `crates/common/src/actor/*.rs` | 28,300 lines; 228 tests (197 in `tests.rs`) |
 | `io.pumatrader.common.messages.system.*` | `crates/common/src/messages/system/shutdown.rs` | `ShutdownSystem` only, of 980 lines; 13 tests, none for it |
@@ -416,6 +417,35 @@ Tests (25 ported, 3 skipped):
 - `msgbus/api.rs`: the trading command re-entrancy tests, listed in `msgbus.md`.
 - Added: the text of each command with its optional values; `fromOrder` after an update; mismatched list definitions; batches copy their lists; the date format; `restoreCount` over mixed IDs, for both generators; seeded UUIDs.
 - Property (jqwik, `IdGeneratorPropertiesTest`): over random start counts and clock steps, IDs never repeat, and a new generator that restores from them in any order continues where the first stopped.
+
+### Step 7b: order factory
+
+Behaviour (`factories/order.rs`):
+
+- `OrderFactory` builds a strategy's orders, with its trader and strategy IDs, the clock's time, and IDs from the step 7a generators. The defaults are GTC, `TriggerType.DEFAULT` and all flags false.
+- `build()` draws the client order ID, unless one was given, and the init event's ID before the order is checked. A refused order therefore uses up its number, as upstream. With an execution algorithm, the spawn ID is the order's own ID.
+- `createList(orders, tsInit)` draws a list ID and writes it to each order and to its first event. It refuses no orders, or orders on more than one venue, before drawing the ID. It does not check for repeated IDs; `OrderList.validate()` does.
+- `bracket()` gives the entry, the stop-loss and the take-profit, in that order. IDs are drawn in the order list, entry, stop-loss, take-profit. The entry is OTO, linked to both legs, and never reduce-only. The legs take the opposite side, the entry as parent, each other as linked order, and the contingency type (OUO by default). By default they are reduce-only, the take-profit is post-only, and the tags are `ENTRY`, `STOP_LOSS` and `TAKE_PROFIT`. Only the entry takes the expire time, and a market entry ignores it along with the emulation trigger.
+- `restoreIdCounts(cache)` continues both counts from the highest matching IDs in the cache, whichever strategy owns the orders, and never lowers them.
+
+Java shape:
+
+- `io.pumatrader.common.factories`: `market(...)`, `limit(...)`, `stopMarket(...)`, `stopLimit(...)` and `bracket(...)` take the required values and return a builder for the rest, where upstream passes up to 18 positional arguments. A builder can be built more than once; each order takes new IDs.
+- The factory writes an `OrderInitialized` and builds the order from it (`fromInit`), which runs each type's checks.
+- The init event's ID comes from the seeded `UuidSource`, where upstream calls `UUID4::new()`.
+- Brackets take the four order types of phase 1: a market, limit or stop-limit entry, a limit take-profit and a stop-market stop-loss. The types upstream also takes are refused as not supported yet; the others with upstream's message. Nothing acts on the links until the contingency manager (phase 3).
+- `Order.setOrderListId` in `puma-model`, and order lists in the `Cache` (`cache.md`).
+
+Out of scope: market-to-limit, if-touched and trailing stop orders; `factories/client.rs` and `factories/event.rs`.
+
+Tests (40 ported, 12 skipped), in `OrderFactoryTest` and `OrderFactoryBracketTest`:
+
+- IDs, counts and single orders (18): `test_order_factory_identity`, `test_generate_client_order_id`, `test_generate_order_list_id`, `test_set_client_order_id_count`, `test_set_order_list_id_count`, `test_reset_factory`, `test_restore_id_counts_continues_from_highest_cached_sequence` (4 cases), `test_restore_id_counts_never_lowers_counts`, `test_generate_client_order_id_with_uuids`, `…_with_hyphens_removed`, `…_with_uuids_and_hyphens_removed`, `test_market_order` (2 cases), `test_market_order_preserves_primary_exec_algorithm_metadata`, `test_limit_order`, `test_limit_order_with_post_only`, `test_limit_order_with_display_qty`, `test_stop_market_order`, `test_stop_limit_order`.
+- Lists (2): `test_create_list_panics_on_mixed_venues`, `test_create_list_from_plain_orders`.
+- Brackets (20): `test_bracket_order_with_market_entry`, `…_with_limit_entry`, `…_with_stop_limit_entry`, `…_sell_side`, `…_sets_contingencies`, `…_default_tags`, `…_custom_tags`, `…_custom_contingency_type`, `…_custom_client_order_ids`, `…_reduce_only_flags`, `…_reduce_only_overrides` (4 cases), `…_tp_reduce_only_disabled_for_each_tp_order_type` (the limit case) and `…_sl_reduce_only_disabled_for_each_sl_order_type` (the stop-market case), `…_default_post_only`, `…_expire_time_entry_only`, and the refusals of a missing take-profit price, a missing stop-loss trigger price, and an invalid entry, take-profit and stop-loss type.
+- Skipped, for order types not ported (12): `test_market_if_touched_order`, `test_limit_if_touched_order`, `test_market_to_limit_order`, `test_trailing_stop_limit_order`, `test_bracket_order_per_leg_order_types`, `…_trailing_stop_limit_tp_forces_no_post_only`, `…_with_market_if_touched_entry`, `…_with_limit_if_touched_entry`, `…_with_limit_if_touched_tp`, `…_with_trailing_stop_market_tp`, `…_with_trailing_stop_limit_tp`, `…_panics_on_missing_tp_trailing_offset`.
+- Added: defaults and every option of each builder; a refused order uses up its ID; the same seed gives the same orders; a builder used twice; an empty list, and a refused list draws no ID; the order of a bracket's IDs; the entry types that need a price; the types not supported yet; the legs' options.
+- Property (jqwik, `OrderFactoryPropertiesTest`): over random orders, brackets, refused orders and clock steps, client order IDs and list IDs never repeat, and a new factory restored from a cache holding them continues at least past the highest.
 
 ## Determinism test (step 9)
 

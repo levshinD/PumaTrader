@@ -145,6 +145,13 @@ public sealed interface Order permits OrderBase {
 
     @Nullable OrderListId orderListId();
 
+    /**
+     * Puts the order in a list, and rewrites the list ID in its first event
+     * ({@code set_order_list_id}). For the order factory: it changes the order itself, so nothing
+     * else should call it.
+     */
+    void setOrderListId(OrderListId id);
+
     @Nullable List<ClientOrderId> linkedOrderIds();
 
     @Nullable ClientOrderId parentOrderId();

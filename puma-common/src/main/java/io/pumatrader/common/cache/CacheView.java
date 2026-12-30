@@ -28,12 +28,14 @@ import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.ExecAlgorithmId;
 import io.pumatrader.model.identifiers.InstrumentId;
+import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.Instrument;
 import io.pumatrader.model.orders.Order;
+import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.types.Currency;
 import io.pumatrader.model.types.Money;
@@ -325,6 +327,26 @@ public interface CacheView {
     @Nullable Quantity execSpawnTotalFilledQty(ClientOrderId execSpawnId, boolean activeOnly);
 
     @Nullable Quantity execSpawnTotalLeavesQty(ClientOrderId execSpawnId, boolean activeOnly);
+
+    // -- Order lists ------------------------------------------------------------------------------
+
+    /** The cached order list with this ID, or null. */
+    @Nullable OrderList orderList(OrderListId orderListId);
+
+    /**
+     * The cached order list with this ID.
+     *
+     * @throws IllegalStateException "order list not found in cache: {id}" if there is none
+     */
+    OrderList tryOrderList(OrderListId orderListId);
+
+    boolean orderListExists(OrderListId orderListId);
+
+    /**
+     * The order lists that pass the filter, sorted by ID. The instrument is the one that stands
+     * for the list; an account matches when one of the list's cached orders has it.
+     */
+    List<OrderList> orderLists(QueryFilter filter);
 
     // -- Positions -------------------------------------------------------------------------------
 
