@@ -209,10 +209,11 @@ Of `tests.rs`'s 507 tests, 74 are ported in 5a and 97 here (20 of them deferred 
 | External order claims and client routing | 9 | 3 |
 | Order books and own order books | 24 | 4 |
 | Synthetics, exchange rates, Greeks, yield curves, custom data | 25 | 7 or 8 |
-| Order lists | 4 | with the order factory (phase 2 step 7 or phase 3) |
 | `PositionAdjusted` (not in the Java model yet) | 1 | 3 |
 | DeFi midpoint precisions | 1 | none (no DeFi) |
 | Rust borrows, owned copies and `_mut` references | 8 | none |
+
+Order lists were added in step 7b: `addOrderList` (a list ID already cached is refused), `orderList`, `tryOrderList`, `orderListExists` and `orderLists(filter)`, sorted by list ID. The filter matches the list's own instrument and strategy, and an account when any of its cached orders has it. Adding a list does not add its orders or check that they are cached, as upstream. `reset` clears the lists. Tests (4 ported, in `CacheOrderListsTest`): `test_add_order_list`, `test_try_order_list_when_empty`, `test_try_order_list_when_added`, `test_add_order_list_when_already_exists_errors`. Added: each filter, the order of results, and `reset`.
 
 5a's skipped list moves accordingly: of its 19 unrealized PnL tests, 18 are ported here and `calculate_unrealized_pnl_legacy_commodity_quote` stays skipped (it removes `allows_negative_price` from a serialized position, which phase 6's serde can express); of its 8 index tests, the two unknown-filter tests are ported here, and the rebuild, integrity and borrowed-view tests stay skipped.
 

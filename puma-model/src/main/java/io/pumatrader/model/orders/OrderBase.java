@@ -202,6 +202,11 @@ abstract sealed class OrderBase implements Order
     }
 
     @Override
+    public final void setOrderListId(OrderListId id) {
+        core.setOrderListId(java.util.Objects.requireNonNull(id, "id"));
+    }
+
+    @Override
     public @Nullable OrderListId orderListId() {
         return core.orderListId();
     }

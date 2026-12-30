@@ -100,6 +100,7 @@ Added in phase 2, before step 7 (`kernel.md`), because the order commands and th
 - Building a list never fails. `validate()` throws `OrderListValidationException` (kinds `EMPTY_CLIENT_ORDER_IDS` and `DUPLICATE_CLIENT_ORDER_IDS`, upstream's messages) so that `Strategy.submitOrderList` can deny a bad list with an event, as upstream.
 - `fromOrders` takes the ID, instrument and strategy from the first order and throws `IllegalArgumentException` for no orders, a first order with no list ID, or orders on more than one venue (upstream panics).
 - Equality and hash are by list ID only, as upstream. `toString` is upstream's `Display`, with the IDs printed as Rust's `Debug` list (`["O-001", "O-002"]`).
+- `Order.setOrderListId` (step 7b) puts an order in a list after it is built, and rewrites the ID in its first event, as upstream. Only the order factory should call it: like `apply`, it changes the engine's own order (open question 6 in `docs/design/open-questions.md`).
 - Tests: all 12 in `list.rs`, plus the full display, equality that ignores other fields, the empty list, the defensive copy, and the two other `fromOrders` refusals.
 
 ## Fill voids

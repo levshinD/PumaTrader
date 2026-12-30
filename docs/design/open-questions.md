@@ -52,7 +52,7 @@ The local checkout is sparse and holds neither crate, so a search there finds th
 
 ## 6. Protecting live orders and positions
 
-**Problem.** `ComponentBase.cache()` returns the writable `Cache`, so a strategy could change engine state directly, although [`cache.md`](../specs/cache.md) says components get only `CacheView`. `CacheView` alone would not be enough: it returns the engine's own `Order` and `Position` objects, and their `apply` methods are public. A strategy that calls one corrupts engine state without any error.
+**Problem.** `ComponentBase.cache()` returns the writable `Cache`, so a strategy could change engine state directly, although [`cache.md`](../specs/cache.md) says components get only `CacheView`. `CacheView` alone would not be enough: it returns the engine's own `Order` and `Position` objects, and their `apply` and `setOrderListId` methods are public. A strategy that calls one corrupts engine state without any error.
 
 **Options.** Return read-only interfaces (`OrderView`, `PositionView`); copy on every read, which costs allocation; or rely on the Javadoc, as now.
 

@@ -35,6 +35,7 @@ import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.ExecAlgorithmId;
 import io.pumatrader.model.identifiers.InstrumentId;
+import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
@@ -42,6 +43,7 @@ import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.Instrument;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderException;
+import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.types.Currency;
 import io.pumatrader.model.types.FixedPoint;
@@ -93,6 +95,7 @@ public final class Cache implements CacheView {
             new HashMap<>();
     private final Map<BarType, BoundedDeque<Bar>> bars = new HashMap<>();
     private final Map<ClientOrderId, Order> orders = new HashMap<>();
+    private final Map<OrderListId, OrderList> orderLists = new HashMap<>();
     private final Map<PositionId, Position> positions = new HashMap<>();
     private final TreeSet<ClientId> externalDataClients = new TreeSet<>();
     /** Package-private so the tests can check it, as upstream's tests read {@code cache.index}. */
@@ -115,14 +118,15 @@ public final class Cache implements CacheView {
     // -- Lifecycle -------------------------------------------------------------------------------
 
     /**
-     * Clears the general store, market data, orders, positions and the index, and with
-     * {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments. External data
+     * Clears the general store, market data, orders, order lists, positions and the index, and
+     * with {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments. External data
      * clients are kept, as upstream.
      */
     public void reset() {
         checkThread();
         general.clear();
         orders.clear();
+        orderLists.clear();
         positions.clear();
         index.clear();
         quotes.clear();
@@ -1383,6 +1387,75 @@ public final class Cache implements CacheView {
         }
         result.sort(Comparator.comparing(Order::clientOrderId));
         return Collections.unmodifiableList(result);
+    }
+
+    // -- Order lists ------------------------------------------------------------------------------
+
+    /**
+     * Adds an order list ({@code add_order_list}). Its orders are added on their own.
+     *
+     * @throws IllegalArgumentException if a list with the same ID is cached
+     */
+    public void addOrderList(OrderList orderList) {
+        checkThread();
+        OrderListId orderListId = orderList.id();
+        if (orderLists.containsKey(orderListId)) {
+            throw new IllegalArgumentException("the 'order_list_id' key " + orderListId
+                    + " was already in the 'order_lists' map");
+        }
+        orderLists.put(orderListId, orderList);
+    }
+
+    @Override
+    public @Nullable OrderList orderList(OrderListId orderListId) {
+        checkThread();
+        return orderLists.get(orderListId);
+    }
+
+    @Override
+    public OrderList tryOrderList(OrderListId orderListId) {
+        OrderList orderList = orderList(orderListId);
+        if (orderList == null) {
+            throw new IllegalStateException("order list not found in cache: " + orderListId);
+        }
+        return orderList;
+    }
+
+    @Override
+    public boolean orderListExists(OrderListId orderListId) {
+        checkThread();
+        return orderLists.containsKey(orderListId);
+    }
+
+    @Override
+    public List<OrderList> orderLists(QueryFilter filter) {
+        checkThread();
+        List<OrderList> matching = new ArrayList<>();
+        for (OrderList list : orderLists.values()) {
+            if (matches(list, filter)) {
+                matching.add(list);
+            }
+        }
+        return sorted(matching, Comparator.comparing(OrderList::id));
+    }
+
+    private boolean matches(OrderList list, QueryFilter filter) {
+        InstrumentId instrumentId = list.instrumentId();
+        AccountId accountId = filter.accountId();
+        return (filter.venue() == null || filter.venue().equals(instrumentId.venue()))
+                && (filter.instrumentId() == null || filter.instrumentId().equals(instrumentId))
+                && (filter.strategyId() == null || filter.strategyId().equals(list.strategyId()))
+                && (accountId == null || hasOrderOn(list, accountId));
+    }
+
+    private boolean hasOrderOn(OrderList list, AccountId accountId) {
+        for (ClientOrderId clientOrderId : list.clientOrderIds()) {
+            Order order = orders.get(clientOrderId);
+            if (order != null && accountId.equals(order.accountId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     // -- Positions -------------------------------------------------------------------------------

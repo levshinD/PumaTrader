@@ -128,6 +128,17 @@ public record OrderInitialized(
         tags = EventStrings.copy(tags);
     }
 
+    /** This event with another order list ID. */
+    public OrderInitialized withOrderListId(@Nullable OrderListId newOrderListId) {
+        return new OrderInitialized(traderId, strategyId, instrumentId, clientOrderId, orderSide,
+                orderType, quantity, timeInForce, postOnly, reduceOnly, quoteQuantity,
+                reconciliation, eventId, tsEvent, tsInit, price, activationPrice, triggerPrice,
+                triggerType, limitOffset, trailingOffset, trailingOffsetType, expireTime,
+                displayQty, emulationTrigger, triggerInstrumentId, contingencyType,
+                newOrderListId, linkedOrderIds, parentOrderId, execAlgorithmId,
+                execAlgorithmParams, execSpawnId, tags, causationId);
+    }
+
     @Override
     public OrderEventType kind() {
         return OrderEventType.INITIALIZED;

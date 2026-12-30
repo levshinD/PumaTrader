@@ -230,4 +230,21 @@ class OrderListTest {
         assertThat(orderList.strategyId()).isEqualTo(STRATEGY);
         assertThat(orderList.tsInit()).isEqualTo(99);
     }
+
+    /** Added: every other field of the order and its first event stays the same. */
+    @Test
+    void setOrderListIdRewritesTheFirstEvent() {
+        Order order = OrderTestKit.accepted(OrderTestKit.limit().tags(List.of("A")).build());
+        var before = order.initEvent();
+        int events = order.eventCount();
+        OrderListId id = new OrderListId("OL-NEW");
+
+        order.setOrderListId(id);
+
+        assertThat(order.orderListId()).isEqualTo(id);
+        assertThat(order.toInitEvent().orderListId()).isEqualTo(id);
+        assertThat(order.initEvent()).isEqualTo(before.withOrderListId(id));
+        assertThat(order.initEvent().withOrderListId(before.orderListId())).isEqualTo(before);
+        assertThat(order.eventCount()).isEqualTo(events);
+    }
 }
