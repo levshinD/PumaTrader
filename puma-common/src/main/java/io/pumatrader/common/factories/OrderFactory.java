@@ -26,6 +26,7 @@ import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.TraderId;
 import io.pumatrader.model.identifiers.Venue;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.types.Price;
@@ -215,7 +216,10 @@ public final class OrderFactory {
         }
         OrderListId orderListId = generateOrderListId();
         for (Order order : orders) {
-            order.setOrderListId(orderListId);
+            // Order's only subtype, so the compiler rejects this if a second one appears.
+            switch (order) {
+                case MutableOrder mutable -> mutable.setOrderListId(orderListId);
+            }
         }
         List<ClientOrderId> ids = orders.stream().map(Order::clientOrderId).toList();
         return new OrderList(orderListId, instrumentId, strategyId, ids, tsInit);

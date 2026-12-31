@@ -18,8 +18,10 @@ import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.Symbol;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.CryptoPerpetual;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderTestKit;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.position.PositionTestKit;
 import io.pumatrader.model.types.Money;
@@ -84,12 +86,12 @@ public class CacheOrdersBenchmark {
         }
         for (int n = 0; n < open * INSTRUMENTS; n++) {
             CryptoPerpetual instrument = instruments[n % INSTRUMENTS];
-            Order order = OrderTestKit.limit().instrumentId(instrument.id())
+            MutableOrder order = OrderTestKit.limit().instrumentId(instrument.id())
                     .clientOrderId("O-" + n).price("1.00000").quantity("100000").build();
             cache.addOrder(order, null, null, false);
             cache.updateOrder(event(order).submitted());
             cache.updateOrder(event(order).venueOrderId(new VenueOrderId("V-" + n)).accepted());
-            Position p = new Position(instrument, PositionTestKit.spec(instrument)
+            MutablePosition p = new MutablePosition(instrument, PositionTestKit.spec(instrument)
                     .clientOrderId("O-P-" + n).tradeId("T-" + n).positionId("P-" + n).build());
             cache.addPosition(p, OmsType.HEDGING);
         }
@@ -108,7 +110,7 @@ public class CacheOrdersBenchmark {
     @Benchmark
     public Order orderLifecycle() {
         long n = next++;
-        Order order = OrderTestKit.market().instrumentId(instruments[0].id())
+        MutableOrder order = OrderTestKit.market().instrumentId(instruments[0].id())
                 .clientOrderId("O-L-" + n).side(OrderSide.BUY).quantity("100000").build();
         lifecycleCache.addOrder(order, null, null, false);
         lifecycleCache.updateOrder(event(order).submitted());

@@ -100,7 +100,7 @@ class OrderLifecycleTest {
 
     @Test
     void stateTransitionDenied() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         OrderDenied denied = event(order).denied();
 
         order.apply(denied);
@@ -114,7 +114,7 @@ class OrderLifecycleTest {
 
     @Test
     void lifeCycleToFilled() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).build());
@@ -133,7 +133,7 @@ class OrderLifecycleTest {
     @Test
     void lifeCycleFillsWithNegativePrices() {
         // Options and spreads can trade at negative prices
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("50000").lastPx("-5.00000").tradeId("TRADE-1")
@@ -271,7 +271,7 @@ class OrderLifecycleTest {
 
     @Test
     void lifeCycleAccumulatesFillCommissions() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("50000").tradeId("TRADE-1").commission("1.25 USD")
@@ -287,7 +287,7 @@ class OrderLifecycleTest {
 
     @Test
     void commissionsKeepFirstAppearanceOrderAcrossCurrencies() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("30000").tradeId("T-1").commission("1 USDT")
                 .build());
@@ -302,7 +302,7 @@ class OrderLifecycleTest {
 
     @Test
     void appliedFillIsRecorded() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).accepted());
         OrderFilled fill = specFill(order).lastQty("40000").build();
         order.apply(fill);

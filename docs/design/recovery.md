@@ -62,7 +62,7 @@ Waiting for each write to reach the disk before sending would close the gap, at 
 | Bad input, such as an invalid order | Exception to the caller. Nothing changes |
 | A venue rejects an order | A normal event |
 | Lost connection | The adapter reconnects, then reconciles |
-| A strategy handler throws | Undecided: [question 8](open-questions.md) |
+| A strategy handler throws | Logged, and the run continues. An `Error` ends the run ([`kernel.md`](../specs/kernel.md#settled-before-step-7c)) |
 | An engine rule is broken, such as time moving backwards | Stop the process; the supervisor restarts it |
 | The journal cannot be written | Stop taking new risk, then stop the node |
 

@@ -49,10 +49,12 @@ import org.jspecify.annotations.Nullable;
  * An order: {@link MarketOrder}, {@link LimitOrder}, {@link StopMarketOrder} or
  * {@link StopLimitOrder}, as upstream's {@code Order} trait and {@code OrderAny}.
  *
- * <p>An order changes only through {@link #apply}. Orders are mutable and owned by the engine
- * thread; never share one across threads (CLAUDE.md). Optional values are null when absent.
+ * <p>This type is read-only; the engine changes an order through {@link MutableOrder}. It is a
+ * live view: an order kept by a strategy shows later events, where upstream hands out copies.
+ * Orders are owned by the engine thread; never share one across threads (CLAUDE.md). Optional
+ * values are null when absent.
  */
-public sealed interface Order permits OrderBase {
+public sealed interface Order permits MutableOrder {
 
     /** Order types that have stop or trigger prices. */
     Set<OrderType> STOP_ORDER_TYPES = Set.copyOf(EnumSet.of(OrderType.STOP_MARKET,
@@ -72,13 +74,6 @@ public sealed interface Order permits OrderBase {
     /** Statuses of orders still local to the system, before they reach a venue. */
     Set<OrderStatus> LOCAL_ACTIVE_ORDER_STATUSES = Set.copyOf(EnumSet.of(
             OrderStatus.INITIALIZED, OrderStatus.EMULATED, OrderStatus.RELEASED));
-
-    /**
-     * Applies {@code event} to the order.
-     *
-     * @throws OrderException if the order cannot apply it; the order is then unchanged
-     */
-    void apply(OrderEvent event);
 
     OrderStatus status();
 
@@ -144,13 +139,6 @@ public sealed interface Order permits OrderBase {
     @Nullable ContingencyType contingencyType();
 
     @Nullable OrderListId orderListId();
-
-    /**
-     * Puts the order in a list, and rewrites the list ID in its first event
-     * ({@code set_order_list_id}). For the order factory: it changes the order itself, so nothing
-     * else should call it.
-     */
-    void setOrderListId(OrderListId id);
 
     @Nullable List<ClientOrderId> linkedOrderIds();
 
@@ -350,18 +338,6 @@ public sealed interface Order permits OrderBase {
      */
     @Nullable Boolean isTriggered();
 
-    void setPositionId(@Nullable PositionId positionId);
-
-    void setQuantity(Quantity quantity);
-
-    void setLeavesQty(Quantity leavesQty);
-
-    void setEmulationTrigger(@Nullable TriggerType emulationTrigger);
-
-    void setIsQuoteQuantity(boolean isQuoteQuantity);
-
-    void setLiquiditySide(LiquiditySide liquiditySide);
-
     /** Whether the order would only reduce a position of {@code side} and {@code positionQty}. */
     boolean wouldReduceOnly(PositionSide side, Quantity positionQty);
 
@@ -387,54 +363,6 @@ public sealed interface Order permits OrderBase {
 
     /** Whether this market order was built from a standalone fill report. */
     boolean isFillReportOrder();
-
-    /**
-     * The order {@code init} describes, of the type it names, as upstream's
-     * {@code TryFrom<OrderInitialized> for OrderAny}.
-     *
-     * @throws IllegalArgumentException if the fields fail the type's checks, or the type is one
-     *     phase 1 does not port (market-to-limit, if-touched and trailing-stop orders)
-     */
-    static Order fromInit(OrderInitialized init) {
-        return switch (init.orderType()) {
-            case MARKET -> MarketOrder.fromInit(init);
-            case LIMIT -> LimitOrder.fromInit(init);
-            case STOP_MARKET -> StopMarketOrder.fromInit(init);
-            case STOP_LIMIT -> StopLimitOrder.fromInit(init);
-            case MARKET_TO_LIMIT, MARKET_IF_TOUCHED, LIMIT_IF_TOUCHED, TRAILING_STOP_MARKET,
-                    TRAILING_STOP_LIMIT -> throw new IllegalArgumentException(
-                            "Order type " + init.orderType() + " is not supported yet");
-        };
-    }
-
-    /**
-     * The order rebuilt from its history, as upstream's {@code OrderAny::from_events}: built
-     * from the first event, which must be an {@link OrderInitialized}, then each later event
-     * applied in turn.
-     *
-     * @throws IllegalArgumentException if {@code events} is empty or does not start with an
-     *     {@code OrderInitialized}, or that event fails the order checks
-     * @throws OrderException if a later event cannot be applied
-     */
-    static Order fromEvents(List<OrderEvent> events) {
-        if (events.isEmpty()) {
-            throw new IllegalArgumentException("No order events provided to create OrderAny");
-        }
-        if (!(events.getFirst() instanceof OrderInitialized init)) {
-            throw new IllegalArgumentException("First event must be `OrderInitialized`");
-        }
-        Order order;
-        try {
-            order = fromInit(init);
-        } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                    "Invalid `OrderInitialized` event: " + e.getMessage(), e);
-        }
-        for (OrderEvent event : events.subList(1, events.size())) {
-            order.apply(event);
-        }
-        return order;
-    }
 
     /** The side that closes a position of {@code side}, or null when flat. */
     static @Nullable OrderSide closingSide(PositionSide side) {

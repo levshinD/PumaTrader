@@ -118,12 +118,12 @@ class PositionSequenceOracleTest {
     void matchesOracle(String name, List<String[]> rows) {
         Instrument instrument = Objects.requireNonNull(INSTRUMENTS.get(rows.getFirst()[1]));
         Price mark = Price.parse(rows.getFirst()[2]);
-        @Nullable Position position = null;
+        @Nullable MutablePosition position = null;
         for (String[] row : rows) {
             int step = Integer.parseInt(row[3]);
             OrderFilled fill = fill(instrument, step, row[4]);
             if (position == null) {
-                position = new Position(instrument, fill);
+                position = new MutablePosition(instrument, fill);
             } else {
                 position.apply(fill);
             }

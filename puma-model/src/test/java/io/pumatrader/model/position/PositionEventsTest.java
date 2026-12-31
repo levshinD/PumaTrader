@@ -47,14 +47,14 @@ class PositionEventsTest {
                 .positionId("P-001").commission(Money.of(2.0, Currency.USD)).build();
     }
 
-    private static Position position() {
-        return new Position(audusdSim(), initialFill());
+    private static MutablePosition position() {
+        return new MutablePosition(audusdSim(), initialFill());
     }
 
     @Test
     void openedCreate() {
         OrderFilled fill = initialFill();
-        Position position = new Position(audusdSim(), fill);
+        MutablePosition position = new MutablePosition(audusdSim(), fill);
 
         PositionOpened event = PositionOpened.create(position, fill, EVENT_ID, 3_000_000_000L);
 
@@ -82,7 +82,7 @@ class PositionEventsTest {
     void openedRealizedPnlUsesSettlementCurrency() {
         OrderFilled fill = spec(btcusdBybit()).positionId("P-001").lastQty("100000")
                 .lastPx("10500.0").currency(Currency.USD).commission("0.01 BTC").build();
-        Position position = new Position(btcusdBybit(), fill);
+        MutablePosition position = new MutablePosition(btcusdBybit(), fill);
 
         PositionOpened event = PositionOpened.create(position, fill, EVENT_ID, 0);
 
@@ -168,7 +168,7 @@ class PositionEventsTest {
     /** A closed position's event carries the closing order, close time and duration. */
     @Test
     void closedCreateAfterClose() {
-        Position position = position();
+        MutablePosition position = position();
         OrderFilled closing = spec(audusdSim()).clientOrderId("O-CLOSE").tradeId("T-002")
                 .side(OrderSide.SELL).lastQty("100").lastPx("0.8100").ts(4_000_000_000L)
                 .positionId("P-001").commission("0 USD").build();

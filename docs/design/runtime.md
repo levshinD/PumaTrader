@@ -35,7 +35,7 @@ The bus calls subscribers **synchronously**: `publish` returns after every handl
 
 ## The order handlers run in
 
-**Status: proposed.** This is the most important open point here ([question 1](open-questions.md)).
+**Status: decided, not built.** Exact rules: [`kernel.md`](../specs/kernel.md#settled-before-step-7c).
 
 Synchronous delivery causes a problem when a handler publishes something itself. Suppose event A goes to S1 and S2, and S1 responds by publishing B, which both also receive:
 
@@ -57,7 +57,7 @@ Engines still handle bus messages synchronously. Only the callbacks into user co
 
 This decides which order a strategy sends first, so it can change fills. Matching it is part of parity.
 
-A Java version needs only an `ArrayDeque` of pending callbacks, drained by the backtest loop or the live node at fixed points. It needs none of the machinery upstream has for Rust borrows.
+The Java version is one queue of pending callbacks, ordered by publication and then arrival, drained by the backtest loop or the live node at fixed points. It needs none of the machinery upstream has for Rust borrows.
 
 ## What a handler may assume
 
@@ -81,8 +81,8 @@ The engine's in-memory state. It is not a speed-up in front of a database, and n
 | Accounts | Planned, phase 3 |
 | Order books | Planned, phase 4 |
 
-- `Cache` can write; `CacheView` is its read-only interface. `ComponentBase` currently gives components the writable `Cache` ([question 6](open-questions.md)).
-- `CacheView` returns the **live** `Order` and `Position` objects. Calling `apply` on one from a strategy would corrupt the engine's state. The Javadoc forbids it, but the compiler does not (also question 6).
+- `Cache` can write; `CacheView` is its read-only interface, and the one `ComponentBase` gives components.
+- `CacheView` returns the **live** `Order` and `Position` objects, so one a strategy keeps goes on updating. Both types are read-only: only the engine and the cache use `MutableOrder` and `MutablePosition`, which can change them ([`kernel.md`](../specs/kernel.md#read-only-orders-and-positions)).
 - List queries come back sorted, so hash order never reaches output.
 
 ## Components

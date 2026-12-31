@@ -51,9 +51,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Lookups return null when there is nothing cached. Lists are unmodifiable copies; histories
  * are newest first, and every other list is sorted.
  *
- * <p>Orders and positions are the cached instances, not copies. Only the cache changes them
- * (through {@link Cache#updateOrder} and {@link Cache#updatePositionFromFill}): a component that
- * applies an event to one directly leaves the index out of step.
+ * <p>Orders and positions are read-only views of the cached instances, not copies: one that a
+ * component keeps shows later events. Only the cache changes them (through
+ * {@link Cache#updateOrder} and {@link Cache#updatePositionFromFill}). Never cast one to its
+ * mutable type: a change made directly leaves the cache's index out of step.
  */
 public interface CacheView {
 

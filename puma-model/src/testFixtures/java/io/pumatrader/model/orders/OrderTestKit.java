@@ -335,7 +335,7 @@ public final class OrderTestKit {
                 default -> throw new IllegalArgumentException("unsupported in 8a: " + kind);
             };
             if (reconciliation) {
-                order = (OrderBase) Order.fromInit(withReconciliation(order.initEvent()));
+                order = (OrderBase) MutableOrder.fromInit(withReconciliation(order.initEvent()));
             }
             if (submit) {
                 order.apply(event(order).account(new AccountId("ACCOUNT-001")).submitted());
@@ -372,7 +372,7 @@ public final class OrderTestKit {
 
     /** The order rebuilt from its own history. */
     public static OrderBase replay(Order order) {
-        return (OrderBase) Order.fromEvents(order.events());
+        return (OrderBase) MutableOrder.fromEvents(order.events());
     }
 
     /** {@code init} as reconciliation would have created it. */
@@ -399,13 +399,13 @@ public final class OrderTestKit {
     }
 
     /** Upstream's {@code TestOrderStubs::make_accepted_order}. */
-    public static <T extends Order> T accepted(T order) {
+    public static <T extends MutableOrder> T accepted(T order) {
         order.apply(event(order).account(ACCOUNT_ID).venueOrderId("V-001").accepted());
         return order;
     }
 
     /** Upstream's {@code TestOrderStubs::make_filled_order}. */
-    public static <T extends Order> T filled(T order, LiquiditySide liquiditySide) {
+    public static <T extends MutableOrder> T filled(T order, LiquiditySide liquiditySide) {
         accepted(order);
         order.apply(fill(order).liquiditySide(liquiditySide).build());
         return order;

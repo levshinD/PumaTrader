@@ -181,13 +181,14 @@ class OrderFactoryTest {
     @ParameterizedTest
     @CsvSource({"true, false", "false, true"})
     void marketOrder(boolean reduceOnly, boolean quoteQuantity) {
-        MarketOrder order = factory.market(BTCUSDT, OrderSide.BUY, QTY)
+        Order order = factory.market(BTCUSDT, OrderSide.BUY, QTY)
                 .timeInForce(TimeInForce.IOC)
                 .reduceOnly(reduceOnly)
                 .quoteQuantity(quoteQuantity)
                 .tags(List.of("entry"))
                 .build();
 
+        assertThat(order).isInstanceOf(MarketOrder.class);
         assertThat(order.instrumentId()).isEqualTo(BTCUSDT);
         assertThat(order.orderSide()).isEqualTo(OrderSide.BUY);
         assertThat(order.quantity()).isEqualTo(QTY);
@@ -204,7 +205,7 @@ class OrderFactoryTest {
 
     @Test
     void marketOrderPreservesPrimaryExecAlgorithmMetadata() {
-        MarketOrder order = factory.market(BTCUSDT, OrderSide.BUY, QTY)
+        Order order = factory.market(BTCUSDT, OrderSide.BUY, QTY)
                 .execAlgorithmId(new ExecAlgorithmId("TWAP"))
                 .execAlgorithmParams(Map.of("interval_secs", "10"))
                 .clientOrderId(id("O-PRIMARY"))
@@ -221,8 +222,9 @@ class OrderFactoryTest {
 
     @Test
     void limitOrder() {
-        LimitOrder order = factory.limit(BTCUSDT, OrderSide.BUY, QTY, px("50000.00")).build();
+        Order order = factory.limit(BTCUSDT, OrderSide.BUY, QTY, px("50000.00")).build();
 
+        assertThat(order).isInstanceOf(LimitOrder.class);
         assertThat(order.instrumentId()).isEqualTo(BTCUSDT);
         assertThat(order.orderSide()).isEqualTo(OrderSide.BUY);
         assertThat(order.quantity()).isEqualTo(QTY);
@@ -245,10 +247,11 @@ class OrderFactoryTest {
 
     @Test
     void stopMarketOrder() {
-        StopMarketOrder order = factory.stopMarket(BTCUSDT, OrderSide.SELL, QTY, px("45000.00"))
+        Order order = factory.stopMarket(BTCUSDT, OrderSide.SELL, QTY, px("45000.00"))
                 .triggerType(TriggerType.LAST_PRICE)
                 .build();
 
+        assertThat(order).isInstanceOf(StopMarketOrder.class);
         assertThat(order.instrumentId()).isEqualTo(BTCUSDT);
         assertThat(order.orderSide()).isEqualTo(OrderSide.SELL);
         assertThat(order.quantity()).isEqualTo(QTY);
@@ -258,11 +261,12 @@ class OrderFactoryTest {
 
     @Test
     void stopLimitOrder() {
-        StopLimitOrder order = factory
+        Order order = factory
                 .stopLimit(BTCUSDT, OrderSide.SELL, QTY, px("45100.00"), px("45000.00"))
                 .triggerType(TriggerType.LAST_PRICE)
                 .build();
 
+        assertThat(order).isInstanceOf(StopLimitOrder.class);
         assertThat(order.instrumentId()).isEqualTo(BTCUSDT);
         assertThat(order.orderSide()).isEqualTo(OrderSide.SELL);
         assertThat(order.quantity()).isEqualTo(QTY);
@@ -289,8 +293,8 @@ class OrderFactoryTest {
 
     @Test
     void createListFromPlainOrders() {
-        LimitOrder entry = factory.limit(BTCUSDT, OrderSide.BUY, QTY, px("50000.00")).build();
-        StopMarketOrder stop = factory.stopMarket(BTCUSDT, OrderSide.SELL, QTY, px("45000.00")).build();
+        Order entry = factory.limit(BTCUSDT, OrderSide.BUY, QTY, px("50000.00")).build();
+        Order stop = factory.stopMarket(BTCUSDT, OrderSide.SELL, QTY, px("45000.00")).build();
 
         OrderList list = factory.createList(List.of(entry, stop), 5);
 
@@ -343,7 +347,7 @@ class OrderFactoryTest {
     void restingOptions() {
         long expiry = 1_700_000_000_000_000_000L;
         InstrumentId index = InstrumentId.parse("BTC-INDEX.BINANCE");
-        StopLimitOrder order = factory
+        Order order = factory
                 .stopLimit(BTCUSDT, OrderSide.SELL, QTY, px("1.00"), px("2.00"))
                 .timeInForce(TimeInForce.GTD)
                 .expireTime(expiry)
@@ -398,8 +402,8 @@ class OrderFactoryTest {
     void aBuilderBuiltTwiceGivesTwoOrders() {
         LimitOrderBuilder builder = factory.limit(BTCUSDT, OrderSide.BUY, QTY, px("1.00"));
 
-        LimitOrder first = builder.execAlgorithmId(new ExecAlgorithmId("TWAP")).build();
-        LimitOrder second = builder.postOnly(true).build();
+        Order first = builder.execAlgorithmId(new ExecAlgorithmId("TWAP")).build();
+        Order second = builder.postOnly(true).build();
 
         assertThat(second.clientOrderId()).isNotEqualTo(first.clientOrderId());
         assertThat(second.initId()).isNotEqualTo(first.initId());

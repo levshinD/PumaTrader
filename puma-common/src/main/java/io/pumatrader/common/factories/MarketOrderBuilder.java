@@ -13,9 +13,10 @@ package io.pumatrader.common.factories;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.events.order.OrderInitialized;
 import io.pumatrader.model.orders.MarketOrder;
+import io.pumatrader.model.orders.Order;
 
 /** Builds a market order from an {@link OrderFactory}. */
-public final class MarketOrderBuilder extends FactoryOrderBuilder<MarketOrderBuilder, MarketOrder> {
+public final class MarketOrderBuilder extends FactoryOrderBuilder<MarketOrderBuilder> {
 
     MarketOrderBuilder(OrderFactory factory, OrderDraft draft) {
         super(factory, draft);
@@ -32,7 +33,7 @@ public final class MarketOrderBuilder extends FactoryOrderBuilder<MarketOrderBui
     }
 
     @Override
-    MarketOrder fromInit(OrderInitialized init) {
+    Order fromInit(OrderInitialized init) {
         return MarketOrder.fromInit(init);
     }
 }

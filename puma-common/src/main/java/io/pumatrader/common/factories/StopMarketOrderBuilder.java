@@ -13,12 +13,13 @@ package io.pumatrader.common.factories;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.enums.TriggerType;
 import io.pumatrader.model.events.order.OrderInitialized;
+import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.StopMarketOrder;
 import java.util.Objects;
 
 /** Builds a stop-market order from an {@link OrderFactory}. */
 public final class StopMarketOrderBuilder
-        extends RestingOrderBuilder<StopMarketOrderBuilder, StopMarketOrder> {
+        extends RestingOrderBuilder<StopMarketOrderBuilder> {
 
     StopMarketOrderBuilder(OrderFactory factory, OrderDraft draft) {
         super(factory, draft);
@@ -41,7 +42,7 @@ public final class StopMarketOrderBuilder
     }
 
     @Override
-    StopMarketOrder fromInit(OrderInitialized init) {
+    Order fromInit(OrderInitialized init) {
         return StopMarketOrder.fromInit(init);
     }
 }

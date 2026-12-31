@@ -28,6 +28,7 @@ import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.TraderId;
 import io.pumatrader.model.identifiers.VenueOrderId;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.orders.OrderTestKit;
@@ -218,7 +219,7 @@ class TradingCommandsTest {
     /** The definition is the order as it is now, not the one it started with. */
     @Test
     void fromOrderTakesTheOrdersCurrentFields() {
-        Order order = OrderTestKit.accepted(OrderTestKit.limit()
+        MutableOrder order = OrderTestKit.accepted(OrderTestKit.limit()
                 .clientOrderId("O-002")
                 .price("1.00000")
                 .quantity("10")
