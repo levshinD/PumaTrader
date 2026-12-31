@@ -81,6 +81,10 @@ Typed channels in step 4: `QuoteTick`, `TradeTick`, `Bar`, `MarkPriceUpdate`, `I
 - Endpoints: `DataEngine.execute`, `.queue_execute`, `.process`, `.process_data`, `.response`; `ExecEngine.execute`, `.queue_execute`, `.process`, `.reconcile_execution_report`; `RiskEngine.execute`, `.queue_execute`, `.process`; `OrderEmulator.execute`; `Portfolio.update_account`, `Portfolio.update_order`.
 - Later phases add their own: book topics and patterns (phase 4), reconciliation and connection-state topics (phase 5), pipeline and custom data topics (phase 6), option greeks and chains (phase 7), signals (phase 8).
 
+### Publications and queued callbacks
+
+Each publish, response and time event is one publication (upstream's `PublicationScope`), covering the tap and every handler it reaches. A send opens none. The bus holds the kernel's `CallbackQueue` (`callbacks()`), which runs queued callbacks in the order of their publications ([`kernel.md`](kernel.md#queued-callbacks)). Handlers on the bus still run at once; only actors and strategies queue what they receive. While the queue is off, the bus numbers nothing and a publish allocates nothing.
+
 ### Threads
 
 The bus is owned by the kernel and passed to components, not held in a thread-local. It has no locks. The first call binds it to its thread, and a Java `assert` checks the thread on every call after that (assertions are on in tests).
@@ -89,7 +93,6 @@ The bus is owned by the kernel and passed to components, not held in a thread-lo
 
 - External backing, codecs, `BusMessage`, streaming types and type filters (phase 6).
 - Python handlers (step 8).
-- `PublicationScope`, upstream's hook into queued actor callbacks (`actor/dispatch.rs`, 5,272 lines). It joins with the callback queue, in the step before 7c ([`kernel.md`](kernel.md#settled-before-step-7c)).
 - The DeFi channels, and the option-chain owner handlers (phase 7).
 
 ## Java shape

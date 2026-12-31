@@ -125,7 +125,7 @@ Tests: `actor/tests.rs` (197) and `registry.rs` (14), `access.rs` (11): port the
 
 Upstream's step 6 is about three times what this spec first assumed: `component.rs` (32 tests), `actor/tests.rs` (196), `registry.rs` (31) and `dispatch.rs` (92). It is split like step 5 (decided 2026-12-27): 6a is the lifecycle, the component registry and logging; the actor follows in three steps, 6b to 6d (below).
 
-Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Handlers are called directly for now. Upstream's backtest and live runtimes queue the callbacks of every actor and strategy, Rust and Python alike, so the queue is ported in its own step before 7c ([below](#settled-before-step-7c)). `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
+Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Handlers were called directly until the callback queue was built. Upstream's backtest and live runtimes queue the callbacks of every actor and strategy, Rust and Python alike, so the queue is ported in its own step before 7c ([below](#settled-before-step-7c)). `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
 
 Behaviour (`component.rs`, `enums.rs`):
 
@@ -280,7 +280,7 @@ Out of scope, with their tests:
 - Books (phase 4); signals, queue and socket state (phase 5); instrument status and close (phase 5); option greeks and chains (phase 7).
 - Custom data, `publishData` and `subscribeData`: with `DataType` and `CustomData` (step 6b, out of scope).
 - Synthetic instruments (`addSynthetic`) and spread routes (phase 7), DeFi, bar warm-up and indicators (phase 8).
-- Queued delivery (its own step before 7c), `detach` (step 8), and Python.
+- `detach` (step 8), and Python.
 
 Tests from `actor/tests.rs` (48 of 196), with a test actor that records what it receives and a recording endpoint on `DataEngine.queue_execute`:
 
@@ -368,7 +368,7 @@ Tests (35 ported, 1 skipped from `requests.rs`; the rest of `registry.rs` and `a
   - `test_request_envelopes_preserve_handler_and_allow_completion_chaining`, `test_request_group_preserves_payload_and_terminal_order` (2 cases), `test_request_group_cleanup_preserves_unrelated_bus_handler`, `test_request_group_cleanup_during_delivery` (4 cases)
   - `test_request_group_chains_through_sync_command_queue`: Java has no data command queue yet, so the recording endpoint is the queue, and each drain answers the requests queued before it began
   - `test_request_handler_lifecycle` (4 cases), `test_failed_retirement_request_cleanup` (3 cases, released through the `ComponentRegistry`)
-  - Skipped (8): book snapshot, deltas and depth requests (3), `test_request_data` and `test_handle_data_response_preserves_custom_data_payload_shape` (custom data), and the queued-delivery and missing-route tests `test_queued_delivery_runs_a_response_in_publication_order`, `test_queued_delivery_drops_a_response_for_a_cleared_request` and `test_response_for_a_missing_actor_logs_its_route` (step 8; Java handlers capture the actor, so there is no route to miss).
+  - Skipped (8): book snapshot, deltas and depth requests (3), `test_request_data` and `test_handle_data_response_preserves_custom_data_payload_shape` (custom data), the two queued-delivery response tests (ported later with the [callback queue](#queued-callbacks)), and `test_response_for_a_missing_actor_logs_its_route` (step 8; Java handlers capture the actor, so there is no route to miss).
 - `requests.rs` (4 of 5), in `ActorRequestsTest`: `groups_wait_for_all_children_and_preserve_failure_order`, `completed_children_remain_joinable_and_scopes_defer_notifications`, `invalid_group_has_no_effects` (3 cases), `clear_invalidates_scopes_and_discards_ready_groups`. Skipped: `replacement_lifecycle_rejects_old_response_scope` (Rust's `Clone` of the lifecycle; nothing copies it in Java).
 - Registry (14), in `ComponentRegistryLookupTest`:
   - `actor/tests.rs` (4): `test_register_and_get` (2 cases), `test_get_nonexistent`, `test_get_actor_unchecked_panic`, `test_get_actor_unchecked_mutate`
@@ -453,11 +453,11 @@ A scripted session on `TestClock`: instruments loaded, a strategy subscribed to 
 
 ## Settled before step 7c
 
-Decided on 2026-12-29, from upstream at `3bc9d273`. Order of work: read-only orders and positions (built), the callback queue, then 7c.
+Decided on 2026-12-29, from upstream at `3bc9d273`. Order of work: read-only orders and positions (built), the callback queue (built), then 7c.
 
 ### Queued callbacks
 
-**Status: not built.**
+**Status: built**, and off by default. No runtime turns it on yet (phases 4 and 5).
 
 Upstream enters `QueuedCallbackScope` for the whole of a backtest's `run` and `end` (`crates/backtest/src/engine.rs`) and of a live run (`crates/live/src/node/mod.rs`). Neither crate is in the sparse checkout. Queueing decides which order a strategy sends first, so it can change fills and is part of parity.
 
@@ -466,7 +466,23 @@ Upstream enters `QueuedCallbackScope` for the whole of a backtest's `run` and `e
 - Callbacks run in order of publication, then of arrival. A handler that comes after a nested publish joins its own, earlier publication, so the queue inserts by that key; appending to an `ArrayDeque` is not enough.
 - One callback finishes before the next starts, and callbacks queued meanwhile wait their turn.
 - An entry is bound to the component's registration and lifecycle generation. If the component was removed or replaced, the entry is dropped. If its lifecycle has changed since, its hooks are skipped, but internal work that applies in every state (cancelling GTD timers) still runs.
-- Upstream's limit on deliveries in one chain (1,048,576) is kept, to end a run that feeds itself. Its borrow checks and memory accounting are not ported.
+- Upstream's limit on deliveries in one chain (1,048,576) is kept, to end a run that feeds itself, and so is its limit of 65,536 pending callbacks, counting the running one (added on 2026-12-30). Its borrow checks and memory accounting are not ported.
+
+Java shape:
+
+- `CallbackQueue` (in `common.msgbus`) belongs to the kernel, which passes it to the `MessageBus`. `setQueued` turns it on or off, and is refused while callbacks are pending or a publication is open. `drain(budget)` runs up to that many callbacks and returns whether any are left. It is refused inside a publication or another drain.
+- `ComponentBase.deliver` binds a message to the component's registration and lifecycle count, and queues it. `DataActor`'s bus handlers and its default timer handler go through it. A timer with its own callback runs at once, as upstream. The public `handle*` methods stay direct.
+- Data and timer hooks are skipped if the component is not running, or its state changed after the message arrived, even if it is running again. Responses are delivered in any state, unless the request was cleared.
+- The binding starts with the `ComponentRegistry`: removing, replacing or registering a component again drops what is queued for it. What arrives after a removal is logged (`Actor X not found for quote handling`) and not queued. A component that was never in the registry is delivered to as usual.
+- Going over a limit does not throw where it happens. The queue takes and runs nothing more, and `drain` throws `CallbackQueueException` with upstream's message until `clear()`.
+- **Difference from upstream:** an `Error` that escapes a publication fails the queue, as a Rust panic does. A `RuntimeException` does not, because the publisher may handle it. Anything that escapes a callback itself fails the queue. Hook exceptions never do, because `DataActor` logs them.
+
+Tests:
+
+- `CallbackQueueTest`: 13 tests taken from `dispatch.rs`, two of which cover two upstream tests each, and three added ones. `CallbackQueuePropertiesTest` is upstream's `prop_delivery_follows_publication_order_for_every_drain_budget`.
+- `DataActorQueuedDeliveryTest`: from `actor/tests.rs`, `test_queued_delivery_runs_route_handlers_at_the_drain`, `…_reserves_nothing_for_a_missing_actor`, `…_skips_the_hook_after_a_lifecycle_change`, `…_runs_a_response_in_publication_order`, `…_drops_a_response_for_a_cleared_request` and `test_reentrant_signal_publication_preserves_callback_order` (with quotes); from `registry.rs`, the registration half of `owned_delivery_waits_for_access_and_cancels_same_allocation_registration`; and four added ones.
+- Skipped from `dispatch.rs`: byte accounting and storage reuse; reserved, cancelled and busy slots; Rust borrows, destructors and thread exit; Python; and chains carried through queued data and trading commands, which come with the engines' command queues (phase 3).
+- Skipped from `actor/tests.rs`: `test_queued_delivery_charges_the_payload_heap` (byte accounting) and `test_queued_delivery_restores_running_state_when_a_stale_delivery_unwinds` (needs indicators), and the bar warm-up tests (phase 8).
 
 ### Read-only orders and positions
 

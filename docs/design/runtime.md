@@ -35,7 +35,7 @@ The bus calls subscribers **synchronously**: `publish` returns after every handl
 
 ## The order handlers run in
 
-**Status: decided, not built.** Exact rules: [`kernel.md`](../specs/kernel.md#settled-before-step-7c).
+**Status: queue built, off by default.** The backtest and live runtimes will turn it on (phases 4 and 5). Exact rules: [`kernel.md`](../specs/kernel.md#queued-callbacks).
 
 Synchronous delivery causes a problem when a handler publishes something itself. Suppose event A goes to S1 and S2, and S1 responds by publishing B, which both also receive:
 
@@ -57,11 +57,11 @@ Engines still handle bus messages synchronously. Only the callbacks into user co
 
 This decides which order a strategy sends first, so it can change fills. Matching it is part of parity.
 
-The Java version is one queue of pending callbacks, ordered by publication and then arrival, drained by the backtest loop or the live node at fixed points. It needs none of the machinery upstream has for Rust borrows.
+The Java version, `CallbackQueue`, is one queue of pending callbacks, ordered by publication and then arrival. The backtest loop and the live node will drain it at fixed points. It needs none of the machinery upstream has for Rust borrows.
 
 ## What a handler may assume
 
-These are upstream's rules, and they hold once callbacks are queued:
+These are upstream's rules, and they hold while callbacks are queued:
 
 - **The cache is never behind the event.** Engines update it before publishing.
 - **The cache may be ahead of the event.** An order can be accepted and filled in one step, so `onOrderAccepted` can find it already filled.

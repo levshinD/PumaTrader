@@ -14,12 +14,14 @@ import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.cache.CacheView;
 import io.pumatrader.common.logging.ComponentLogger;
 import io.pumatrader.common.logging.LogSink;
+import io.pumatrader.common.msgbus.CallbackQueue;
 import io.pumatrader.common.msgbus.MessageBus;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.Clock;
 import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
 import java.util.Objects;
+import java.util.function.Consumer;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -39,6 +41,12 @@ public abstract class ComponentBase implements Component {
     private @Nullable MessageBus msgbus;
     private @Nullable UuidSource uuids;
     private @Nullable ComponentLogger log;
+    /** Counts the state transitions, so a queued callback can tell that one has happened. */
+    private int lifecycle;
+    /** Counts the times the registry has removed or replaced the component. */
+    private int removals;
+    private boolean removed;
+    private boolean staleDelivery;
 
     /** A component with {@code componentId}, in {@code PRE_INITIALIZED}. */
     protected ComponentBase(ComponentId componentId) {
@@ -191,6 +199,64 @@ public abstract class ComponentBase implements Component {
 
     private void transition(ComponentTrigger trigger) {
         state = state.transition(trigger);
+        lifecycle++;
+    }
+
+    // -- Delivery --------------------------------------------------------------------------------
+
+    /**
+     * Passes {@code message} to {@code handler}: at once, or through the bus's
+     * {@link CallbackQueue} when it is on ({@code deliver_actor}).
+     *
+     * <p>A queued message belongs to the component's registration, so it is dropped if the
+     * registry has removed or replaced the component by the time it runs. If the component's
+     * state has changed since it arrived, the handler still runs, with {@link #skipsHooks()}
+     * true. A message that arrives after the removal is logged and not queued.
+     *
+     * @param route what the message is, for the log
+     */
+    protected final <T> void deliver(String route, T message, Consumer<? super T> handler) {
+        CallbackQueue callbacks = msgbus().callbacks();
+        if (!callbacks.isQueued()) {
+            handler.accept(message);
+            return;
+        }
+        if (removed) {
+            log().error("Actor " + componentId + " not found for " + route + " handling");
+            return;
+        }
+        int arrivalLifecycle = lifecycle;
+        int arrivalRemovals = removals;
+        callbacks.add(() -> {
+            if (removals != arrivalRemovals) {
+                return;
+            }
+            staleDelivery = lifecycle != arrivalLifecycle;
+            try {
+                handler.accept(message);
+            } finally {
+                staleDelivery = false;
+            }
+        });
+    }
+
+    /**
+     * Whether data and timer hooks must be skipped: the component is not running, or its state
+     * has changed since the queued message being delivered arrived ({@code stale_delivery}).
+     */
+    protected final boolean skipsHooks() {
+        return staleDelivery || notRunning();
+    }
+
+    /** Called by the registry when it takes the component in. */
+    final void onRegistered() {
+        removed = false;
+    }
+
+    /** Called by the registry when it removes or replaces the component. */
+    final void onRemoved() {
+        removed = true;
+        removals++;
     }
 
     /** Releases nothing; a component that subscribes overrides this. */

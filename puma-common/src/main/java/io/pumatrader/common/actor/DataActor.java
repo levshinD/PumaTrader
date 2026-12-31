@@ -148,16 +148,22 @@ public abstract class DataActor extends ComponentBase {
         super.register(traderId, clock, cache, msgbus, uuids, logSink);
         String id = componentId().value();
         handlers = new Handlers(
-                Handler.of(id + ".quotes", this::handleQuote),
-                Handler.of(id + ".trades", this::handleTrade),
-                Handler.of(id + ".bars", this::handleBar),
-                Handler.of(id + ".mark_prices", this::handleMarkPrice),
-                Handler.of(id + ".index_prices", this::handleIndexPrice),
-                Handler.of(id + ".funding_rates", this::handleFundingRate),
-                Handler.of(id + ".instruments", this::handleInstrument),
-                Handler.of(id + ".responses", this::handleResponse));
-        clock.registerDefaultHandler(this::handleTimeEvent);
+                handler(id + ".quotes", "quote", this::handleQuote),
+                handler(id + ".trades", "trade", this::handleTrade),
+                handler(id + ".bars", "bar", this::handleBar),
+                handler(id + ".mark_prices", "mark price", this::handleMarkPrice),
+                handler(id + ".index_prices", "index price", this::handleIndexPrice),
+                handler(id + ".funding_rates", "funding rate", this::handleFundingRate),
+                handler(id + ".instruments", "instrument", this::handleInstrument),
+                handler(id + ".responses", "response", this::handleResponse));
+        Consumer<TimeEvent> timeEvents = this::handleTimeEvent;
+        clock.registerDefaultHandler(event -> deliver("time event", event, timeEvents));
         initialize();
+    }
+
+    /** A bus handler that delivers to {@code consumer}, through the callback queue when on. */
+    private <T> Handler<T> handler(String id, String route, Consumer<T> consumer) {
+        return Handler.of(id, message -> deliver(route, message, consumer));
     }
 
     // -- Hooks -----------------------------------------------------------------------------------
@@ -227,7 +233,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a time event to {@link #onTimeEvent} while running. */
     public final void handleTimeEvent(TimeEvent event) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -239,7 +245,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a quote to {@link #onQuote} while running. */
     public final void handleQuote(QuoteTick quote) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -251,7 +257,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a trade to {@link #onTrade} while running. */
     public final void handleTrade(TradeTick trade) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -263,7 +269,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a bar to {@link #onBar} while running. */
     public final void handleBar(Bar bar) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -275,7 +281,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a mark price to {@link #onMarkPrice} while running. */
     public final void handleMarkPrice(MarkPriceUpdate markPrice) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -287,7 +293,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes an index price to {@link #onIndexPrice} while running. */
     public final void handleIndexPrice(IndexPriceUpdate indexPrice) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -299,7 +305,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a funding rate to {@link #onFundingRate} while running. */
     public final void handleFundingRate(FundingRateUpdate fundingRate) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -311,7 +317,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes an instrument to {@link #onInstrument} while running. */
     public final void handleInstrument(Instrument instrument) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
