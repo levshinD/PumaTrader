@@ -3,7 +3,7 @@
 Phase 2. Modules: `puma-core` (clock and timers), `puma-common` (message bus, cache, component lifecycle, actor, logging), `puma-trading` (`Strategy`).
 Upstream: NautilusTrader `develop` @ `3bc9d273`, checked out at `~/src/nautilus_trader`. The checkout is sparse (`core`, `model`, `common`, `execution`); step 7 adds `crates/trading` at the same commit.
 
-The Python strategy host has its own spec, `python-host.md`, written at the start of step 8.
+The Python strategy host has its own spec, [`python-host.md`](python-host.md).
 
 ## Phase 2 checks (from the plan)
 
@@ -32,7 +32,8 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 7b | `puma-common` | `OrderFactory`: market, limit, stop-market and stop-limit orders, order lists and brackets; order lists in the `Cache` |
 | 7c | `puma-trading` | `Strategy` core: config and IDs, order commands sent to a recording stub endpoint, pending update and cancel marking, cancel all, close position, queries, event dispatch |
 | 7d | `puma-trading` | `Strategy` GTD expiry timers, market exit and managed stop |
-| 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
+| 8a | `puma-python` | Jep host, and a quote in to a market order out ([`python-host.md`](python-host.md)) |
+| 8b | `puma-python` | The rest of the `pumatrader` strategy API |
 | 9 | `puma-testkit` | Determinism replay test |
 
 ## Rust sources
@@ -112,7 +113,7 @@ Component lifecycle (`component.rs`):
 
 Actor (`actor/`):
 
-- An `Actor` is a component with an ID, a clock, the bus and the cache. It subscribes to data and events (quotes, trades, bars, mark, index and funding prices, instruments, order and position events, time events) and receives them through handlers (`onQuoteTick`, `onTradeTick`, `onBar`, `onOrderEvent`, `onPositionEvent`, `onTimeEvent`, and so on). Subscribing sends a subscribe command to the data engine endpoint and subscribes the actor's handler to the topic.
+- An `Actor` is a component with an ID, a clock, the bus and the cache. It subscribes to data and events (quotes, trades, bars, mark, index and funding prices, instruments, order and position events, time events) and receives them through handlers (`onQuote`, `onTrade`, `onBar`, `onOrderEvent`, `onPositionEvent`, `onTimeEvent`, and so on). Subscribing sends a subscribe command to the data engine endpoint and subscribes the actor's handler to the topic.
 - Handlers run only while the actor is running, as upstream; data arriving in other states is dropped.
 - `registry.rs` (the actor registry and access by ID) and `access.rs`: port the behaviour, with the registry owned by the kernel. Step 6d serves it from the 6a `ComponentRegistry` (below).
 - Requests for historical data (`requests.rs`) are recorded and routed to the data engine endpoint; the data engine is not ported in phase 2, so the tests use a stub endpoint.

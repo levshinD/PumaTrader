@@ -1,0 +1,7 @@
+# The packages in the engine's own Python environment. After a change, regenerate the lock file:
+#   uv pip compile puma-python/requirements.in --python-version 3.13 --universal --generate-hashes -o puma-python/requirements.txt
+# The Jep version must equal the one in gradle/libs.versions.toml.
+jep==4.4.0
+numpy==2.6.0
+# Jep is built from source with this.
+setuptools

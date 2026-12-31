@@ -1,6 +1,6 @@
 # Strategies and the Python host
 
-**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). The Python host comes next. It will have its own spec, `python-host.md`.
+**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). The Python host runs strategies that take quotes and submit market orders; the rest of the Python API comes next ([`python-host.md`](../specs/python-host.md)).
 
 ## Actors and strategies
 
@@ -14,7 +14,7 @@ A strategy overrides the handlers it needs:
 | Handler | Called when |
 | --- | --- |
 | `onStart`, `onStop` | The strategy starts or stops. Subscribe in `onStart` |
-| `onQuoteTick`, `onTradeTick`, `onBar` | Subscribed market data arrives |
+| `onQuote`, `onTrade`, `onBar` | Subscribed market data arrives |
 | `onOrderFilled`, `onPositionOpened` and so on, one per event type | One of its orders or positions changes |
 | `onOrderEvent`, `onPositionEvent` | The same, for every type, after the specific handler |
 | `onTimeEvent` | A timer or alert fires |
@@ -49,7 +49,7 @@ flowchart LR
         end
     end
     engine -->|event| host
-    host -->|on_quote_tick| package
+    host -->|on_quote| package
     package --> user
     user -->|submit_order| package
     package -->|Java call| host
@@ -64,12 +64,15 @@ flowchart LR
 
 Design points:
 
-- **Same names as NautilusTrader** (`on_quote_tick`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
+- **Same names as NautilusTrader** (`on_quote`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
 - **Prices, quantities and money cross as exact values,** never as Python floats.
 - **One interpreter, one thread.** Jep ties an interpreter to the thread that created it, so the engine thread must create it, use it and close it.
-- **A Python exception must not vanish.** It should surface as a Java exception naming the strategy and handler.
+- **A Python exception does not vanish.** It becomes a Java exception that names the strategy and handler and holds the Python traceback. In an event handler it is logged and the run continues; in `on_start` it reaches the caller. `SystemExit` is treated the same way and does not end the engine.
+- **A callback costs about 2 µs,** and a handler that submits an order about 20 µs. A handler the strategy does not override is never called.
 
-To check in phase 2: Jep on Java 25, the cost of one callback, and whether book updates need batching.
+Two things the engine cannot prevent: a strategy that reads the system time or unseeded random numbers does not repeat exactly, and a crash in a native package ends the whole engine.
+
+To check in phase 4: whether book updates need batching.
 
 ## Sources
 

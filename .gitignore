@@ -43,6 +43,7 @@ bin/
 .DS_Store
 ### Oracle (NautilusTrader comparison engine) ###
 oracle/.venv/
+puma-python/.venv/
 oracle/output/
 __pycache__/
 

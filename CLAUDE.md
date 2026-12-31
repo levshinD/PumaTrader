@@ -133,6 +133,8 @@ Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and 
 ./gradlew parityTest                 # backtest parity against NautilusTrader
 ```
 
+- The build needs [uv](https://docs.astral.sh/uv/), Python 3.13 and a C compiler: Gradle creates the
+  engine's own Python environment in `puma-python/.venv` from the hashed `requirements.txt`.
 - The oracle is the NautilusTrader v2 release candidate in a separate Python 3.13 environment under
   `oracle/`, set up with `uv pip install --pre nautilus_trader`. Never install it into the Jep environment.
 

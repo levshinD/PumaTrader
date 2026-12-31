@@ -130,12 +130,29 @@ public record StrategyConfig(
      * @throws IllegalArgumentException if the parts do not make a valid strategy ID
      */
     StrategyId strategyIdFor(Class<?> type) {
+        return strategyIdFor(nameOf(type));
+    }
+
+    private StrategyId strategyIdFor(String name) {
         String tag = StrategyId.normalizeOrderIdTag(orderIdTag).orElse(null);
         if (strategyId == null) {
-            return new StrategyId(nameOf(type) + "-" + (tag == null ? FIRST_ORDER_ID_TAG : tag));
+            return new StrategyId(name + "-" + (tag == null ? FIRST_ORDER_ID_TAG : tag));
         }
         return tag == null || strategyId.tag().equals(tag) ? strategyId
                 : new StrategyId(strategyId + "-" + tag);
+    }
+
+    /**
+     * This config with the ID of a strategy called {@code name}, for a strategy that is not named
+     * after its Java class, such as one written in Python.
+     *
+     * @throws IllegalArgumentException if the parts do not make a valid strategy ID
+     */
+    public StrategyConfig named(String name) {
+        return new StrategyConfig(strategyIdFor(name), orderIdTag, useUuidClientOrderIds,
+                useHyphensInClientOrderIds, omsType, manageContingentOrders, manageGtdExpiry,
+                manageStop, marketExitIntervalMs, marketExitMaxAttempts, marketExitTimeInForce,
+                marketExitReduceOnly, logEvents, logCommands, logRejectedDuePostOnlyAsWarning);
     }
 
     /** The actor config of a strategy of class {@code type}. */
