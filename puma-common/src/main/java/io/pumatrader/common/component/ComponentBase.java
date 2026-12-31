@@ -22,6 +22,7 @@ import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
 import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -47,6 +48,14 @@ public abstract class ComponentBase implements Component {
     private int removals;
     private boolean removed;
     private boolean staleDelivery;
+
+    /**
+     * A component whose ID depends on its class, for a component that takes its name from it.
+     * The class is all the function sees, because the component is not built yet.
+     */
+    protected ComponentBase(Function<Class<?>, ComponentId> componentId) {
+        this.componentId = Objects.requireNonNull(componentId.apply(getClass()), "componentId");
+    }
 
     /** A component with {@code componentId}, in {@code PRE_INITIALIZED}. */
     protected ComponentBase(ComponentId componentId) {
@@ -139,6 +148,7 @@ public abstract class ComponentBase implements Component {
     @Override
     public final void start() {
         transition(ComponentTrigger.START);
+        beforeStart();
         onStart();
         transition(ComponentTrigger.START_COMPLETED);
     }
@@ -264,6 +274,12 @@ public abstract class ComponentBase implements Component {
     public void releaseSubscriptions() {}
 
     // -- Hooks -----------------------------------------------------------------------------------
+
+    /**
+     * Runs on start, before {@link #onStart()}. For work of the framework that a user's
+     * {@code onStart} must not be able to skip; a base class that uses it makes it final.
+     */
+    protected void beforeStart() {}
 
     /** Runs on start. The default logs upstream's warning that it was not overridden. */
     protected void onStart() {

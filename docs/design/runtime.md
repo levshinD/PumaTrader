@@ -87,7 +87,7 @@ The engine's in-memory state. It is not a speed-up in front of a database, and n
 
 ## Components
 
-**Status: built**, except actors (phase 2 step 6b). Exact behaviour: [`kernel.md`](../specs/kernel.md).
+**Status: built.** Exact behaviour: [`kernel.md`](../specs/kernel.md).
 
 Actors and strategies share one lifecycle, with allowed moves held in a table. The main path:
 
@@ -116,7 +116,8 @@ stateDiagram-v2
 - If a hook throws, the component stays in the in-between state. `dispose` is the exception: it moves to `FAULTED`, so the component can still be removed.
 - `ComponentRegistry` holds a trader's components by ID and drives their lifecycle. It refuses a call on a component whose previous call is still running.
 - Each component logs through its own `ComponentLogger`, which takes its timestamps from the component's clock.
-- Planned with the actor: only running components receive data and events.
+- Only running components receive data and events in their hooks.
+- A strategy restores its order ID counts from the cache at every start, before `onStart`, so it never uses an ID twice.
 
 ## Performance
 
