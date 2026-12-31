@@ -49,10 +49,11 @@ import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.CryptoPerpetual;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderException;
 import io.pumatrader.model.orders.OrderTestKit;
-import io.pumatrader.model.position.Position;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.types.Quantity;
 import java.util.HashMap;
 import java.util.List;
@@ -78,22 +79,22 @@ class CacheOrdersTest {
 
     private final Cache cache = new Cache();
 
-    private static Order limit(String clientOrderId) {
+    private static MutableOrder limit(String clientOrderId) {
         return OrderTestKit.limit().instrumentId(AUDUSD).clientOrderId(clientOrderId)
                 .side(OrderSide.BUY).price("1.00000").quantity("100000").build();
     }
 
-    private static Order limit() {
+    private static MutableOrder limit() {
         return OrderTestKit.limit().instrumentId(AUDUSD).side(OrderSide.BUY).price("1.00000")
                 .quantity("100000").build();
     }
 
-    private static Order market(String clientOrderId) {
+    private static MutableOrder market(String clientOrderId) {
         return OrderTestKit.market().instrumentId(AUDUSD).clientOrderId(clientOrderId)
                 .side(OrderSide.BUY).quantity("100000").build();
     }
 
-    private static Order emulatedStop() {
+    private static MutableOrder emulatedStop() {
         return OrderTestKit.order(OrderType.STOP_MARKET).instrumentId(AUDUSD).side(OrderSide.BUY)
                 .quantity("100000").triggerPrice("1.00010")
                 .emulationTrigger(TriggerType.LAST_PRICE).build();
@@ -107,7 +108,7 @@ class CacheOrdersTest {
 
     @Test
     void addEmulatedOrderIndexesInOrdersEmulated() {
-        Order order = emulatedStop();
+        MutableOrder order = emulatedStop();
 
         cache.addOrder(order, null, null, false);
 
@@ -117,7 +118,7 @@ class CacheOrdersTest {
 
     @Test
     void addNonEmulatedOrderNotInOrdersEmulated() {
-        Order order = limit();
+        MutableOrder order = limit();
 
         cache.addOrder(order, null, null, false);
 
@@ -129,7 +130,7 @@ class CacheOrdersTest {
     void addOrderIndexesAcceptedSnapshot() {
         VenueOrderId venueOrderId = new VenueOrderId("V-INSERT-ACCEPTED");
         AccountId accountId = new AccountId("SIM-ACCEPTED");
-        Order order = limit("O-INSERT-ACCEPTED");
+        MutableOrder order = limit("O-INSERT-ACCEPTED");
         ClientOrderId clientOrderId = order.clientOrderId();
         accept(order, accountId, venueOrderId);
 
@@ -148,7 +149,7 @@ class CacheOrdersTest {
         VenueOrderId historicalId = new VenueOrderId("V-OWNED");
         VenueOrderId currentId = new VenueOrderId("V-CURRENT");
         cache.addVenueOrderId(ownerId, historicalId, false);
-        Order order = limit("O-CLAIMANT");
+        MutableOrder order = limit("O-CLAIMANT");
         accept(order, SIM_001, historicalId);
         order.apply(event(order).venueOrderId(currentId).account(SIM_001)
                 .quantity(order.quantity()).price(order.price()).updated());
@@ -169,12 +170,12 @@ class CacheOrdersTest {
 
     @Test
     void addOrderReplaceExistingOverwritesValue() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         cache.updateOrderPendingCancelLocal(order);
 
-        Order replacement = replay(order);
+        MutableOrder replacement = replay(order);
         replacement.setPositionId(new PositionId("P-NEW"));
         cache.addOrder(replacement, null, null, true);
 
@@ -188,7 +189,7 @@ class CacheOrdersTest {
 
     @Test
     void addOrderRefusesADuplicateWithoutReplaceExisting() {
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
 
         assertThatThrownBy(() -> cache.addOrder(replay(order), null, null, false))
@@ -201,7 +202,7 @@ class CacheOrdersTest {
     @Test
     void addOrderWithAccountIdPopulatesAccountIndex() {
         AccountId accountId = new AccountId("SIM-001");
-        Order order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
+        MutableOrder order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
                 .quantity("100000").build();
         submit(order, accountId);
         ClientOrderId clientOrderId = order.clientOrderId();
@@ -218,7 +219,7 @@ class CacheOrdersTest {
     void addOrderReplacementClearsClosedLifecycle() {
         Order old = closedOrderInCache(cache, audusdSim(), "O-REPLACE-CLOSED");
         ClientOrderId clientOrderId = old.clientOrderId();
-        Order replacement = OrderTestKit.market().instrumentId(AUDUSD)
+        MutableOrder replacement = OrderTestKit.market().instrumentId(AUDUSD)
                 .clientOrderId(clientOrderId).side(OrderSide.BUY).quantity("200000").build();
 
         cache.addOrder(replacement, null, null, true);
@@ -232,12 +233,12 @@ class CacheOrdersTest {
     @Test
     void addOrderReplacementClearsPendingCancelWhenClosed() {
         VenueOrderId venueOrderId = new VenueOrderId("V-PENDING-CANCEL");
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         promoteToOpen(cache, order, SIM_001, "V-PENDING-CANCEL");
         cache.updateOrderPendingCancelLocal(order);
-        Order canceled = replay(order);
+        MutableOrder canceled = replay(order);
         canceled.apply(event(canceled).venueOrderId(venueOrderId).account(SIM_001).canceled());
 
         cache.addOrder(canceled, null, null, true);
@@ -252,9 +253,9 @@ class CacheOrdersTest {
         ClientOrderId clientOrderId = new ClientOrderId("O-REPLACE-VENUE-ID");
         VenueOrderId venueOrderId = new VenueOrderId("V-NEW");
         AccountId accountId = new AccountId("SIM-NEW");
-        Order order = limit("O-REPLACE-VENUE-ID");
+        MutableOrder order = limit("O-REPLACE-VENUE-ID");
         cache.addOrder(order, null, null, false);
-        Order replacement = replay(order);
+        MutableOrder replacement = replay(order);
         submit(replacement, accountId);
         replacement.apply(fill(replacement).venueOrderId("V-NEW").account("SIM-NEW")
                 .tradeId("T-NEW").lastQty("1").lastPx("1.00000").withoutPositionId()
@@ -274,7 +275,7 @@ class CacheOrdersTest {
         PositionId oldPositionId = new PositionId("P-OLD");
         PositionId newPositionId = new PositionId("P-NEW");
         ClientId newClientId = new ClientId("CLIENT-NEW");
-        Order order = market("O-REPLACED-MAPPINGS");
+        MutableOrder order = market("O-REPLACED-MAPPINGS");
         cache.addOrder(order, oldPositionId, new ClientId("CLIENT-OLD"), false);
 
         cache.addOrder(order, newPositionId, newClientId, true);
@@ -303,7 +304,7 @@ class CacheOrdersTest {
                     .execAlgorithmId(oldExecAlgorithmId).execSpawnId(oldSpawnId).build(),
                     oldPositionId, null, false);
         }
-        Order replacement = OrderTestKit.market().instrumentId(EURUSD_OTHER)
+        MutableOrder replacement = OrderTestKit.market().instrumentId(EURUSD_OTHER)
                 .strategyId(new StrategyId("S-NEW")).clientOrderId(clientOrderId)
                 .side(OrderSide.SELL).quantity("200000").build();
 
@@ -323,10 +324,10 @@ class CacheOrdersTest {
         ClientOrderId clientOrderId = new ClientOrderId("O-REPLACE-CONFLICT");
         VenueOrderId venueOrderId = new VenueOrderId("V-OWNED");
         ClientOrderId ownerId = new ClientOrderId("O-OWNER");
-        Order old = limit("O-REPLACE-CONFLICT");
+        MutableOrder old = limit("O-REPLACE-CONFLICT");
         cache.addOrder(old, null, null, false);
         cache.addVenueOrderId(ownerId, venueOrderId, false);
-        Order replacement = OrderTestKit.limit().instrumentId(EURUSD_OTHER)
+        MutableOrder replacement = OrderTestKit.limit().instrumentId(EURUSD_OTHER)
                 .clientOrderId(clientOrderId).side(OrderSide.SELL).price("2.00000")
                 .quantity("200000").build();
         submit(replacement, new AccountId("SIM-NEW"));
@@ -357,13 +358,13 @@ class CacheOrdersTest {
         ClientOrderId oldSpawnId = new ClientOrderId("O-SPAWN-OLD");
         ClientOrderId newSpawnId = new ClientOrderId("O-SPAWN-NEW");
         ClientOrderId clientOrderId = new ClientOrderId("O-REPLACED");
-        Order old = OrderTestKit.limit().instrumentId(AUDUSD).strategyId(oldStrategyId)
+        MutableOrder old = OrderTestKit.limit().instrumentId(AUDUSD).strategyId(oldStrategyId)
                 .clientOrderId(clientOrderId).side(OrderSide.BUY).price("1.00000")
                 .quantity("100000").execAlgorithmId(oldExecAlgorithmId).execSpawnId(oldSpawnId)
                 .build();
         cache.addOrder(old, null, null, false);
         promoteToOpen(cache, old, oldAccountId, "V-OLD");
-        Order replacement = OrderTestKit.limit().instrumentId(newInstrumentId)
+        MutableOrder replacement = OrderTestKit.limit().instrumentId(newInstrumentId)
                 .strategyId(newStrategyId).clientOrderId(clientOrderId).side(OrderSide.SELL)
                 .price("2.00000").quantity("200000").execAlgorithmId(newExecAlgorithmId)
                 .execSpawnId(newSpawnId).build();
@@ -401,7 +402,8 @@ class CacheOrdersTest {
         cache.addOrder(OrderTestKit.market().instrumentId(AUDUSD).strategyId(oldStrategyId)
                 .clientOrderId(clientOrderId).side(OrderSide.BUY).quantity("100000").build(),
                 oldPositionId, null, false);
-        Order replacement = OrderTestKit.market().instrumentId(AUDUSD).strategyId(newStrategyId)
+        MutableOrder replacement =
+                OrderTestKit.market().instrumentId(AUDUSD).strategyId(newStrategyId)
                 .clientOrderId(clientOrderId).side(OrderSide.SELL).quantity("200000").build();
 
         cache.addOrder(replacement, newPositionId, null, true);
@@ -506,7 +508,7 @@ class CacheOrdersTest {
 
     @Test
     void emulatedOrderIndexesInOrdersActiveLocal() {
-        Order order = emulatedStop();
+        MutableOrder order = emulatedStop();
         cache.addOrder(order, null, null, false);
 
         cache.updateOrder(event(order).emulated());
@@ -518,7 +520,7 @@ class CacheOrdersTest {
 
     @Test
     void releasedOrderIndexesInOrdersActiveLocal() {
-        Order order = emulatedStop();
+        MutableOrder order = emulatedStop();
         cache.addOrder(order, null, null, false);
 
         cache.updateOrder(event(order).releasedPrice(px("1.00010")).released());
@@ -530,7 +532,7 @@ class CacheOrdersTest {
 
     @Test
     void initializedOrderIndexesInOrdersActiveLocal() {
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
 
         assertThat(cache.index.ordersActiveLocal).contains(order.clientOrderId());
@@ -544,7 +546,7 @@ class CacheOrdersTest {
 
     @Test
     void updateClosedEmulatedOrderRemovesFromOrdersEmulated() {
-        Order order = emulatedStop();
+        MutableOrder order = emulatedStop();
         cache.addOrder(order, null, null, false);
         assertThat(cache.index.ordersEmulated).contains(order.clientOrderId());
 
@@ -559,7 +561,7 @@ class CacheOrdersTest {
 
     @Test
     void updateReleasedOrderRemovesFromOrdersEmulated() {
-        Order order = emulatedStop();
+        MutableOrder order = emulatedStop();
         cache.addOrder(order, null, null, false);
         assertThat(cache.index.ordersEmulated).contains(order.clientOrderId());
 
@@ -571,7 +573,7 @@ class CacheOrdersTest {
 
     @Test
     void orderCancelRejectedClearsPendingCancelLocal() {
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
         cache.updateOrder(event(order).submitted());
         cache.updateOrder(event(order).accepted());
@@ -588,7 +590,7 @@ class CacheOrdersTest {
     @Test
     void updateOrderAllowsVenueIdChangeForOrderUpdated() {
         cache.addInstrument(audusdSim());
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
         cache.updateOrder(event(order).account(SIM_001).submitted());
         VenueOrderId original = new VenueOrderId("V-ORIGINAL");
@@ -606,7 +608,7 @@ class CacheOrdersTest {
 
     @Test
     void updateOrderAppliesEventToCachedOrder() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
 
@@ -624,7 +626,7 @@ class CacheOrdersTest {
         VenueOrderId venueOrderId = new VenueOrderId("V-SHARED");
         ClientOrderId ownerId = new ClientOrderId("O-OWNER");
         cache.addVenueOrderId(ownerId, venueOrderId, false);
-        Order order = limit("O-CLAIMANT");
+        MutableOrder order = limit("O-CLAIMANT");
         cache.addOrder(order, null, null, false);
         Order submitted = cache.updateOrder(event(order).account(SIM_001).submitted());
         OrderTestKit.State before = state(replay(submitted));
@@ -645,7 +647,7 @@ class CacheOrdersTest {
         ClientOrderId ownerId = new ClientOrderId("O-OWNER");
         VenueOrderId owned = new VenueOrderId("V-OWNED");
         cache.addVenueOrderId(ownerId, owned, false);
-        Order order = limit("O-CLAIMANT");
+        MutableOrder order = limit("O-CLAIMANT");
         cache.addOrder(order, null, null, false);
         cache.updateOrder(event(order).account(SIM_001).submitted());
         Order accepted = cache.updateOrder(event(order).account(SIM_001)
@@ -667,7 +669,7 @@ class CacheOrdersTest {
 
     @Test
     void updateOrderRejectsInvalidTransitionWithoutMutating() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         OrderSubmitted submitted = event(order).submitted();
@@ -688,7 +690,7 @@ class CacheOrdersTest {
     @Test
     void updateOrderRejectsVenueFallbackWhenEventClientIdDiffers() {
         VenueOrderId venueOrderId = new VenueOrderId("V-001");
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         cache.updateOrder(event(order).account(SIM_001).submitted());
@@ -711,7 +713,7 @@ class CacheOrdersTest {
     @Test
     void updateOrderFindsTheOrderByVenueOrderIdWhenTheClientIdIsUnknown() {
         VenueOrderId venueOrderId = new VenueOrderId("V-001");
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
         promoteToOpen(cache, order, SIM_001, "V-001");
         Order unknown = OrderTestKit.limit().instrumentId(AUDUSD).clientOrderId("UNKNOWN")
@@ -753,7 +755,7 @@ class CacheOrdersTest {
 
     @Test
     void tryOrderWhenInitialized() {
-        Order order = limit();
+        MutableOrder order = limit();
         cache.addOrder(order, null, null, false);
 
         assertThat(cache.tryOrder(order.clientOrderId())).isSameAs(order);
@@ -761,7 +763,7 @@ class CacheOrdersTest {
 
     @Test
     void orderWhenInitialized() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId id = order.clientOrderId();
 
         cache.addOrder(order, null, null, false);
@@ -780,7 +782,7 @@ class CacheOrdersTest {
 
     @Test
     void orderWhenSubmitted() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId id = order.clientOrderId();
         cache.addOrder(order, null, null, false);
 
@@ -800,7 +802,7 @@ class CacheOrdersTest {
 
     @Test
     void orderWhenAccepted() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId id = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         cache.updateOrder(event(order).submitted());
@@ -827,7 +829,7 @@ class CacheOrdersTest {
 
     @Test
     void orderWhenFilled() {
-        Order order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
+        MutableOrder order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
                 .quantity("100000").build();
         ClientOrderId id = order.clientOrderId();
         cache.addOrder(order, null, null, false);
@@ -856,7 +858,7 @@ class CacheOrdersTest {
 
     @Test
     void orderWhenRejected() {
-        Order order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
+        MutableOrder order = OrderTestKit.market().instrumentId(AUDUSD).side(OrderSide.BUY)
                 .quantity("100000").build();
         ClientOrderId id = order.clientOrderId();
         cache.addOrder(order, null, null, false);
@@ -906,9 +908,9 @@ class CacheOrdersTest {
     @Test
     void clientOrderIdsFiltering() {
         Venue venueA = new Venue("VENUE-A");
-        List<Order> orders = generateOrders(List.of(venueA, new Venue("VENUE-B")), 3, 2);
+        List<MutableOrder> orders = generateOrders(List.of(venueA, new Venue("VENUE-B")), 3, 2);
         assertThat(orders).hasSize(12);
-        for (Order order : orders) {
+        for (MutableOrder order : orders) {
             cache.addOrder(order, null, null, false);
         }
         InstrumentId instrumentA0 = InstrumentId.parse("SYMBOL-0.VENUE-A");
@@ -927,11 +929,13 @@ class CacheOrdersTest {
         Venue venueB = new Venue("VENUE-B");
         InstrumentId instA = InstrumentId.parse("SYMBOL-1.VENUE-A");
         InstrumentId instB = InstrumentId.parse("SYMBOL-1.VENUE-B");
-        Order aOpen = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-OPEN", null, null);
-        Order bOpen = filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-OPEN", null, null);
-        Order aInit = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-INIT", null, null);
-        Order bInit = filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-INIT", null, null);
-        for (Order order : List.of(aOpen, bOpen, aInit, bInit)) {
+        MutableOrder aOpen = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-OPEN", null, null);
+        MutableOrder bOpen =
+                filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-OPEN", null, null);
+        MutableOrder aInit = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-INIT", null, null);
+        MutableOrder bInit =
+                filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-INIT", null, null);
+        for (MutableOrder order : List.of(aOpen, bOpen, aInit, bInit)) {
             cache.addOrder(order, null, null, false);
         }
         promoteToOpen(cache, aOpen, SIM_001, "V-A-1");
@@ -957,9 +961,9 @@ class CacheOrdersTest {
     void correctOrderIndexing() {
         Venue binance = new Venue("BINANCE");
         Venue bybit = new Venue("BYBIT");
-        List<Order> orders = generateOrders(List.of(bybit, binance), 10, 2);
+        List<MutableOrder> orders = generateOrders(List.of(bybit, binance), 10, 2);
         assertThat(orders).hasSize(40);
-        for (Order order : orders) {
+        for (MutableOrder order : orders) {
             cache.addOrder(order, null, null, false);
         }
 
@@ -976,8 +980,9 @@ class CacheOrdersTest {
     void hasOrdersWithSideFilter() {
         Venue venueA = new Venue("VENUE-A");
         StrategyId strategy = new StrategyId("S-SIDE-001");
-        Order buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-BUY", strategy, null);
-        Order sell = filterOrder("SYMBOL-1.VENUE-A", OrderSide.SELL, "O-SELL", strategy, null);
+        MutableOrder buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-BUY", strategy, null);
+        MutableOrder sell =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.SELL, "O-SELL", strategy, null);
         cache.addOrder(buy, null, null, false);
         cache.addOrder(sell, null, null, false);
         promoteToOpen(cache, buy, SIM_001, "V-1");
@@ -1005,10 +1010,13 @@ class CacheOrdersTest {
         Venue venueB = new Venue("VENUE-B");
         InstrumentId instA = InstrumentId.parse("SYMBOL-1.VENUE-A");
         StrategyId strategy = new StrategyId("S-FILTER-001");
-        Order buyA = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-BUY-A", strategy, null);
-        Order sellA = filterOrder("SYMBOL-1.VENUE-A", OrderSide.SELL, "O-SELL-A", strategy, null);
-        Order buyB = filterOrder("SYMBOL-1.VENUE-B", OrderSide.BUY, "O-BUY-B", strategy, null);
-        for (Order order : List.of(buyA, sellA, buyB)) {
+        MutableOrder buyA =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-BUY-A", strategy, null);
+        MutableOrder sellA =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.SELL, "O-SELL-A", strategy, null);
+        MutableOrder buyB =
+                filterOrder("SYMBOL-1.VENUE-B", OrderSide.BUY, "O-BUY-B", strategy, null);
+        for (MutableOrder order : List.of(buyA, sellA, buyB)) {
             cache.addOrder(order, null, null, false);
         }
         promoteToOpen(cache, buyA, SIM_001, "V-1");
@@ -1091,10 +1099,10 @@ class CacheOrdersTest {
         CryptoPerpetual instrument = audusdSim();
         ExecAlgorithmId twap = new ExecAlgorithmId("TWAP");
         ClientOrderId spawnId = new ClientOrderId("O-SPAWN-ACTIVE");
-        Order active = OrderTestKit.limit().instrumentId(AUDUSD)
+        MutableOrder active = OrderTestKit.limit().instrumentId(AUDUSD)
                 .clientOrderId("O-SPAWN-CHILD-ACTIVE").side(OrderSide.BUY).price("1.00000")
                 .quantity("2").execAlgorithmId(twap).execSpawnId(spawnId).build();
-        Order closed = OrderTestKit.limit().instrumentId(AUDUSD)
+        MutableOrder closed = OrderTestKit.limit().instrumentId(AUDUSD)
                 .clientOrderId("O-SPAWN-CHILD-CLOSED").side(OrderSide.BUY).price("1.00000")
                 .quantity("3").execAlgorithmId(twap).execSpawnId(spawnId).build();
         cache.addOrder(active, null, null, false);
@@ -1129,16 +1137,19 @@ class CacheOrdersTest {
         InstrumentId instA1 = InstrumentId.parse("SYMBOL-1.VENUE-A");
         ExecAlgorithmId twap = new ExecAlgorithmId("TWAP");
         ExecAlgorithmId vwap = new ExecAlgorithmId("VWAP");
-        Order twapA1Buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-T-A1-BUY", null,
+        MutableOrder twapA1Buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-T-A1-BUY", null,
                 twap);
-        Order twapA2Sell = filterOrder("SYMBOL-2.VENUE-A", OrderSide.SELL, "O-T-A2-SELL", null,
+        MutableOrder twapA2Sell =
+                filterOrder("SYMBOL-2.VENUE-A", OrderSide.SELL, "O-T-A2-SELL", null,
                 twap);
-        Order twapB1Buy = filterOrder("SYMBOL-1.VENUE-B", OrderSide.BUY, "O-T-B1-BUY", null,
+        MutableOrder twapB1Buy = filterOrder("SYMBOL-1.VENUE-B", OrderSide.BUY, "O-T-B1-BUY", null,
                 twap);
-        Order vwapA1Buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-V-A1-BUY", null,
+        MutableOrder vwapA1Buy = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-V-A1-BUY", null,
                 vwap);
-        Order untaggedA1 = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-UN-A1", null, null);
-        for (Order order : List.of(twapA1Buy, twapA2Sell, twapB1Buy, vwapA1Buy, untaggedA1)) {
+        MutableOrder untaggedA1 =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-UN-A1", null, null);
+        for (MutableOrder order :
+                List.of(twapA1Buy, twapA2Sell, twapB1Buy, vwapA1Buy, untaggedA1)) {
             cache.addOrder(order, null, null, false);
         }
 
@@ -1178,7 +1189,7 @@ class CacheOrdersTest {
 
     @Test
     void ordersForPosition() {
-        Order order = limit();
+        MutableOrder order = limit();
         PositionId positionId = new PositionId("P-123456");
 
         cache.addOrder(order, positionId, null, false);
@@ -1192,13 +1203,13 @@ class CacheOrdersTest {
     @Test
     void replaceOrderCleansUpOrphanedSourcePosition() {
         PositionId oldPositionId = new PositionId("P-UNCACHED");
-        Position destination = snapshotTestPosition();
-        Order order = market("O-MOVED");
+        MutablePosition destination = snapshotTestPosition();
+        MutableOrder order = market("O-MOVED");
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, oldPositionId, null, false);
         cache.addPositionWithoutOrder(destination, OmsType.NETTING);
 
-        Order moved = replay(order);
+        MutableOrder moved = replay(order);
         moved.setPositionId(destination.id());
         cache.replaceOrder(moved);
 
@@ -1212,25 +1223,25 @@ class CacheOrdersTest {
     @ParameterizedTest(name = "backedByFill = {0}")
     @ValueSource(booleans = {false, true})
     void replaceOrderMovesPositionIndexes(boolean backedByFill) {
-        Position oldPosition = snapshotTestPosition();
+        MutablePosition oldPosition = snapshotTestPosition();
         PositionId oldPositionId = oldPosition.id();
         PositionId newPositionId = new PositionId("P-DESTINATION");
         StrategyId destinationStrategyId = new StrategyId("DESTINATION-001");
         OrderFilled entry = oldPosition.events().getFirst();
-        Position newPosition = new Position(audusdSim(), io.pumatrader.model.position
+        MutablePosition newPosition = new MutablePosition(audusdSim(), io.pumatrader.model.position
                 .PositionTestKit.refill(entry).positionId(newPositionId)
                 .clientOrderId("O-DESTINATION-ENTRY").tradeId("T-DESTINATION-ENTRY")
                 .strategyId(destinationStrategyId.value()).build());
         ClientOrderId clientOrderId = backedByFill ? oldPosition.openingOrderId()
                 : new ClientOrderId("O-MOVED");
-        Order order = OrderTestKit.market().instrumentId(AUDUSD).clientOrderId(clientOrderId)
+        MutableOrder order = OrderTestKit.market().instrumentId(AUDUSD).clientOrderId(clientOrderId)
                 .quantity("100000").build();
         order.setPositionId(oldPositionId);
         cache.addOrder(order, oldPositionId, null, false);
         cache.addPositionWithoutOrder(oldPosition, OmsType.NETTING);
         cache.addPositionWithoutOrder(newPosition, OmsType.NETTING);
 
-        Order moved = replay(order);
+        MutableOrder moved = replay(order);
         moved.setPositionId(newPositionId);
         cache.replaceOrder(moved);
 
@@ -1247,11 +1258,11 @@ class CacheOrdersTest {
 
     @Test
     void replaceOrderOverwritesValue() {
-        Order order = limit();
+        MutableOrder order = limit();
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
 
-        Order replacement = replay(order);
+        MutableOrder replacement = replay(order);
         replacement.setPositionId(new PositionId("P-REPLACED"));
         cache.replaceOrder(replacement);
 
@@ -1262,14 +1273,14 @@ class CacheOrdersTest {
     @ParameterizedTest(name = "snapshotPositionId = {0}")
     @ValueSource(strings = {"", "P-SNAPSHOT"})
     void replaceOrderPreservesIndependentlyIndexedPosition(String snapshotPositionId) {
-        Order order = market(OrderTestKit.CLIENT_ORDER_ID.value());
+        MutableOrder order = market(OrderTestKit.CLIENT_ORDER_ID.value());
         order.setPositionId(snapshotPositionId.isEmpty() ? null
                 : new PositionId(snapshotPositionId));
         ClientOrderId clientOrderId = order.clientOrderId();
         PositionId indexedPositionId = new PositionId("P-INDEXED");
         cache.addOrder(order, indexedPositionId, null, false);
 
-        Order replacement = replay(order);
+        MutableOrder replacement = replay(order);
         replacement.setPositionId(order.positionId());
         cache.replaceOrder(replacement);
 
@@ -1280,13 +1291,13 @@ class CacheOrdersTest {
 
     @Test
     void replaceOrderRejectsReverseVenueIdConflictBeforeCommit() {
-        Order order = limit("O-CLAIMANT");
+        MutableOrder order = limit("O-CLAIMANT");
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, null, null, false);
         ClientOrderId ownerId = new ClientOrderId("O-OWNER");
         VenueOrderId venueOrderId = new VenueOrderId("V-OWNED");
         cache.addVenueOrderId(ownerId, venueOrderId, false);
-        Order replacement = replay(order);
+        MutableOrder replacement = replay(order);
         submit(replacement, SIM_001);
         accept(replacement, SIM_001, venueOrderId);
 
@@ -1302,8 +1313,8 @@ class CacheOrdersTest {
     @Test
     void replaceOrderWithTheCachedInstanceMovesItsPositionLink() {
         // The cache holds live instances, so a caller may change the cached order and pass it back.
-        Position destination = snapshotTestPosition();
-        Order order = market("O-MOVED");
+        MutablePosition destination = snapshotTestPosition();
+        MutableOrder order = market("O-MOVED");
         ClientOrderId clientOrderId = order.clientOrderId();
         cache.addOrder(order, new PositionId("P-UNCACHED"), null, false);
         cache.addPositionWithoutOrder(destination, OmsType.NETTING);

@@ -53,7 +53,7 @@ class OrderFillTest {
 
     @Test
     void stateTransitionToCanceled() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).canceled());
 
@@ -64,7 +64,7 @@ class OrderFillTest {
 
     @Test
     void lifeCycleToPartiallyFilled() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("50000").build());
@@ -115,7 +115,7 @@ class OrderFillTest {
     @Test
     void acceptedWithoutSubmittedSetsAccountId() {
         // External orders go straight from INITIALIZED to ACCEPTED
-        Order order = market().build();
+        MutableOrder order = market().build();
         assertThat(order.accountId()).isNull();
 
         order.apply(event(order).account("EXTERNAL-001").accepted());
@@ -126,7 +126,7 @@ class OrderFillTest {
 
     @Test
     void acceptedAfterSubmittedTakesTheAcceptedAccount() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).account("SUBMITTED-001").submitted());
         assertThat(order.accountId()).isEqualTo(new AccountId("SUBMITTED-001"));
 
@@ -138,7 +138,7 @@ class OrderFillTest {
 
     @Test
     void overfillTracksOverfillQty() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("110000").build());
@@ -151,7 +151,7 @@ class OrderFillTest {
 
     @Test
     void partialFillThenOverfill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("80000").tradeId("TRADE-1").build());
@@ -170,7 +170,7 @@ class OrderFillTest {
 
     @Test
     void exactFillNoOverfill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("100000").build());
@@ -182,7 +182,7 @@ class OrderFillTest {
 
     @Test
     void partialFillThenOverfillWithFractionalQuantities() {
-        Order order = market().quantity("2450.5").build();
+        MutableOrder order = market().quantity("2450.5").build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("1202.5").tradeId("TRADE-1").build());
@@ -210,7 +210,7 @@ class OrderFillTest {
 
     @Test
     void calculateOverfillAccountsForExistingFills() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("60000").build());
@@ -227,7 +227,7 @@ class OrderFillTest {
 
     @Test
     void calculateOverfillZeroAfterFractionalPartialFill() {
-        Order order = market().quantity("1.000").build();
+        MutableOrder order = market().quantity("1.000").build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("0.072").build());
@@ -239,7 +239,7 @@ class OrderFillTest {
 
     @Test
     void duplicateFillRejected() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("50000").tradeId("TRADE-001").build());
@@ -288,7 +288,7 @@ class OrderFillTest {
         Quantity unit = qty("1");
         Quantity almostMax = Quantity.fromRaw(Quantity.RAW_MAX - unit.raw(), 0);
         Quantity max = Quantity.fromRaw(Quantity.RAW_MAX, 0);
-        Order order = market().quantity(max).build();
+        MutableOrder order = market().quantity(max).build();
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty(almostMax).tradeId("TRADE-001").build());
         assertThat(order.filledQty()).isEqualTo(almostMax);
@@ -340,7 +340,7 @@ class OrderFillTest {
     @Test
     void lateFillOnFilledOrderIsInvalidTransitionNotOverflow() {
         Quantity max = Quantity.fromRaw(Quantity.RAW_MAX, 0);
-        Order order = market().quantity(max).build();
+        MutableOrder order = market().quantity(max).build();
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty(max).tradeId("TRADE-001").build());
 
@@ -372,7 +372,7 @@ class OrderFillTest {
 
     @Test
     void differentTradeIdsAllowed() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("50000").tradeId("TRADE-001").build());

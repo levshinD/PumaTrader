@@ -44,10 +44,10 @@ import org.junit.jupiter.params.provider.ValueSource;
 /** Upstream's position PnL tests: linear and inverse valuation, and the notional value. */
 class PositionPnlTest {
 
-    private static Position open(Instrument instrument, OrderSide side, String quantity,
+    private static MutablePosition open(Instrument instrument, OrderSide side, String quantity,
             String price, String feeRate) {
         Money commission = calculateCommission(instrument, qty(quantity), px(price), feeRate);
-        return new Position(instrument, stub(instrument, side, qty(quantity))
+        return new MutablePosition(instrument, stub(instrument, side, qty(quantity))
                 .positionId("P-123456").lastPx(price).commission(commission).build());
     }
 
@@ -58,7 +58,8 @@ class PositionPnlTest {
     @Test
     void calculatePnlIsZeroAtTheOpenPrice() {
         CryptoPerpetual instrument = btcusdt();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY, qty(12))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(12))
                 .positionId("P-123456").lastPx("10500.0").build());
 
         assertThat(position.calculatePnl(dec("10500.0"), dec("10500.0"), qty("100000.0")))
@@ -118,7 +119,7 @@ class PositionPnlTest {
         CryptoPerpetual instrument = btcusdt();
         Money commission = calculateCommission(instrument, qty("2.000000"), px("10500.0"),
                 "0.001");
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty("2.000000")).tradeId("1").positionId("P-123456").lastPx("10500.00")
                 .commission(commission).build());
         position.apply(stub(instrument, OrderSide.BUY, qty("2.000000")).tradeId("2")
@@ -191,14 +192,14 @@ class PositionPnlTest {
     void inverseNettingPnlMatchesHedgingPositions(OrderSide side, OrderSide closingSide,
             String sign) {
         CryptoPerpetual instrument = btcusdBybit();
-        Position netting = new Position(instrument,
+        MutablePosition netting = new MutablePosition(instrument,
                 inverseFill(instrument, "P-1", "T-1", side, "50", "10000.0"));
         netting.apply(inverseFill(instrument, "P-1", "T-2", side, "50", "15000.0"));
         Money unrealized = netting.unrealizedPnl(px("11000.0"));
         netting.apply(inverseFill(instrument, "P-1", "T-3", closingSide, "100", "12000.0"));
-        Position first = new Position(instrument,
+        MutablePosition first = new MutablePosition(instrument,
                 inverseFill(instrument, "P-2", "T-1", side, "50", "10000.0"));
-        Position second = new Position(instrument,
+        MutablePosition second = new MutablePosition(instrument,
                 inverseFill(instrument, "P-3", "T-2", side, "50", "15000.0"));
         first.apply(inverseFill(instrument, "P-2", "T-3", closingSide, "50", "12000.0"));
         second.apply(inverseFill(instrument, "P-3", "T-4", closingSide, "50", "12000.0"));
@@ -220,7 +221,7 @@ class PositionPnlTest {
     void inverseAvgPxOpenIsHarmonicMean(String prices, String expected) {
         CryptoPerpetual instrument = btcusdBybit();
         List<String> fills = Arrays.asList(prices.split(" ", -1));
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 inverseFill(instrument, "P-1", "T-0", OrderSide.BUY, "50", fills.getFirst()));
         for (int i = 1; i < fills.size(); i++) {
             position.apply(inverseFill(instrument, "P-1", "T-" + i, OrderSide.BUY, "50",
@@ -236,7 +237,7 @@ class PositionPnlTest {
     void inverseRealizedPnlAfterReduceThenAdd(OrderSide side, OrderSide closingSide,
             String sign) {
         CryptoPerpetual instrument = btcusdBybit();
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 inverseFill(instrument, "P-1", "T-1", side, "50", "10000.0"));
         position.apply(inverseFill(instrument, "P-1", "T-2", closingSide, "20", "12000.0"));
         position.apply(inverseFill(instrument, "P-1", "T-3", side, "30", "15000.0"));
@@ -254,7 +255,7 @@ class PositionPnlTest {
     @Test
     void inverseCloseRetainsHarmonicAverageWithNonterminatingBasis() {
         CryptoPerpetual instrument = btcusdBybit();
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 inverseFill(instrument, "P-1", "T-1", OrderSide.BUY, "100", "10000.0"));
         position.apply(inverseFill(instrument, "P-1", "T-2", OrderSide.BUY, "60", "15000.0"));
         Decimal average = position.avgPxOpen();
@@ -278,7 +279,8 @@ class PositionPnlTest {
     void inverseOptionValuesPremiumInBase(String closePx, String expectedUnrealized,
             String expectedNotional, String expectedRealized) {
         CryptoOption option = inverseCryptoOptionBtcDeribit();
-        Position position = new Position(option, stub(option, OrderSide.BUY, qty("10.0"))
+        MutablePosition position =
+                new MutablePosition(option, stub(option, OrderSide.BUY, qty("10.0"))
                 .tradeId("1").lastPx("0.020").commission("0.00001 BTC").build());
         Money unrealized = position.unrealizedPnl(px(closePx));
         Money notional = position.notionalValue(px(closePx));
@@ -294,7 +296,7 @@ class PositionPnlTest {
     @Test
     void inverseValuationRejectsNonPositivePrices() {
         CryptoPerpetual instrument = btcusdBybit();
-        Position position = new Position(instrument, stub(instrument, OrderSide.SELL,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.SELL,
                 qty("100000")).positionId("P-ZERO-PRICE").lastPx("10000.0").build());
         Price zero = Price.of(0.0, 1);
 
@@ -321,7 +323,7 @@ class PositionPnlTest {
     @CsvSource({"-1, 10000", "10000, -1", "0, 10000", "10000, 0", "0.0000000000000001, 10000"})
     void inverseCalculatePnlRejectsNonPositivePrices(String open, String close) {
         CryptoPerpetual instrument = btcusdBybit();
-        Position position = new Position(instrument, stub(instrument, OrderSide.SELL,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.SELL,
                 qty("100000")).positionId("P-INVERSE-GUARD").lastPx("10000.0").build());
 
         assertThatThrownBy(() -> position.calculatePnl(dec(open), dec(close),
@@ -335,7 +337,8 @@ class PositionPnlTest {
     @Test
     void realizedPnlIncrementCapsAtTheOpenQuantity() {
         CryptoPerpetual instrument = btcusdt();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY, qty("2"))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty("2"))
                 .lastPx("100.00").commission("0 USDT").build());
 
         assertThat(position.realizedPnl(px("110.00"), qty("1"))).isEqualTo(money("10 USDT"));
@@ -349,7 +352,7 @@ class PositionPnlTest {
     void flatPositionHasNoUnrealizedPnl(OrderSide side) {
         CryptoPerpetual instrument = btcusdt();
         OrderSide closing = side == OrderSide.BUY ? OrderSide.SELL : OrderSide.BUY;
-        Position position = new Position(instrument, stub(instrument, side, qty("1"))
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, side, qty("1"))
                 .tradeId("1").lastPx("100.00").commission("0 USDT").build());
         position.apply(stub(instrument, closing, qty("1")).tradeId("2").lastPx("120.00")
                 .commission("0 USDT").build());

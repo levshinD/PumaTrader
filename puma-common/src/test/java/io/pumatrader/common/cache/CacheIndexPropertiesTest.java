@@ -25,10 +25,11 @@ import io.pumatrader.model.identifiers.Symbol;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.Instrument;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderException;
 import io.pumatrader.model.orders.OrderTestKit;
-import io.pumatrader.model.position.Position;
+import io.pumatrader.model.position.MutablePosition;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -57,7 +58,7 @@ class CacheIndexPropertiesTest {
         return new AccountId("SIM-00" + (i % 2));
     }
 
-    private static Order order(int i) {
+    private static MutableOrder order(int i) {
         return OrderTestKit.limit()
                 .instrumentId(instrument(i))
                 .strategyId(new StrategyId("S-00" + (i % 3)))
@@ -114,7 +115,7 @@ class CacheIndexPropertiesTest {
         if (linked) {
             PositionId positionId = new PositionId("P-" + i);
             if (cache.position(positionId) == null) {
-                cache.addPosition(new Position(instrumentFor(i), fill), OmsType.NETTING);
+                cache.addPosition(new MutablePosition(instrumentFor(i), fill), OmsType.NETTING);
             } else {
                 cache.updatePositionFromFill(positionId, fill);
             }

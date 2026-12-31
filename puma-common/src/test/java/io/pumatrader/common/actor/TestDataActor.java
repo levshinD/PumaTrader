@@ -10,7 +10,7 @@
 
 package io.pumatrader.common.actor;
 
-import io.pumatrader.common.cache.Cache;
+import io.pumatrader.common.cache.CacheView;
 import io.pumatrader.common.messages.data.DataResponseEnvelope;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.time.Clock;
@@ -75,7 +75,7 @@ class TestDataActor extends DataActor {
     }
 
     /** The registered cache, as upstream's {@code actor.cache()}. */
-    Cache actorCache() {
+    CacheView actorCache() {
         return cache();
     }
 

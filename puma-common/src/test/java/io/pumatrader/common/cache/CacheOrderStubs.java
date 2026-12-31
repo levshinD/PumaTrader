@@ -30,8 +30,10 @@ import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.CryptoPerpetual;
 import io.pumatrader.model.instruments.Instrument;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderTestKit;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.position.PositionTestKit;
 import io.pumatrader.model.types.Currency;
@@ -85,12 +87,12 @@ final class CacheOrderStubs {
     }
 
     /** {@code TestOrderEventStubs::submitted}. */
-    static void submit(Order order, AccountId accountId) {
+    static void submit(MutableOrder order, AccountId accountId) {
         order.apply(event(order).account(accountId).submitted());
     }
 
     /** {@code TestOrderEventStubs::accepted}. */
-    static void accept(Order order, AccountId accountId, VenueOrderId venueOrderId) {
+    static void accept(MutableOrder order, AccountId accountId, VenueOrderId venueOrderId) {
         order.apply(event(order).account(accountId).venueOrderId(venueOrderId).accepted());
     }
 
@@ -100,7 +102,7 @@ final class CacheOrderStubs {
     }
 
     /** {@code build_filter_order}: a one-lot limit at 1.00000. */
-    static Order filterOrder(String instrumentId, OrderSide side, String clientOrderId,
+    static MutableOrder filterOrder(String instrumentId, OrderSide side, String clientOrderId,
             @Nullable StrategyId strategyId, @Nullable ExecAlgorithmId execAlgorithmId) {
         OrderTestKit.OrderBuilder builder = OrderTestKit.limit()
                 .instrumentId(InstrumentId.parse(instrumentId))
@@ -125,9 +127,9 @@ final class CacheOrderStubs {
     }
 
     /** {@code TestOrdersGenerator}: {@code count} instruments per venue, each with orders. */
-    static List<Order> generateOrders(List<Venue> venues, int instrumentsPerVenue,
+    static List<MutableOrder> generateOrders(List<Venue> venues, int instrumentsPerVenue,
             int ordersPerInstrument) {
-        List<Order> orders = new ArrayList<>();
+        List<MutableOrder> orders = new ArrayList<>();
         for (Venue venue : venues) {
             for (int i = 0; i < instrumentsPerVenue; i++) {
                 InstrumentId instrumentId = InstrumentId.parse("SYMBOL-" + i + "." + venue);
@@ -151,11 +153,15 @@ final class CacheOrderStubs {
     /** {@code populate_orders_universe}: one open and one initialized order per venue. */
     static Universe populateOrdersUniverse(Cache cache) {
         StrategyId strategy = new StrategyId("S-CONS-001");
-        Order aOpen = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-OPEN", strategy, null);
-        Order bOpen = filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-OPEN", strategy, null);
-        Order aInit = filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-INIT", strategy, null);
-        Order bInit = filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-INIT", strategy, null);
-        for (Order order : List.of(aOpen, bOpen, aInit, bInit)) {
+        MutableOrder aOpen =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-OPEN", strategy, null);
+        MutableOrder bOpen =
+                filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-OPEN", strategy, null);
+        MutableOrder aInit =
+                filterOrder("SYMBOL-1.VENUE-A", OrderSide.BUY, "O-A-INIT", strategy, null);
+        MutableOrder bInit =
+                filterOrder("SYMBOL-1.VENUE-B", OrderSide.SELL, "O-B-INIT", strategy, null);
+        for (MutableOrder order : List.of(aOpen, bOpen, aInit, bInit)) {
             cache.addOrder(order, null, null, false);
         }
         promoteToOpen(cache, aOpen, SIM_001, "V-A-1");
@@ -167,7 +173,7 @@ final class CacheOrderStubs {
 
     /** {@code closed_order_in_cache}: a limit order submitted, accepted and filled. */
     static Order closedOrderInCache(Cache cache, Instrument instrument, String clientOrderId) {
-        Order order = OrderTestKit.limit()
+        MutableOrder order = OrderTestKit.limit()
                 .instrumentId(instrument.id())
                 .side(OrderSide.BUY)
                 .price("1.00000")
@@ -188,7 +194,7 @@ final class CacheOrderStubs {
     static PositionId closedPositionInCache(Cache cache, Instrument instrument,
             String positionId) {
         Order open = market(instrument, OrderSide.BUY, "100000");
-        Position position = new Position(instrument, filled(open, instrument)
+        MutablePosition position = new MutablePosition(instrument, filled(open, instrument)
                 .tradeId("T-OPEN-1").positionId(positionId).lastPx("1.00000")
                 .ts(1_000_000_000L).build());
         cache.addPosition(position, OmsType.NETTING);
@@ -200,25 +206,25 @@ final class CacheOrderStubs {
     }
 
     /** {@code snapshot_test_position}: AUD/USD bought 100,000 at 1.00000, position P-1. */
-    static Position snapshotTestPosition() {
+    static MutablePosition snapshotTestPosition() {
         CryptoPerpetual instrument = audusdSim();
         Order order = market(instrument, OrderSide.BUY, "100000");
-        return new Position(instrument, filled(order, instrument).tradeId("T-1")
+        return new MutablePosition(instrument, filled(order, instrument).tradeId("T-1")
                 .positionId("P-1").lastPx("1.00000").ts(1_000_000_000L).build());
     }
 
-    static Order market(Instrument instrument, OrderSide side, String quantity) {
+    static MutableOrder market(Instrument instrument, OrderSide side, String quantity) {
         return OrderTestKit.market().instrumentId(instrument.id()).side(side)
                 .quantity(qty(quantity)).build();
     }
 
     /** A position opened by one market order's fill. */
-    static Position position(Instrument instrument, OrderSide side, String quantity,
+    static MutablePosition position(Instrument instrument, OrderSide side, String quantity,
             String tradeId, String positionId, String price) {
         Order order = market(instrument, side, quantity);
         OrderFilled fill = filled(order, instrument).tradeId(tradeId).positionId(positionId)
                 .lastPx(price).build();
-        return new Position(instrument, fill);
+        return new MutablePosition(instrument, fill);
     }
 
     static Set<ClientOrderId> orderIds(Collection<? extends Order> orders) {

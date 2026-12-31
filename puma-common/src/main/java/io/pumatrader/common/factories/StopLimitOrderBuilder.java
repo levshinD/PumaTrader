@@ -13,12 +13,13 @@ package io.pumatrader.common.factories;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.enums.TriggerType;
 import io.pumatrader.model.events.order.OrderInitialized;
+import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.StopLimitOrder;
 import java.util.Objects;
 
 /** Builds a stop-limit order from an {@link OrderFactory}. */
 public final class StopLimitOrderBuilder
-        extends RestingOrderBuilder<StopLimitOrderBuilder, StopLimitOrder> {
+        extends RestingOrderBuilder<StopLimitOrderBuilder> {
 
     StopLimitOrderBuilder(OrderFactory factory, OrderDraft draft) {
         super(factory, draft);
@@ -47,7 +48,7 @@ public final class StopLimitOrderBuilder
     }
 
     @Override
-    StopLimitOrder fromInit(OrderInitialized init) {
+    Order fromInit(OrderInitialized init) {
         return StopLimitOrder.fromInit(init);
     }
 }

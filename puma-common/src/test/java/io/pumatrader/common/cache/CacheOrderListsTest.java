@@ -19,7 +19,7 @@ import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
-import io.pumatrader.model.orders.Order;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.orders.OrderTestKit;
 import java.util.List;
@@ -92,7 +92,7 @@ class CacheOrderListsTest {
     @Test
     void orderListsByFilter() {
         AccountId account = new AccountId("SIM-001");
-        Order order = OrderTestKit.market().clientOrderId("O-2").build();
+        MutableOrder order = OrderTestKit.market().clientOrderId("O-2").build();
         CacheOrderStubs.submit(order, account);
         cache.addOrder(order, null, null, false);
         OrderList c = list("OL-C", "AUD/USD.SIM", "S-001", "O-1", "O-2");

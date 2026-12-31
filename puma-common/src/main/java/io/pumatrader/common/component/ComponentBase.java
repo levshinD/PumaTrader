@@ -11,6 +11,7 @@
 package io.pumatrader.common.component;
 
 import io.pumatrader.common.cache.Cache;
+import io.pumatrader.common.cache.CacheView;
 import io.pumatrader.common.logging.ComponentLogger;
 import io.pumatrader.common.logging.LogSink;
 import io.pumatrader.common.msgbus.MessageBus;
@@ -34,7 +35,7 @@ public abstract class ComponentBase implements Component {
     private ComponentState state = ComponentState.PRE_INITIALIZED;
     private @Nullable TraderId traderId;
     private @Nullable Clock clock;
-    private @Nullable Cache cache;
+    private @Nullable CacheView cache;
     private @Nullable MessageBus msgbus;
     private @Nullable UuidSource uuids;
     private @Nullable ComponentLogger log;
@@ -88,8 +89,8 @@ public abstract class ComponentBase implements Component {
         return registered(clock, "clock");
     }
 
-    /** The cache. @throws IllegalStateException if not registered */
-    protected final Cache cache() {
+    /** The cache, read-only. @throws IllegalStateException if not registered */
+    protected final CacheView cache() {
         return registered(cache, "cache");
     }
 

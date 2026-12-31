@@ -45,6 +45,7 @@ Events:
 
 ## Port notes and deviations (step 9)
 
+- **Read-only `Position`.** `Position` is a sealed read-only interface. `MutablePosition` is the class behind it, with the constructor, `apply` and `FillOutcome`; the engine and the cache use it. Strategies get `Position`, a live view, where upstream gives them copies ([`kernel.md`](kernel.md#read-only-orders-and-positions)).
 - **Identity checks on every fill.** Upstream's panicking `apply` skips the instrument and position-id checks; only `try_apply` makes them. The Java `apply` always checks, so `test_position_filled_with_buy_order_then_sell_order` gives its closing fill the position's id instead of upstream's `T1`.
 - **All or nothing.** `apply` computes the new state on a copy and commits it only when every step succeeds, so a refused fill leaves the position unchanged, as upstream's `try_apply` promises. Tests compare a full state snapshot before and after.
 - **Price restatements are refused.** Upstream restates the open average when a second fill arrives for the same order and trade at a new price; that needs the replay journal. The Java `apply` throws `UnsupportedOperationException` for it instead of silently mis-accounting. Exact duplicates (same event id, or a trade from an earlier cycle) are ignored, as upstream does.

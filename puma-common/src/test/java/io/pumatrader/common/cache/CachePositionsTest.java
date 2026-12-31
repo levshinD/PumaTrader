@@ -37,6 +37,7 @@ import io.pumatrader.model.instruments.CryptoPerpetual;
 import io.pumatrader.model.instruments.Instrument;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderTestKit;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.position.PositionTestKit;
 import io.pumatrader.model.types.Quantity;
@@ -58,8 +59,9 @@ class CachePositionsTest {
     private final Cache cache = new Cache();
 
     /** A position opened and then flattened by two one-lot fills. */
-    private static Position closedPosition(Instrument instrument, String positionId) {
-        Position position = position(instrument, OrderSide.BUY, "1", "T-" + positionId + "-1",
+    private static MutablePosition closedPosition(Instrument instrument, String positionId) {
+        MutablePosition position =
+                position(instrument, OrderSide.BUY, "1", "T-" + positionId + "-1",
                 positionId, "1.00");
         Order close = market(instrument, OrderSide.SELL, "1");
         position.apply(filled(close, instrument).tradeId("T-" + positionId + "-2")
@@ -79,7 +81,7 @@ class CachePositionsTest {
     })
     void addPositionResolvesUnspecifiedOms(OmsType omsType, boolean canonicalId,
             OmsType expected, boolean orderless) {
-        Position position = snapshotTestPosition();
+        MutablePosition position = snapshotTestPosition();
         if (canonicalId) {
             CryptoPerpetual instrument = audusdSim();
             String id = instrument.id() + "-" + OrderTestKit.STRATEGY_ID;
@@ -104,7 +106,8 @@ class CachePositionsTest {
                 .instrumentId(id).rawSymbol(new Symbol(id.symbol().value())).build();
         cache.addInstrument(instrument);
         PositionId positionId = new PositionId(id + "-S-001");
-        Position position = new Position(instrument, filled(market(instrument, OrderSide.BUY,
+        MutablePosition position =
+                new MutablePosition(instrument, filled(market(instrument, OrderSide.BUY,
                 "1"), instrument).tradeId("T-OPEN-1").positionId(positionId.value())
                 .lastPx("1.00").ts(1_000_000_000L).build());
 
@@ -115,7 +118,7 @@ class CachePositionsTest {
 
     @Test
     void omsTypeReturnsActualPositionOms() {
-        Position position = snapshotTestPosition();
+        MutablePosition position = snapshotTestPosition();
 
         cache.addPosition(position, OmsType.HEDGING);
 
@@ -128,13 +131,15 @@ class CachePositionsTest {
         Venue venueB = new Venue("VENUE-B");
         CryptoPerpetual instrA = pair("PAIR-1.VENUE-A");
         CryptoPerpetual instrB = pair("PAIR-1.VENUE-B");
-        Position posALong = new Position(instrA, filled(market(instrA, OrderSide.BUY, "1"),
+        MutablePosition posALong =
+                new MutablePosition(instrA, filled(market(instrA, OrderSide.BUY, "1"),
                 instrA).positionId("POS-A").commission("0 EUR").build());
         assertThat(posALong.side()).isEqualTo(PositionSide.LONG);
-        Position posBShort = new Position(instrB, filled(market(instrB, OrderSide.SELL, "1"),
+        MutablePosition posBShort =
+                new MutablePosition(instrB, filled(market(instrB, OrderSide.SELL, "1"),
                 instrB).positionId("POS-B").commission("0 EUR").build());
         assertThat(posBShort.side()).isEqualTo(PositionSide.SHORT);
-        Position posAClosed = closedPosition(instrA, "POS-A-CLOSED");
+        MutablePosition posAClosed = closedPosition(instrA, "POS-A-CLOSED");
 
         cache.addPosition(posALong, OmsType.NETTING);
         cache.addPosition(posBShort, OmsType.NETTING);
@@ -183,7 +188,8 @@ class CachePositionsTest {
     void positionFlipNettingModeCleansUpClosedIndex() {
         CryptoPerpetual instrument = audusdSim();
         Order order1 = market(instrument, OrderSide.BUY, "100000");
-        Position position = new Position(instrument, filled(order1, instrument).tradeId("T-1")
+        MutablePosition position =
+                new MutablePosition(instrument, filled(order1, instrument).tradeId("T-1")
                 .positionId("P-1").lastPx("1.00000").ts(1_000_000_000L).build());
         PositionId positionId = position.id();
         cache.addPosition(position, OmsType.NETTING);
@@ -202,7 +208,8 @@ class CachePositionsTest {
 
         // Upstream snapshots the closed position here; snapshots arrive in phase 3.
         Order order3 = market(instrument, OrderSide.BUY, "50000");
-        Position reopened = new Position(instrument, filled(order3, instrument).tradeId("T-3")
+        MutablePosition reopened =
+                new MutablePosition(instrument, filled(order3, instrument).tradeId("T-3")
                 .positionId("P-1").lastPx("1.00020").ts(3_000_000_000L).build());
         assertThat(reopened.id()).isEqualTo(positionId);
 
@@ -225,11 +232,13 @@ class CachePositionsTest {
         Venue venueA = new Venue("VENUE-A");
         CryptoPerpetual instrA0 = pair("PAIR-0.VENUE-A");
         CryptoPerpetual instrB0 = pair("PAIR-0.VENUE-B");
-        Position posA = new Position(instrA0, filled(market(instrA0, OrderSide.BUY, "1"),
+        MutablePosition posA =
+                new MutablePosition(instrA0, filled(market(instrA0, OrderSide.BUY, "1"),
                 instrA0).positionId("POS-A").build());
-        Position posB = new Position(instrB0, filled(market(instrB0, OrderSide.BUY, "1"),
+        MutablePosition posB =
+                new MutablePosition(instrB0, filled(market(instrB0, OrderSide.BUY, "1"),
                 instrB0).positionId("POS-B").build());
-        Position posClosed = closedPosition(instrA0, "POS-C");
+        MutablePosition posClosed = closedPosition(instrA0, "POS-C");
 
         cache.addPosition(posA, OmsType.NETTING);
         cache.addPosition(posB, OmsType.NETTING);
@@ -254,7 +263,7 @@ class CachePositionsTest {
     void positionWhenSome() {
         CryptoPerpetual instrument = audusdSim();
         Order order = market(instrument, OrderSide.BUY, "100000");
-        Position position = new Position(instrument, filled(order, instrument)
+        MutablePosition position = new MutablePosition(instrument, filled(order, instrument)
                 .positionId("P-123456").build());
 
         cache.addPosition(position, OmsType.NETTING);
@@ -279,7 +288,8 @@ class CachePositionsTest {
     @Test
     void tryPositionWhenSome() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, filled(market(instrument, OrderSide.BUY,
+        MutablePosition position =
+                new MutablePosition(instrument, filled(market(instrument, OrderSide.BUY,
                 "100000"), instrument).positionId("P-123456").build());
         cache.addPosition(position, OmsType.NETTING);
 
@@ -290,11 +300,13 @@ class CachePositionsTest {
     void positionsQueryApisAreConsistent() {
         CryptoPerpetual instrA = pair("PAIR-1.VENUE-A");
         CryptoPerpetual instrB = pair("PAIR-1.VENUE-B");
-        Position posA = new Position(instrA, filled(market(instrA, OrderSide.BUY, "1"), instrA)
+        MutablePosition posA =
+                new MutablePosition(instrA, filled(market(instrA, OrderSide.BUY, "1"), instrA)
                 .positionId("POS-A").build());
-        Position posB = new Position(instrB, filled(market(instrB, OrderSide.SELL, "1"), instrB)
+        MutablePosition posB =
+                new MutablePosition(instrB, filled(market(instrB, OrderSide.SELL, "1"), instrB)
                 .positionId("POS-B").build());
-        Position posAClosed = closedPosition(instrA, "POS-A-CLOSED");
+        MutablePosition posAClosed = closedPosition(instrA, "POS-A-CLOSED");
         cache.addPosition(posA, OmsType.NETTING);
         cache.addPosition(posB, OmsType.NETTING);
         cache.addPosition(posAClosed, OmsType.NETTING);
@@ -319,11 +331,11 @@ class CachePositionsTest {
         PositionId positionId = closedPositionInCache(cache, instrument, nettingId);
         AccountId oldAccountId = cache.position(positionId).accountId();
         AccountId newAccountId = new AccountId("SIM-REOPEN");
-        Position other = snapshotTestPosition();
+        MutablePosition other = snapshotTestPosition();
         cache.addPositionWithoutOrder(other, OmsType.HEDGING);
         Order order = OrderTestKit.market().instrumentId(instrument.id())
                 .clientOrderId("O-REOPEN").side(OrderSide.BUY).quantity("100000").build();
-        Position reopened = new Position(instrument, OrderTestKit.fill(order)
+        MutablePosition reopened = new MutablePosition(instrument, OrderTestKit.fill(order)
                 .positionId(nettingId).account(newAccountId.value()).tradeId("T-REOPEN")
                 .ts(3_000_000_000L).build());
 
@@ -377,10 +389,10 @@ class CachePositionsTest {
                 .liquiditySide(LiquiditySide.MAKER)
                 .commission("1 USD")
                 .build();
-        Position position = new Position(instrument, opening);
+        MutablePosition position = new MutablePosition(instrument, opening);
         PositionId positionId = position.id();
         cache.addPosition(position, OmsType.NETTING);
-        Position expected = new Position(instrument, opening);
+        MutablePosition expected = new MutablePosition(instrument, opening);
         expected.apply(inPlaceFill(side, Quantity.of(lastQty), "P-IN-PLACE"));
 
         Position result = cache.updatePositionFromFill(positionId, inPlaceFill(side,
@@ -407,7 +419,7 @@ class CachePositionsTest {
                 .positionId("P-IN-PLACE-DUPLICATE")
                 .commission("2 USD")
                 .build();
-        Position position = new Position(instrument, fill);
+        MutablePosition position = new MutablePosition(instrument, fill);
         cache.addPosition(position, OmsType.NETTING);
         List<Object> before = state(position);
 
@@ -445,7 +457,7 @@ class CachePositionsTest {
     void updatePositionFromFillRejectionPreservesCanonicalState() {
         CryptoPerpetual instrument = audusdSim();
         OrderFilled opening = spec(instrument).positionId("P-REJECT-FILL").build();
-        Position position = new Position(instrument, opening);
+        MutablePosition position = new MutablePosition(instrument, opening);
         cache.addPosition(position, OmsType.NETTING);
         List<Object> before = state(position);
         OrderFilled invalid = PositionTestKit.refill(opening).clientOrderId("O-DUPLICATE-OTHER")
@@ -464,7 +476,8 @@ class CachePositionsTest {
     @Test
     void updatePositionMovesHeldPositionToClosedIndex() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, filled(market(instrument, OrderSide.BUY,
+        MutablePosition position =
+                new MutablePosition(instrument, filled(market(instrument, OrderSide.BUY,
                 "100000"), instrument).positionId("P-HELD-UPDATE").build());
         PositionId positionId = position.id();
         cache.addPosition(position, OmsType.NETTING);
@@ -483,7 +496,8 @@ class CachePositionsTest {
     @Test
     void updatePositionRefusesNeverAddedPosition() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, filled(market(instrument, OrderSide.BUY,
+        MutablePosition position =
+                new MutablePosition(instrument, filled(market(instrument, OrderSide.BUY,
                 "100000"), instrument).positionId("P-NEVER-ADDED").build());
 
         assertThatThrownBy(() -> cache.updatePosition(position))

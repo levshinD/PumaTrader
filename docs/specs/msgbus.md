@@ -89,7 +89,7 @@ The bus is owned by the kernel and passed to components, not held in a thread-lo
 
 - External backing, codecs, `BusMessage`, streaming types and type filters (phase 6).
 - Python handlers (step 8).
-- `PublicationScope`, upstream's hook into queued actor callbacks (`actor/dispatch.rs`, 5,272 lines). It belongs with actors and is decided in step 6.
+- `PublicationScope`, upstream's hook into queued actor callbacks (`actor/dispatch.rs`, 5,272 lines). It joins with the callback queue, in the step before 7c ([`kernel.md`](kernel.md#settled-before-step-7c)).
 - The DeFi channels, and the option-chain owner handlers (phase 7).
 
 ## Java shape

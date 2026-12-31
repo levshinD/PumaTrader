@@ -125,7 +125,7 @@ Tests: `actor/tests.rs` (197) and `registry.rs` (14), `access.rs` (11): port the
 
 Upstream's step 6 is about three times what this spec first assumed: `component.rs` (32 tests), `actor/tests.rs` (196), `registry.rs` (31) and `dispatch.rs` (92). It is split like step 5 (decided 2026-12-27): 6a is the lifecycle, the component registry and logging; the actor follows in three steps, 6b to 6d (below).
 
-Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Upstream turns queued delivery on only for Python callbacks (`QueuedCallbackScope` is entered in `python/` and in tests), to keep Rust borrows of a component from overlapping while Python runs. The Java engine thread calls handlers directly. Step 8 revisits it if Jep needs callbacks deferred. Likewise `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
+Not ported in step 6: `dispatch.rs` and the queued-delivery half of `component.rs` and `registry.rs`. Handlers are called directly for now. Upstream's backtest and live runtimes queue the callbacks of every actor and strategy, Rust and Python alike, so the queue is ported in its own step before 7c ([below](#settled-before-step-7c)). `Component::detach` and `retire_subscriptions`, which let a Python hook run with no Rust borrow held, wait for step 8.
 
 Behaviour (`component.rs`, `enums.rs`):
 
@@ -257,7 +257,7 @@ Behaviour (`actor/data_actor.rs`, `DataActor` and `DataActorCore`):
 - **Other calls.**
   - `shutdownSystem(reason)` publishes a `ShutdownSystem` command (trader ID, component ID, optional reason, a new command ID, the clock's time) on `commands.system.shutdown`.
   - `onSave()` returns named byte arrays (empty by default) and `onLoad(state)` receives them.
-  - `clock()` and `cache()` (step 6a, protected) give the registered clock and cache. The cache's read-only view for strategy code is a step 7 question (upstream hands out a borrow).
+  - `clock()` and `cache()` (step 6a, protected) give the registered clock and cache. `cache()` returns the read-only `CacheView` ([below](#read-only-orders-and-positions)).
   - Handler counts for each of the seven families (`quoteHandlerCount()` and so on) and `hasQuoteHandler`, `hasTradeHandler` and `hasBarHandler` are exposed, as upstream's, for tests.
 - Calling a subscribe or unsubscribe method before `register` throws `IllegalStateException`.
 
@@ -280,7 +280,7 @@ Out of scope, with their tests:
 - Books (phase 4); signals, queue and socket state (phase 5); instrument status and close (phase 5); option greeks and chains (phase 7).
 - Custom data, `publishData` and `subscribeData`: with `DataType` and `CustomData` (step 6b, out of scope).
 - Synthetic instruments (`addSynthetic`) and spread routes (phase 7), DeFi, bar warm-up and indicators (phase 8).
-- Queued delivery and `detach` (step 8), and Python.
+- Queued delivery (its own step before 7c), `detach` (step 8), and Python.
 
 Tests from `actor/tests.rs` (48 of 196), with a test actor that records what it receives and a recording endpoint on `DataEngine.queue_execute`:
 
@@ -434,7 +434,7 @@ Java shape:
 - The factory writes an `OrderInitialized` and builds the order from it (`fromInit`), which runs each type's checks.
 - The init event's ID comes from the seeded `UuidSource`, where upstream calls `UUID4::new()`.
 - Brackets take the four order types of phase 1: a market, limit or stop-limit entry, a limit take-profit and a stop-market stop-loss. The types upstream also takes are refused as not supported yet; the others with upstream's message. Nothing acts on the links until the contingency manager (phase 3).
-- `Order.setOrderListId` in `puma-model`, and order lists in the `Cache` (`cache.md`).
+- `MutableOrder.setOrderListId` in `puma-model`, and order lists in the `Cache` (`cache.md`).
 
 Out of scope: market-to-limit, if-touched and trailing stop orders; `factories/client.rs` and `factories/event.rs`.
 
@@ -450,6 +450,46 @@ Tests (40 ported, 12 skipped), in `OrderFactoryTest` and `OrderFactoryBracketTes
 ## Determinism test (step 9)
 
 A scripted session on `TestClock`: instruments loaded, a strategy subscribed to quotes, a timer, quotes published, orders submitted to the stub endpoint, and order and position events published back. Every message on the bus is written to an event log in a canonical text form. 100 runs with the same seed must give byte-identical logs. The same session is the base of the phase 4 parity harness.
+
+## Settled before step 7c
+
+Decided on 2026-12-29, from upstream at `3bc9d273`. Order of work: read-only orders and positions (built), the callback queue, then 7c.
+
+### Queued callbacks
+
+**Status: not built.**
+
+Upstream enters `QueuedCallbackScope` for the whole of a backtest's `run` and `end` (`crates/backtest/src/engine.rs`) and of a live run (`crates/live/src/node/mod.rs`). Neither crate is in the sparse checkout. Queueing decides which order a strategy sends first, so it can change fills and is part of parity.
+
+- The kernel owns one callback queue. Direct delivery is the default; the backtest and live runtimes turn queueing on and drain the queue between engine steps (phases 4 and 5).
+- Only callbacks into actors and strategies are queued. Engines still handle bus messages synchronously.
+- Callbacks run in order of publication, then of arrival. A handler that comes after a nested publish joins its own, earlier publication, so the queue inserts by that key; appending to an `ArrayDeque` is not enough.
+- One callback finishes before the next starts, and callbacks queued meanwhile wait their turn.
+- An entry is bound to the component's registration and lifecycle generation. If the component was removed or replaced, the entry is dropped. If its lifecycle has changed since, its hooks are skipped, but internal work that applies in every state (cancelling GTD timers) still runs.
+- Upstream's limit on deliveries in one chain (1,048,576) is kept, to end a run that feeds itself. Its borrow checks and memory accounting are not ported.
+
+### Read-only orders and positions
+
+**Status: built.**
+
+Upstream gives strategies owned copies (`CacheApi`). Here the cache returns its live instances, so the types must keep user code from changing them.
+
+- `Order` is read-only. `apply`, the seven setters, `fromInit` and `fromEvents` are on `MutableOrder`, which the engine and the cache use. `Position` is split the same way, into `Position` and `MutablePosition`.
+- `OrderFactory` and its builders return `Order`, not the four order classes, which are mutable. `createList` takes `Order` and sets the list ID on the `MutableOrder` behind it. Read-only cache results alone would not be enough, because a strategy keeps the order it built, which can be the instance the cache holds.
+- `ComponentBase.cache()` returns `CacheView`.
+- This guards against mistakes, not against a deliberate cast.
+- Tests: `ReadOnlyStateTest` (ArchUnit) fails if a public or protected method of `CacheView`, `OrderFactory`, its builders, `ComponentBase` or an actor returns a mutable type or `Cache`, even inside a list. `CacheLiveViewTest` pins that an order or position read earlier shows a later fill.
+- **Open for 7c:** how `Strategy` adds its orders to the cache when it submits them, without giving user code the writable `Cache` or the mutable type.
+- **Difference from upstream:** an order or position that a strategy keeps goes on updating, where upstream's copy stays as it was when read. This avoids a copy on every read. A strategy that needs old values must save them.
+
+### When a strategy throws
+
+**Status: built for `DataActor` (6c)**; the order and position hooks come with 7c.
+
+- A `RuntimeException` from an event hook is logged at `ERROR` and the run continues, in backtest and live. Upstream does the same with a returned error or a Python exception.
+- An `Error` propagates and ends the run, as a Rust panic does upstream.
+- A failure in `onStart` propagates, and aborts a backtest.
+- A setting to stop on a strategy error, off by default, can come with the runtimes.
 
 ## Decisions
 

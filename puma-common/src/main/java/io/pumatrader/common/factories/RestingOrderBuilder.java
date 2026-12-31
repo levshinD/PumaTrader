@@ -12,7 +12,6 @@ package io.pumatrader.common.factories;
 
 import io.pumatrader.model.enums.TriggerType;
 import io.pumatrader.model.identifiers.InstrumentId;
-import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.types.Quantity;
 import org.jspecify.annotations.Nullable;
 
@@ -20,11 +19,9 @@ import org.jspecify.annotations.Nullable;
  * The optional terms of every order type but market orders.
  *
  * @param <B> the builder's own type
- * @param <T> the order type
  */
-public abstract sealed class RestingOrderBuilder<
-                B extends RestingOrderBuilder<B, T>, T extends Order>
-        extends FactoryOrderBuilder<B, T>
+public abstract sealed class RestingOrderBuilder<B extends RestingOrderBuilder<B>>
+        extends FactoryOrderBuilder<B>
         permits LimitOrderBuilder, StopMarketOrderBuilder, StopLimitOrderBuilder {
 
     RestingOrderBuilder(OrderFactory factory, OrderDraft draft) {

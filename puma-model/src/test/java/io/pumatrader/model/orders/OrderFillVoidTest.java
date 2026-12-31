@@ -55,7 +55,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Upstream's fill-void tests from {@code orders/mod.rs}. Upstream's clone and serde
- * restorations become replays through {@code Order.fromEvents} compared with
+ * restorations become replays through {@code MutableOrder.fromEvents} compared with
  * {@link OrderTestKit#state}; the fill-index padding variants collapse, as the Java index is
  * always kept.
  */
@@ -67,7 +67,7 @@ class OrderFillVoidTest {
         return qty(value);
     }
 
-    static void expectError(Order order, OrderEvent event, OrderException.Kind kind) {
+    static void expectError(MutableOrder order, OrderEvent event, OrderException.Kind kind) {
         assertThatThrownBy(() -> order.apply(event))
                 .isInstanceOfSatisfying(OrderException.class,
                         e -> assertThat(e.kind()).isEqualTo(kind));
@@ -134,7 +134,7 @@ class OrderFillVoidTest {
         List<OrderEvent> expectedEvents = new ArrayList<>(order.events());
         OrderBase live = order;
         for (TotalsStep step : steps) {
-            OrderBase restored = (OrderBase) Order.fromEvents(expectedEvents);
+            OrderBase restored = (OrderBase) MutableOrder.fromEvents(expectedEvents);
             if (step.duplicate()) {
                 expectError(live, step.event(), OrderException.Kind.DUPLICATE_FILL);
                 expectError(restored, step.event(), OrderException.Kind.DUPLICATE_FILL);
@@ -650,7 +650,7 @@ class OrderFillVoidTest {
         MarketOrder filled = filledMarketOrderForVoid();
         OrderFilled fill = fillForVoid(filled);
         List<OrderEvent> history = filled.events().subList(0, filled.eventCount() - 1);
-        OrderBase order = (OrderBase) Order.fromEvents(history);
+        OrderBase order = (OrderBase) MutableOrder.fromEvents(history);
         order.setMatchingLiquiditySide(LiquiditySide.MAKER);
 
         order.apply(fill);

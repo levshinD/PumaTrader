@@ -13,9 +13,10 @@ package io.pumatrader.common.factories;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.events.order.OrderInitialized;
 import io.pumatrader.model.orders.LimitOrder;
+import io.pumatrader.model.orders.Order;
 
 /** Builds a limit order from an {@link OrderFactory}. */
-public final class LimitOrderBuilder extends RestingOrderBuilder<LimitOrderBuilder, LimitOrder> {
+public final class LimitOrderBuilder extends RestingOrderBuilder<LimitOrderBuilder> {
 
     LimitOrderBuilder(OrderFactory factory, OrderDraft draft) {
         super(factory, draft);
@@ -38,7 +39,7 @@ public final class LimitOrderBuilder extends RestingOrderBuilder<LimitOrderBuild
     }
 
     @Override
-    LimitOrder fromInit(OrderInitialized init) {
+    Order fromInit(OrderInitialized init) {
         return LimitOrder.fromInit(init);
     }
 }

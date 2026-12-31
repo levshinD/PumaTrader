@@ -152,7 +152,7 @@ class OrderUpdateTest {
 
     @Test
     void rejectedEventPreservesCancelRejectedRestoration() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         OrderStatus previous = order.previousStatus();
@@ -170,7 +170,7 @@ class OrderUpdateTest {
     @CsvSource({"true, false, client_order_id", "false, true, strategy_id"})
     void updateIdentityMismatchPrecedesFieldValidation(boolean wrongClient,
             boolean wrongStrategy, String field) {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         OrderStatus status = order.status();
@@ -198,7 +198,7 @@ class OrderUpdateTest {
 
     @Test
     void identityMismatchMessagesNameBothIds() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         OrderUpdated template = event(order).updated();
         OrderUpdated other = new OrderUpdated(template.traderId(), template.strategyId(),
                 template.instrumentId(), new ClientOrderId("O-INVALID"), null, null,
@@ -211,7 +211,7 @@ class OrderUpdateTest {
 
     @Test
     void updateInvalidTransitionPrecedesFieldValidation() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).denied());
         OrderStatus status = order.status();
         long tsLast = order.tsLast();
@@ -228,7 +228,7 @@ class OrderUpdateTest {
     @Test
     void updateWithInvalidFieldIsRejectedBeforeMutation() {
         // Upstream's direct update panics; through apply the fields are checked first
-        Order order = market().build();
+        MutableOrder order = market().build();
         Quantity original = order.quantity();
 
         expectKind(() -> order.apply(event(order).quantity("50000").price("95.00").updated()),
@@ -240,7 +240,7 @@ class OrderUpdateTest {
 
     @Test
     void partiallyFilledOrderCanBeUpdated() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(specFill(order).lastQty("40000").build());
@@ -386,7 +386,7 @@ class OrderUpdateTest {
 
     @Test
     void updatedWithIsQuoteQuantityClearsFlag() {
-        Order order = market().quantity("10.000000").quoteQuantity(true).build();
+        MutableOrder order = market().quantity("10.000000").quoteQuantity(true).build();
         assertThat(order.isQuoteQuantity()).isTrue();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
@@ -400,7 +400,7 @@ class OrderUpdateTest {
 
     @Test
     void updatedDefaultIsQuoteQuantityClearsFlag() {
-        Order order = market().quantity("10.000000").quoteQuantity(true).build();
+        MutableOrder order = market().quantity("10.000000").quoteQuantity(true).build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
 
@@ -447,7 +447,7 @@ class OrderUpdateTest {
 
     @Test
     void expiredOrderRejectsExpiryWithoutNewFill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).accepted());
         order.apply(event(order).ts(10).expired());
         List<OrderEvent> events = List.copyOf(order.events());
@@ -462,7 +462,7 @@ class OrderUpdateTest {
 
     @Test
     void filledOrderRejectsExpiryWithoutPriorExpiry() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).accepted());
         order.apply(specFill(order).build());
 
@@ -475,7 +475,7 @@ class OrderUpdateTest {
 
     @Test
     void canceledOrderAcceptsRepeatedCancelAfterPartialFill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(event(order).canceled());
@@ -499,7 +499,7 @@ class OrderUpdateTest {
 
     @Test
     void canceledOrderRejectsRepeatedCancelWithoutFill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).accepted());
         order.apply(event(order).canceled());
 
@@ -509,7 +509,7 @@ class OrderUpdateTest {
 
     @Test
     void updatedPreservesPendingCancelAfterFill() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         Long tsAccepted = order.tsAccepted();
@@ -563,8 +563,9 @@ class OrderUpdateTest {
 
     @Test
     void submittedSetsAccountAndTimestamp() {
-        Order order = market().build();
-        Consumer<Order> submit = o -> o.apply(event(o).account("SIM-009").ts(42).submitted());
+        MutableOrder order = market().build();
+        Consumer<MutableOrder> submit =
+                o -> o.apply(event(o).account("SIM-009").ts(42).submitted());
         submit.accept(order);
         assertThat(order.accountId()).isEqualTo(new AccountId("SIM-009"));
         assertThat(order.tsSubmitted()).isEqualTo(42L);

@@ -26,10 +26,8 @@ import org.jspecify.annotations.Nullable;
  * more than once: each order gets a new client order ID, unless one was given.
  *
  * @param <B> the builder's own type
- * @param <T> the order type
  */
-public abstract sealed class FactoryOrderBuilder<
-                B extends FactoryOrderBuilder<B, T>, T extends Order>
+public abstract sealed class FactoryOrderBuilder<B extends FactoryOrderBuilder<B>>
         permits MarketOrderBuilder, RestingOrderBuilder {
 
     private final OrderFactory factory;
@@ -45,7 +43,7 @@ public abstract sealed class FactoryOrderBuilder<
 
     abstract OrderType type();
 
-    abstract T fromInit(OrderInitialized init);
+    abstract Order fromInit(OrderInitialized init);
 
     /** Good till cancelled by default. */
     public B timeInForce(TimeInForce value) {
@@ -95,7 +93,7 @@ public abstract sealed class FactoryOrderBuilder<
      *
      * @throws IllegalArgumentException if the terms fail the order type's checks
      */
-    public T build() {
+    public Order build() {
         ClientOrderId id = clientOrderId == null ? factory.generateClientOrderId() : clientOrderId;
         return fromInit(factory.init(draft, type(), id));
     }

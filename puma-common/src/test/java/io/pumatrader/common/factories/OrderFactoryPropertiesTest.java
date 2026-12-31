@@ -22,6 +22,7 @@ import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.TraderId;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.types.Price;
@@ -90,7 +91,7 @@ class OrderFactoryPropertiesTest {
             }
             for (Order order : orders) {
                 assertThat(orderIds.add(order.clientOrderId())).isTrue();
-                cache.addOrder(order, null, null, false);
+                cache.addOrder((MutableOrder) order, null, null, false);
             }
         }
         assertThat(factory.clientOrderIdCount()).isEqualTo(drawn);

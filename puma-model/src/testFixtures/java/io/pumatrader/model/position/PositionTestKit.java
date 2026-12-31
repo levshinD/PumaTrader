@@ -186,14 +186,14 @@ public final class PositionTestKit {
     // ---------------------------------------------------------------------------------------------
 
     /** {@code stub_position_long}: one AUD/USD bought at 1.0002. */
-    public static Position stubPositionLong() {
-        return new Position(audusdSim(),
+    public static MutablePosition stubPositionLong() {
+        return new MutablePosition(audusdSim(),
                 stub(audusdSim(), OrderSide.BUY, qty(1)).lastPx("1.0002").build());
     }
 
     /** {@code stub_position_short}: one AUD/USD sold at 22000.0. */
     public static Position stubPositionShort() {
-        return new Position(audusdSim(),
+        return new MutablePosition(audusdSim(),
                 stub(audusdSim(), OrderSide.SELL, qty(1)).lastPx("22000.0").build());
     }
 

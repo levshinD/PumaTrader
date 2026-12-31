@@ -234,7 +234,7 @@ class OrderListTest {
     /** Added: every other field of the order and its first event stays the same. */
     @Test
     void setOrderListIdRewritesTheFirstEvent() {
-        Order order = OrderTestKit.accepted(OrderTestKit.limit().tags(List.of("A")).build());
+        MutableOrder order = OrderTestKit.accepted(OrderTestKit.limit().tags(List.of("A")).build());
         var before = order.initEvent();
         int events = order.eventCount();
         OrderListId id = new OrderListId("OL-NEW");
