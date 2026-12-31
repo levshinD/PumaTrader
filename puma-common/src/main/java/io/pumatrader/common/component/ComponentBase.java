@@ -155,6 +155,9 @@ public abstract class ComponentBase implements Component {
 
     @Override
     public final void stop() {
+        if (defersStop()) {
+            return;
+        }
         transition(ComponentTrigger.STOP);
         onStop();
         transition(ComponentTrigger.STOP_COMPLETED);
@@ -280,6 +283,15 @@ public abstract class ComponentBase implements Component {
      * {@code onStart} must not be able to skip; a base class that uses it makes it final.
      */
     protected void beforeStart() {}
+
+    /**
+     * Whether a stop must not go ahead now. Runs first in {@link #stop()}, in any state. A base
+     * class that returns true stops the component itself later, or already has; it makes this
+     * method final.
+     */
+    protected boolean defersStop() {
+        return false;
+    }
 
     /** Runs on start. The default logs upstream's warning that it was not overridden. */
     protected void onStart() {

@@ -31,7 +31,7 @@ One PR each. Each step lists its exact upstream tests before code starts, as ste
 | 7a | `puma-common` | Order commands (`messages/execution`) and the client order ID and order list ID generators |
 | 7b | `puma-common` | `OrderFactory`: market, limit, stop-market and stop-limit orders, order lists and brackets; order lists in the `Cache` |
 | 7c | `puma-trading` | `Strategy` core: config and IDs, order commands sent to a recording stub endpoint, pending update and cancel marking, cancel all, close position, queries, event dispatch |
-| 7d | `puma-trading` | `Strategy` GTD expiry timers and market exit |
+| 7d | `puma-trading` | `Strategy` GTD expiry timers, market exit and managed stop |
 | 8 | `puma-python` | Jep host and the `pumatrader` strategy API (`python-host.md`) |
 | 9 | `puma-testkit` | Determinism replay test |
 
@@ -469,7 +469,7 @@ Java shape:
 - `ComponentBase.beforeStart` runs just before `onStart`. `Strategy` overrides it as final.
 - The strategy subscribes to its own two topics at registration, keeps them through a reset or fault, and drops them on dispose. Upstream's trader does this.
 - `CloseOptions` and `OrderModification` replace upstream's positional arguments and tuple.
-- Refused until they are built: `manageGtdExpiry` and `manageStop` (7d), `manageContingentOrders`, emulated orders, and orders held by an execution algorithm (phase 3). `externalOrderInstrumentIds` is left out until phase 3. `omsType` and the market exit settings are stored, but nothing reads them yet.
+- Refused until they are built (phase 3): `manageContingentOrders`, emulated orders, and orders held by an execution algorithm. `externalOrderInstrumentIds` is left out until then. `omsType` is stored, but nothing reads it yet.
 
 Differences from upstream:
 
@@ -477,6 +477,11 @@ Differences from upstream:
 - If a hook for one event type throws, `onOrderEvent` or `onPositionEvent` still runs.
 - `logCommands = false` stops the logging of order commands. Upstream has the setting but logs them anyway.
 - The largest market exit interval is 9,223,372,036,854 ms, because times are signed.
+
+For phase 3, with the execution engine and algorithms, parts of upstream's submit that have no effect until then:
+
+- It also refuses as duplicates an order the cache has marked as dispatched, one handed to an algorithm, and an algorithm's primary order that has been updated.
+- It rescales the quantity of an algorithm's primary order to the instrument's size precision before caching it.
 
 For phase 4, with the runtimes: whether a trader numbers strategies that have no tag, whether a reset of the strategy resets its order ID counts, and restoring saved strategy state.
 
@@ -491,12 +496,56 @@ Tests (70 of 189 ported):
   - Cancel: `test_required_account_id_errors_when_missing_for_strategy_event`, `test_cancel_order_marks_order_pending_cancel_locally_before_send`, `…_returns_error_when_not_in_cache`; `test_cancel_orders_marks_orders_pending_cancel_locally_before_send`, `…_returns_error_when_any_id_missing`; `test_cancel_all_orders_without_strategy_only_sends_cancel_all_command`, `…_returns_all_errors_without_logging`, and with `strategy_only`: `…_sends_only_caller_strategy_cancels`, `…_filters_by_client`, `…_filters_by_side_and_preserves_params`, `…_continues_after_error_and_returns_error`, `…_cancels_order_submitted_in_same_handler`.
   - Close: `test_close_positions_retains_fee_dust` (the single and all cases, with quantities off the increment in place of a spot fee).
   - Events: `test_handle_order_event_logs_and_dispatches_rejection`, `…_skips_dispatch_when_stopped`, `test_handle_order_fill_voided_dispatches_to_specific_handler`, `test_handle_position_event_dispatches_to_handler`, `…_skips_dispatch_when_stopped`.
-- `mod.rs`, for step 7d (70): every GTD timer, market exit and managed stop test.
+- `mod.rs`, for step 7d (70): every GTD timer, market exit and managed stop test ([sorted there](#step-7d-gtd-expiry-market-exit-and-managed-stop)).
 - `mod.rs`, for phase 3 (14): the two `test_set_external_order_instrument_ids_*` tests; `test_dispatch_manager_actions_routes_every_action`, `test_contingent_manager_dispatch_precedes_user_handlers_and_is_idempotent` and `test_queued_amendment_leaves_contingencies_to_later_closing_update`; the seven tests of routing to the order emulator or an execution algorithm; `test_cancel_all_orders_without_strategy_only_delegates_local_routing_with_params`; and `test_cancel_order_updates_own_book_status_before_send`.
 - `mod.rs`, skipped (13): Rust borrows and macros (`test_strategy_native_methods_are_available_on_strategy_type`, the two `…_returns_error_when_cache_already_borrowed`, `test_component_start_dispatches_strategy_before_actor`, `test_strategy_behavior_does_not_require_native_core_access`, `test_nautilus_strategy_macro_forms`); IDs that cannot differ or be missing here (`test_submit_order_uses_stored_strategy_id_when_actor_id_diverges`, `test_on_start_errors_when_strategy_id_is_not_set`); types not ported (`test_handle_position_event_skips_dispatch_for_adjusted`, the two trailing stop tests); `test_submission_persistence_failure_does_not_block_dispatch` (no cache database); and `test_modify_order_honors_mark_order_pending_update_override` (marking cannot be overridden).
 - `api.rs` (6) and `binding.rs` (3): not ported. `OrderFactoryTest` and `OrderFactoryBracketTest` cover the order API, the portfolio API comes in phase 3, and bindings are Rust's.
 - Added: the settings and orders that are refused; a refused list changes nothing but the list count; an order the strategy keeps; the default close options and each override; the topics through reset and dispose; a throwing hook; the same session with the callback queue on (`StrategyQueuedDeliveryTest`).
 - Property (jqwik, `StrategyPropertiesTest`): random submits, modifies, cancels and venue events. After each step the cache's statuses match its indexes, every marked order has exactly one command with its causation ID, and two runs with one seed give the same log.
+
+### Step 7d: GTD expiry, market exit and managed stop
+
+**Status: built.**
+
+GTD expiry, with `manageGtdExpiry` (`GtdExpiry`):
+
+- After a GTD order is submitted, alone or in a list, the alert `GTD-EXPIRY:{order ID}` is set for its expire time. When it fires, the order is canceled. An order that has already expired is canceled at once.
+- The timer is canceled when a cancel command is sent for the order alone, and when an event leaves the order closed, in any state of the strategy.
+- While the strategy runs, a refused cancel, or a voided fill that reopens the order, sets the timer again if there is none. A rejected cancel of an expired order is sent again; a denied one only warns, because it would be denied without end.
+- A start sets the timers of the strategy's open GTD orders, or cancels those that have expired, before `onStart`. A plain stop keeps the timers. One that fires while the strategy is stopped does nothing, and a resume does not make up for it.
+
+Market exit (`MarketExit`):
+
+- `marketExit()` runs `onMarketExit`, then, by instrument in sorted order, cancels the strategy's orders and closes its positions. The closing orders carry the tag `MARKET_EXIT` and the config's time in force and reduce-only flag. An error is logged and the exit goes on.
+- The timer `MARKET_EXIT_CHECK:{strategy ID}` checks every `marketExitIntervalMs`. While any order is open, in flight or local, it waits. If only positions are left, it closes them again, except those smaller than the size increment. The check numbered `marketExitMaxAttempts` ends the exit with a warning that counts what is left.
+- At the end `postMarketExit` runs, and the strategy stops if a stop was waiting. `cancelMarketExit()` ends the exit without that hook and drops the waiting stop.
+- During an exit, an order that is neither reduce-only nor tagged is denied with the reason `MARKET_EXIT_IN_PROGRESS`: cached, then published as initialized and denied. One such order denies its whole list, order by order. The other denial reasons come with the risk engine.
+
+Managed stop, with `manageStop`:
+
+- `stop()` on a running strategy starts an exit, or waits for the one running, and returns while the strategy still runs. This holds for `ComponentRegistry.stop` too.
+- The stop goes ahead at once if the exit cannot start, or if `onMarketExit` cancels it.
+
+In `puma-common`: `ComponentBase.defersStop` runs first in `stop()` and can put it off. `DataActor.beforeTimeEvent` runs before `onTimeEvent`, which still receives the managed timers' events, as upstream. `Strategy` makes both final.
+
+Differences from upstream:
+
+- `stop()` itself is managed. Upstream has a second, managed stop that only its trader calls.
+- If `onMarketExit` throws a `RuntimeException`, it is logged and the exit goes on. Upstream protects only `postMarketExit`.
+- A `stop()` from `postMarketExit` stops at once, where upstream starts another exit.
+- Without the callback queue, a hook can end the exit inside any of its commands. The exit checks for that before each further step.
+- Every stop that goes ahead ends the exit. Upstream leaves it, and its timer, if the strategy was not running (for example degraded).
+- A reset, fault or dispose cancels the managed timers and the exit. Upstream's strategy does this only for a backtest reset and a forced stop.
+
+For phase 4, with the trader: a forced stop at shutdown, stopping actors after the last strategy has stopped, and the market exit command sent over the bus.
+
+Tests (65 of 70 ported), in `StrategyGtdTest` and `StrategyMarketExitTest`, with the two config tests in `StrategyConfigTest`:
+
+- Ported in part: `test_market_exit_cancels_active_local_orders_before_finalizing`, for an initialized order; the emulated and released ones wait for the order emulator. The "retry" cases of `test_close_positions_retains_fee_dust`, left over from 7c, are ported here.
+- For phase 3 (2), with the emulator: `test_handle_cancel_rejected_does_not_restore_emulated_order` and `test_market_exit_canceled_emulated_order_cannot_release_to_risk`.
+- Skipped (3): `test_market_exit_orders_use_the_config_from_before_the_hook` (the config is immutable), `test_route_time_event_is_idempotent_when_callback_forwards` and `test_route_time_event_deduplicates_overridden_managed_handlers` (user code cannot route a managed timer).
+- Added: a stop inside each hook, with the callback queue on and off; an engine that answers inside each command; a timer that cannot be set; hooks and stops that throw; stop, resume, restart, reset, fault and dispose with timers set; and denied lists.
+- Property: `StrategyPropertiesTest` now also submits GTD orders, moves the clock, opens positions, and starts and cancels exits, stops and resumes. No closed order keeps a timer, the exit's timer exists exactly while the exit runs, and every exit ends.
 
 ## Determinism test (step 9)
 

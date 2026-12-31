@@ -1,6 +1,6 @@
 # Strategies and the Python host
 
-**Status: actors and the `Strategy` core are built** ([`kernel.md`](../specs/kernel.md)). GTD timers and market exit come next, then the Python host. The Python host will have its own spec, `python-host.md`.
+**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). The Python host comes next. It will have its own spec, `python-host.md`.
 
 ## Actors and strategies
 
@@ -18,8 +18,14 @@ A strategy overrides the handlers it needs:
 | `onOrderFilled`, `onPositionOpened` and so on, one per event type | One of its orders or positions changes |
 | `onOrderEvent`, `onPositionEvent` | The same, for every type, after the specific handler |
 | `onTimeEvent` | A timer or alert fires |
+| `onMarketExit`, `postMarketExit` | A market exit starts or has ended |
 
 It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID. Submits and modifies go to the risk engine; cancels go [straight to the execution engine](execution.md).
+
+`marketExit` cancels a strategy's orders and closes its positions, and keeps checking until nothing is left or it runs out of attempts. New orders are denied meanwhile, unless they are reduce-only. Two settings, both off by default:
+
+- `manageStop`: a stop runs a market exit first. `stop()` then returns while the strategy is still running, and the strategy stops when the exit ends.
+- `manageGtdExpiry`: the strategy cancels its own GTD orders when they expire, for venues that don't.
 
 Rules for strategy code:
 

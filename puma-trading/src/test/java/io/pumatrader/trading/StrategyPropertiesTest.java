@@ -17,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.cache.QueryFilter;
+import io.pumatrader.common.component.ComponentState;
 import io.pumatrader.common.logging.LogLevel;
 import io.pumatrader.common.logging.LogLine;
 import io.pumatrader.common.messages.execution.BatchModifyOrders;
@@ -26,10 +27,13 @@ import io.pumatrader.common.messages.execution.TradingCommand;
 import io.pumatrader.common.msgbus.CallbackQueue;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.model.enums.OrderSide;
+import io.pumatrader.model.enums.TimeInForce;
 import io.pumatrader.model.events.order.OrderEvent;
 import io.pumatrader.model.events.order.OrderPendingCancel;
 import io.pumatrader.model.events.order.OrderPendingUpdate;
 import io.pumatrader.model.identifiers.ClientOrderId;
+import io.pumatrader.model.instruments.CryptoPerpetual;
+import io.pumatrader.model.instruments.InstrumentStubs;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderException;
 import java.util.HashSet;
@@ -44,11 +48,16 @@ import net.jqwik.api.Property;
 import org.jspecify.annotations.Nullable;
 
 /**
- * A random session of commands and venue events. After every step the cache's indexes match the
- * orders, and at the end each mark is explained by exactly one command. The same seed gives the
- * same log.
+ * A random session of commands, venue events, time steps, market exits and stops. After every step
+ * the cache's indexes match the orders and no closed order has a GTD timer. At the end each mark is
+ * explained by exactly one command, and an exit still running ends. The same seed gives the same
+ * log.
  */
 class StrategyPropertiesTest {
+
+    private static final int MAX_ATTEMPTS = 5;
+    private static final CryptoPerpetual INSTRUMENT =
+            InstrumentStubs.testInstrument(px("0.01"), qty("0.50"));
 
     /** Everything a session leaves behind, as text. */
     private record Outcome(List<String> timeline, List<String> events, List<String> commands,
@@ -62,23 +71,35 @@ class StrategyPropertiesTest {
     private static Outcome run(long seed, boolean queued) {
         var random = new Random(seed);
         var fx = new StrategyFixture();
-        TestStrategy strategy = fx.strategy();
+        TestStrategy strategy = fx.register(new TestStrategy(StrategyFixture.config()
+                .manageGtdExpiry(true).manageStop(random.nextBoolean()).marketExitIntervalMs(1)
+                .marketExitMaxAttempts(MAX_ATTEMPTS).build()));
+        fx.cache.addInstrument(INSTRUMENT);
         // A hook that sends a command itself, so that callbacks nest.
         strategy.actions.put("onOrderRejected", _ -> submit(strategy, 7));
         strategy.start();
         CallbackQueue queue = fx.bus.callbacks();
         queue.setQueued(queued);
         for (int step = 0; step < 40; step++) {
-            fx.clock.setTime(fx.clock.timestampNs() + random.nextInt(1_000));
+            fx.advanceTo(fx.clock.timestampNs() + random.nextInt(400_000));
             List<Order> all = fx.cache.orders(QueryFilter.ALL, null);
-            int action = all.isEmpty() ? 0 : random.nextInt(8);
+            int action = all.isEmpty() ? 0 : random.nextInt(10);
             Order order = all.isEmpty() ? null : all.get(random.nextInt(all.size()));
             attempt(() -> act(fx, strategy, action, order, 1 + random.nextInt(9)));
             while (queue.drain(3)) {
                 assertIndexed(fx.cache);
             }
             assertIndexed(fx.cache);
+            assertTimers(fx, strategy);
         }
+        for (int i = 0; i < MAX_ATTEMPTS && strategy.isExiting(); i++) {
+            fx.advanceTo(fx.clock.timestampNs() + 1_000_000);
+            while (queue.drain(100)) {
+                assertIndexed(fx.cache);
+            }
+        }
+        assertThat(strategy.isExiting()).isFalse();
+        assertTimers(fx, strategy);
         assertMarksMatchCommands(fx);
         assertThat(fx.logged(LogLevel.ERROR)).isEmpty();
         return new Outcome(fx.timeline,
@@ -113,7 +134,29 @@ class StrategyPropertiesTest {
             }
             case 5 -> fx.process(kit.submitted());
             case 6 -> fx.process(size < 3 ? kit.rejected() : kit.accepted());
-            default -> fx.process(size < 5 ? kit.canceled() : kit.cancelRejected());
+            case 7 -> fx.process(size < 5 ? kit.canceled() : kit.cancelRejected());
+            case 8 -> strategy.submitOrder(strategy.factory()
+                    .limit(BTCUSDT, OrderSide.BUY, qty("" + size), px("100"))
+                    .timeInForce(TimeInForce.GTD)
+                    .expireTime(fx.clock.timestampNs() + size * 200_000L).build());
+            default -> {
+                switch (size) {
+                    case 1, 2 -> strategy.marketExit();
+                    case 3 -> strategy.cancelMarketExit();
+                    case 4, 5 -> {
+                        if (strategy.isRunning()) {
+                            strategy.stop();
+                        }
+                    }
+                    case 6 -> fx.open(INSTRUMENT, "P-" + fx.clock.timestampNs(), OrderSide.BUY,
+                            "1.00");
+                    default -> {
+                        if (strategy.state() == ComponentState.STOPPED) {
+                            strategy.resume();
+                        }
+                    }
+                }
+            }
         }
     }
 
@@ -132,7 +175,8 @@ class StrategyPropertiesTest {
             step.run();
         } catch (IllegalStateException | IllegalArgumentException | OrderException e) {
             assertThat(e).hasMessageMatching(
-                    "(?s)(Cannot |Invalid order state transition|Order ).*");
+                    "(?s)(Cannot |Invalid order state transition|Order |"
+                            + "MARKET orders do not have a LIMIT price).*");
         }
     }
 
@@ -144,6 +188,19 @@ class StrategyPropertiesTest {
             assertThat(cache.isOrderActiveLocal(id)).isEqualTo(order.isActiveLocal());
             assertThat(cache.isOrderInflight(id)).isEqualTo(order.isInflight());
         }
+    }
+
+    /** Only open orders have a GTD timer, and only a running exit has its own. */
+    private static void assertTimers(StrategyFixture fx, Strategy strategy) {
+        for (String name : fx.clock.timerNames()) {
+            if (name.startsWith("GTD-EXPIRY:")) {
+                Order order = fx.cache.tryOrder(new ClientOrderId(name.substring(11)));
+                assertThat(order.isClosed()).isFalse();
+                assertThat(order.timeInForce()).isEqualTo(TimeInForce.GTD);
+            }
+        }
+        assertThat(fx.clock.timerExists("MARKET_EXIT_CHECK:TEST-001"))
+                .isEqualTo(strategy.isExiting());
     }
 
     /** Each pending event's cause is one command sent for the same order. */

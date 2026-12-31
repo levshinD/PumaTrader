@@ -19,17 +19,25 @@ import io.pumatrader.common.msgbus.Switchboard;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.TestClock;
+import io.pumatrader.model.enums.OmsType;
+import io.pumatrader.model.enums.OrderSide;
 import io.pumatrader.model.enums.OrderType;
+import io.pumatrader.model.enums.TimeInForce;
 import io.pumatrader.model.events.order.OrderEvent;
 import io.pumatrader.model.events.position.PositionEvent;
 import io.pumatrader.model.identifiers.AccountId;
 import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.TraderId;
+import io.pumatrader.model.instruments.CryptoPerpetual;
 import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.OrderTestKit;
+import io.pumatrader.model.position.MutablePosition;
+import io.pumatrader.model.position.PositionTestKit;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
+import java.util.function.Consumer;
 
 /**
  * What the strategy tests share: a clock, a cache, a bus with recording endpoints for the risk and
@@ -53,6 +61,8 @@ final class StrategyFixture {
     final List<OrderEvent> events = new ArrayList<>();
     /** The names of the events published and commands sent, in order. */
     final List<String> timeline = new ArrayList<>();
+    /** What the engines do with a command, after it is recorded. */
+    Consumer<TradingCommand> engine = _ -> { };
 
     StrategyFixture() {
         endpoint(Switchboard.RISK_ENGINE_QUEUE_EXECUTE, risk);
@@ -69,6 +79,7 @@ final class StrategyFixture {
         bus.registerEndpoint(TradingCommand.class, endpoint, Handler.of("saver", command -> {
             saved.add(command);
             timeline.add(command.getClass().getSimpleName());
+            engine.accept(command);
         }));
     }
 
@@ -106,6 +117,31 @@ final class StrategyFixture {
         bus.publishPositionEvent(bus.switchboard().eventPositionTopic(STRATEGY), event);
     }
 
+    /** Moves the clock to {@code ns}, stopping at each event on the way to run its handler. */
+    void advanceTo(long ns) {
+        OptionalLong next = clock.nextEventTimeNs();
+        while (next.isPresent() && next.getAsLong() <= ns) {
+            long time = Math.max(next.getAsLong(), clock.timestampNs());
+            clock.matchHandlers(clock.advanceTime(time)).forEach(bus::dispatchTimeEvent);
+            next = clock.nextEventTimeNs();
+        }
+        clock.advanceTime(ns);
+    }
+
+    /** Whether the order has a GTD expiry timer. */
+    boolean hasTimer(String id) {
+        return clock.timerExists("GTD-EXPIRY:" + id);
+    }
+
+    /** Caches an open position of the strategy. */
+    MutablePosition open(CryptoPerpetual instrument, String id, OrderSide side, String quantity) {
+        var position = new MutablePosition(instrument, PositionTestKit.spec(instrument)
+                .strategyId("TEST-001").clientOrderId("O-" + id).positionId(id).tradeId("T-" + id)
+                .side(side).lastQty(quantity).lastPx("10000.00").build());
+        cache.addPositionWithoutOrder(position, OmsType.HEDGING);
+        return position;
+    }
+
     List<String> logged(LogLevel level) {
         return log.stream().filter(line -> line.level() == level).map(LogLine::message).toList();
     }
@@ -124,6 +160,16 @@ final class StrategyFixture {
 
     static MutableOrder limit(String id) {
         return order(OrderType.LIMIT, id).quantity("1.0").price("50000.0").build();
+    }
+
+    static MutableOrder gtd(String id, long expireTime) {
+        return order(OrderType.LIMIT, id).quantity("1.0").price("50000.0")
+                .timeInForce(TimeInForce.GTD).expireTime(expireTime).build();
+    }
+
+    static MutableOrder submitted(MutableOrder order) {
+        order.apply(OrderTestKit.event(order).account(ACCOUNT).submitted());
+        return order;
     }
 
     /** The order after its submit and accept; its venue order ID is its client order ID. */

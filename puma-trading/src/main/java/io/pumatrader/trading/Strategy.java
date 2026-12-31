@@ -21,6 +21,7 @@ import io.pumatrader.common.msgbus.Pattern;
 import io.pumatrader.core.Params;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.Clock;
+import io.pumatrader.core.time.TimeEvent;
 import io.pumatrader.model.enums.OrderSide;
 import io.pumatrader.model.enums.PositionSide;
 import io.pumatrader.model.events.order.OrderAccepted;
@@ -76,6 +77,12 @@ import org.jspecify.annotations.Nullable;
  * event. The events themselves arrive through the {@code onOrder*} and {@code onPosition*} hooks,
  * which run only while the strategy is running. A hook that throws a {@link RuntimeException} is
  * logged at {@code ERROR} and the run continues; an {@link Error} propagates.
+ *
+ * <p>With {@link StrategyConfig#manageGtdExpiry()}, the strategy cancels its own GTD orders when
+ * they expire. With {@link StrategyConfig#manageStop()}, {@link #stop()} starts a
+ * {@linkplain #marketExit() market exit} and returns while the strategy is still running; it stops
+ * when the exit ends. Both use timers of the strategy's clock, so {@code clock().cancelTimers()}
+ * breaks them. Their events also reach {@link #onTimeEvent}.
  */
 public abstract class Strategy extends DataActor {
 
@@ -84,8 +91,8 @@ public abstract class Strategy extends DataActor {
     private @Nullable Registration registration;
 
     /** What registration gives the strategy. */
-    private record Registration(StrategyOrders orders, Handler<OrderEvent> orderEvents,
-            Handler<PositionEvent> positionEvents) {}
+    private record Registration(StrategyOrders orders, MarketExit exit,
+            Handler<OrderEvent> orderEvents, Handler<PositionEvent> positionEvents) {}
 
     /**
      * A strategy with {@code config}.
@@ -131,9 +138,10 @@ public abstract class Strategy extends DataActor {
         String id = strategyId.value();
         Consumer<OrderEvent> onOrder = this::handleOrderEvent;
         Consumer<PositionEvent> onPosition = this::handlePositionEvent;
-        var registered = new Registration(
-                new StrategyOrders(traderId, strategyId, strategyConfig, clock, cache, msgbus,
-                        uuids, log()),
+        var orders = new StrategyOrders(traderId, strategyId, strategyConfig, clock, cache, msgbus,
+                uuids, log(), this::isExiting);
+        var registered = new Registration(orders,
+                new MarketExit(this, orders, clock, cache, log()),
                 Handler.of(id + ".order_events", event -> deliver("order event", event, onOrder)),
                 Handler.of(id + ".position_events",
                         event -> deliver("position event", event, onPosition)));
@@ -151,35 +159,68 @@ public abstract class Strategy extends DataActor {
     }
 
     /**
-     * Releases the data subscriptions, as {@link DataActor#releaseSubscriptions}. The strategy's
-     * own order and position events go only when it is disposed.
+     * Releases the data subscriptions, as {@link DataActor#releaseSubscriptions}. A reset, fault
+     * or dispose also ends a market exit and cancels the GTD timers. The strategy's own order and
+     * position events go only when it is disposed.
      */
     @Override
     public final void releaseSubscriptions() {
         super.releaseSubscriptions();
         Registration registered = registration;
-        if (registered != null && state() == ComponentState.DISPOSING) {
+        if (registered == null) {
+            return;
+        }
+        switch (state()) {
+            case RESETTING, DISPOSING, FAULTING, FAULTED -> {
+                registered.exit().cancel();
+                registered.orders().gtdExpiry().cancelAll();
+            }
+            default -> { }
+        }
+        if (state() == ComponentState.DISPOSING) {
             msgbus().unsubscribeOrderEvents(orderTopic(), registered.orderEvents());
             msgbus().unsubscribePositionEvents(positionTopic(), registered.positionEvents());
         }
     }
 
-    /** Continues the order ID counts from the cache, so that no ID is used twice. */
+    /**
+     * Continues the order ID counts from the cache, so that no ID is used twice, and sets the
+     * timers of the cached GTD orders that are open.
+     */
     @Override
     protected final void beforeStart() {
         Registration registered = registration;
         if (registered != null) {
             registered.orders().restoreIdCounts();
             log().info("Starting " + strategyId);
+            registered.orders().gtdExpiry().reactivate();
         }
     }
 
-    private StrategyOrders orders() {
+    /** Starts a market exit first if the config asks for a managed stop. */
+    @Override
+    protected final boolean defersStop() {
+        Registration registered = registration;
+        return registered != null && registered.exit().defersStop();
+    }
+
+    /** Runs the GTD expiry or market exit check that the event is for, if any. */
+    @Override
+    protected final void beforeTimeEvent(TimeEvent event) {
+        registration().orders().gtdExpiry().onTimer(event.name());
+        registration().exit().onTimer(event.name());
+    }
+
+    private Registration registration() {
         Registration registered = registration;
         if (registered == null) {
             throw new IllegalStateException("Strategy not registered: trader_id is not set");
         }
-        return registered.orders();
+        return registered;
+    }
+
+    private StrategyOrders orders() {
+        return registration().orders();
     }
 
     // -- Commands --------------------------------------------------------------------------------
@@ -347,6 +388,46 @@ public abstract class Strategy extends DataActor {
         orders().queryOrder(order, clientId, params);
     }
 
+    // -- Market exit -----------------------------------------------------------------------------
+
+    /**
+     * Cancels this strategy's orders and closes its positions ({@code market_exit}). The exit goes
+     * on after this returns: a timer checks every {@link StrategyConfig#marketExitIntervalMs()}
+     * and closes what is still open, until nothing is left or
+     * {@link StrategyConfig#marketExitMaxAttempts()} is reached. The strategy keeps running, unless
+     * a stop is waiting for the exit.
+     *
+     * <p>Until the exit ends, a new order is denied unless it is reduce-only. If the strategy is
+     * not running or is already exiting, this only logs a warning.
+     */
+    public final void marketExit() {
+        registration().exit().begin();
+    }
+
+    /** Whether a market exit is running. */
+    public final boolean isExiting() {
+        Registration registered = registration;
+        return registered != null && registered.exit().isActive();
+    }
+
+    /**
+     * Ends a market exit without {@link #postMarketExit()} ({@code cancel_market_exit}). A stop
+     * that was waiting for it is dropped, so the strategy keeps running; but if
+     * {@link #onMarketExit()} cancels the exit of a stop, that stop goes ahead at once.
+     */
+    public final void cancelMarketExit() {
+        registration().exit().cancel();
+    }
+
+    /** Runs a market exit hook, and logs what it throws. */
+    final void runExitHook(Runnable hook) {
+        try {
+            hook.run();
+        } catch (RuntimeException e) {
+            logHookError(e);
+        }
+    }
+
     // -- Events ----------------------------------------------------------------------------------
 
     /** Logs an order event and passes it to its hook and {@link #onOrderEvent} while running. */
@@ -356,7 +437,9 @@ public abstract class Strategy extends DataActor {
         } else if (config().logEvents()) {
             log().info("<--[EVT] " + event);
         }
-        if (skipsHooks()) {
+        boolean current = !skipsHooks();
+        orders().gtdExpiry().onOrderEvent(event, current);
+        if (!current) {
             return;
         }
         try {
@@ -431,6 +514,15 @@ public abstract class Strategy extends DataActor {
     }
 
     // -- Hooks -----------------------------------------------------------------------------------
+
+    /** Runs when a market exit starts, before any order is canceled. */
+    protected void onMarketExit() {}
+
+    /**
+     * Runs when a market exit has ended. If a stop was waiting for it, the strategy stops next. A
+     * {@link #stop()} from here takes effect at once and starts no new exit.
+     */
+    protected void postMarketExit() {}
 
     /** Receives the event of a new order. */
     protected void onOrderInitialized(OrderInitialized event) {}

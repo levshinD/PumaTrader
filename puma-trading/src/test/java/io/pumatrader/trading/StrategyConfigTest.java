@@ -112,10 +112,6 @@ class StrategyConfigTest {
     /** Added: a setting that would do nothing is refused. */
     @Test
     void settingsNotBuiltYetAreRefused() {
-        assertRefused(builder().manageGtdExpiry(true),
-                "unsupported manage_gtd_expiry: not supported yet");
-        assertRefused(builder().manageStop(true),
-                "unsupported manage_stop: not supported yet");
         assertRefused(builder().manageContingentOrders(true),
                 "unsupported manage_contingent_orders: not supported yet");
     }
@@ -125,13 +121,16 @@ class StrategyConfigTest {
     void everySetterSetsItsField() {
         StrategyConfig config = builder().strategyId(STRATEGY).orderIdTag("T")
                 .useUuidClientOrderIds(true).useHyphensInClientOrderIds(false)
-                .omsType(OmsType.HEDGING).marketExitIntervalMs(1).marketExitMaxAttempts(2)
+                .omsType(OmsType.HEDGING).manageGtdExpiry(true).marketExitIntervalMs(1).marketExitMaxAttempts(2)
                 .marketExitTimeInForce(TimeInForce.IOC).marketExitReduceOnly(false)
                 .logEvents(false).logCommands(false).logRejectedDuePostOnlyAsWarning(false)
                 .build();
 
         assertThat(config).isEqualTo(new StrategyConfig(STRATEGY, "T", true, false,
-                OmsType.HEDGING, false, false, false, 1, 2, TimeInForce.IOC, false, false, false,
+                OmsType.HEDGING, false, true, false, 1, 2, TimeInForce.IOC, false, false, false,
                 false));
+        assertThat(builder().manageStop(true).build()).isEqualTo(new StrategyConfig(null, null,
+                false, true, null, false, false, true, 100, 100, TimeInForce.GTC, true, true, true,
+                true));
     }
 }

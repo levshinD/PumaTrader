@@ -23,9 +23,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * A strategy's configuration ({@code StrategyConfig}). Build one with {@link #builder()}.
  *
- * <p>Settings whose feature is not built yet are refused, so that none is silently ignored:
- * {@code manageGtdExpiry}, {@code manageStop} and {@code manageContingentOrders}. Upstream's
- * {@code external_order_instrument_ids} comes with the execution engine.
+ * <p>A setting whose feature is not built yet is refused, so that none is silently ignored:
+ * {@code manageContingentOrders}. Upstream's {@code external_order_instrument_ids} comes with the
+ * execution engine.
  *
  * @param strategyId the strategy's ID, or null to name it after its class
  * @param orderIdTag the tag that ends the strategy's ID and marks its order IDs. It must be unique
@@ -100,21 +100,15 @@ public record StrategyConfig(
             errors.add("unsupported market_exit_time_in_force: " + marketExitTimeInForce
                     + " is not supported for market orders");
         }
-        refuse(errors, "manage_contingent_orders", manageContingentOrders);
-        refuse(errors, "manage_gtd_expiry", manageGtdExpiry);
-        refuse(errors, "manage_stop", manageStop);
+        if (manageContingentOrders) {
+            errors.add("unsupported manage_contingent_orders: not supported yet");
+        }
         if (errors.size() == 1) {
             throw new IllegalArgumentException(errors.getFirst());
         }
         if (!errors.isEmpty()) {
             throw new IllegalArgumentException(
                     "multiple config validation errors: " + String.join("; ", errors));
-        }
-    }
-
-    private static void refuse(List<String> errors, String field, boolean value) {
-        if (value) {
-            errors.add("unsupported " + field + ": not supported yet");
         }
     }
 

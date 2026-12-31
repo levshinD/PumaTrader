@@ -35,6 +35,7 @@ import io.pumatrader.core.time.Clock;
 import io.pumatrader.model.enums.OrderSide;
 import io.pumatrader.model.enums.OrderStatus;
 import io.pumatrader.model.enums.PositionSide;
+import io.pumatrader.model.events.order.OrderDenied;
 import io.pumatrader.model.events.order.OrderEvent;
 import io.pumatrader.model.events.order.OrderInitialized;
 import io.pumatrader.model.events.order.OrderPendingCancel;
@@ -61,6 +62,7 @@ import io.pumatrader.model.types.Quantity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.function.BooleanSupplier;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -79,9 +81,13 @@ final class StrategyOrders {
     private final ComponentLogger log;
     private final boolean logCommands;
     private final OrderFactory factory;
+    private final GtdExpiry gtdExpiry;
+    private final BooleanSupplier exiting;
 
+    /** @param exiting whether a market exit is running, when most new orders are denied */
     StrategyOrders(TraderId traderId, StrategyId strategyId, StrategyConfig config, Clock clock,
-            Cache cache, MessageBus bus, UuidSource uuids, ComponentLogger log) {
+            Cache cache, MessageBus bus, UuidSource uuids, ComponentLogger log,
+            BooleanSupplier exiting) {
         this.traderId = traderId;
         this.strategyId = strategyId;
         this.clock = clock;
@@ -92,6 +98,13 @@ final class StrategyOrders {
         this.logCommands = config.logCommands();
         this.factory = new OrderFactory(traderId, strategyId, clock, uuids,
                 config.useUuidClientOrderIds(), config.useHyphensInClientOrderIds());
+        this.gtdExpiry = new GtdExpiry(config.manageGtdExpiry(), strategyId, clock, cache, log,
+                id -> cancel(id, null, null));
+        this.exiting = exiting;
+    }
+
+    GtdExpiry gtdExpiry() {
+        return gtdExpiry;
     }
 
     OrderFactory factory() {
@@ -117,11 +130,16 @@ final class StrategyOrders {
         if (cached != null && !cached.isActiveLocal()) {
             throw new IllegalStateException("Order denied: duplicate " + clientOrderId);
         }
+        if (isDeniedByExit(order)) {
+            deny(order, MarketExit.DENIED);
+            return;
+        }
         cache.addOrder(mutable(order), positionId, clientId, true);
         publishInitialized(order);
         sendToRisk(new SubmitOrder(traderId, clientId, strategyId, order.instrumentId(),
                 clientOrderId, order.initEvent(), order.execAlgorithmId(), positionId,
                 nonEmpty(params), uuids.next(), tsInit, null));
+        gtdExpiry.set(order);
     }
 
     void submitList(List<Order> orders, @Nullable PositionId positionId,
@@ -145,6 +163,10 @@ final class StrategyOrders {
             }
         }
         orders.forEach(StrategyOrders::refuseLocalRouting);
+        if (orders.stream().anyMatch(this::isDeniedByExit)) {
+            orders.forEach(order -> deny(order, MarketExit.DENIED));
+            return;
+        }
 
         long tsInit = clock.timestampNs();
         OrderListId given = first.orderListId();
@@ -167,6 +189,34 @@ final class StrategyOrders {
         sendToRisk(new SubmitOrderList(traderId, clientId, strategyId, list, inits,
                 first.execAlgorithmId(), positionId, nonEmpty(params), uuids.next(), tsInit,
                 null));
+        orders.forEach(gtdExpiry::set);
+    }
+
+    /** Whether a market exit is running and the order is neither reduce-only nor its own. */
+    private boolean isDeniedByExit(Order order) {
+        List<String> tags = order.tags();
+        return exiting.getAsBoolean() && !order.isReduceOnly()
+                && (tags == null || !tags.contains(MarketExit.TAG));
+    }
+
+    /** Caches the order if its ID is new, then denies it, and publishes both ({@code deny_order}). */
+    private void deny(Order order, String reason) {
+        ClientOrderId id = order.clientOrderId();
+        log.warn("Order " + id + " denied: " + reason);
+        long now = clock.timestampNs();
+        var event = new OrderDenied(traderId, strategyId, order.instrumentId(), id, reason,
+                uuids.next(), now, now, null);
+        if (!cache.orderExists(id)) {
+            cache.addOrder(mutable(order), null, null, true);
+            publishInitialized(order);
+        }
+        try {
+            cache.updateOrder(event);
+        } catch (OrderException e) {
+            log.warn("Failed to apply OrderDenied event: " + e.getMessage());
+            return;
+        }
+        bus.publishOrderEvent(bus.switchboard().eventOrderTopic(strategyId), event);
     }
 
     private void checkNew(OrderList list) {
@@ -299,6 +349,9 @@ final class StrategyOrders {
         UUID4 commandId = uuids.next();
         if (markPendingCancel(order, commandId)) {
             sendToExec(cancelCommand(order, route, commandId, tsInit, nonEmpty(params)));
+            if (cache.isOrderPendingCancelLocal(clientOrderId)) {
+                gtdExpiry.cancel(clientOrderId);
+            }
         }
     }
 
@@ -466,6 +519,15 @@ final class StrategyOrders {
                 .tags(options.tags())
                 .build();
         submit(order, positionId, options.clientId(), options.params());
+    }
+
+    /** Whether {@link #closeAll} would act on the position: send an order, or report an error. */
+    boolean needsClosing(Position position) {
+        try {
+            return closingQuantity(position.instrumentId(), position.quantity()) != null;
+        } catch (IllegalStateException e) {
+            return true;
+        }
     }
 
     /** The quantity rounded down to the size increment, or null, with a warning, if that is 0. */

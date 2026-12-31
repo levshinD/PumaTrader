@@ -19,7 +19,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.pumatrader.common.logging.LogLevel;
 import io.pumatrader.common.messages.execution.SubmitOrder;
 import io.pumatrader.core.Params;
-import io.pumatrader.model.enums.OmsType;
 import io.pumatrader.model.enums.OrderSide;
 import io.pumatrader.model.enums.OrderType;
 import io.pumatrader.model.enums.PositionSide;
@@ -45,11 +44,7 @@ class StrategyCloseTest {
     private final TestStrategy strategy = fx.strategy();
 
     private MutablePosition open(String id, OrderSide side, String quantity) {
-        var position = new MutablePosition(INSTRUMENT, PositionTestKit.spec(INSTRUMENT)
-                .strategyId("TEST-001").clientOrderId("O-" + id).positionId(id).tradeId("T-" + id)
-                .side(side).lastQty(quantity).lastPx("10000.00").build());
-        fx.cache.addPositionWithoutOrder(position, OmsType.HEDGING);
-        return position;
+        return fx.open(INSTRUMENT, id, side, quantity);
     }
 
     private Order closingOrder(int index) {

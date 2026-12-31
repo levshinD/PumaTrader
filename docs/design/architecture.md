@@ -107,7 +107,7 @@ An arrow means "depends on". `ModuleLayeringTest` enforces the graph. `puma-test
 | `puma-core` | `Decimal`, `UnixNanos`, `UUID4`, `Check`, clocks and timers | Built |
 | `puma-model` | Value types, instruments, orders, positions, events, market data. No order book yet | Built, except books |
 | `puma-common` | Message bus, cache, component lifecycle, logging, actors, order factory | Built |
-| `puma-trading` | `Strategy` | Built, except GTD timers and market exit (phase 2) |
+| `puma-trading` | `Strategy` | Built |
 | `puma-python` | Jep host and the `pumatrader` Python package | Planned, phase 2 |
 | `puma-data`, `puma-execution`, `puma-risk`, `puma-portfolio` | The engines | Planned, phase 3 |
 | `puma-backtest`, `puma-persistence` | Backtest loop; Parquet catalog, then the journal in phase 6 | Planned, phase 4 |

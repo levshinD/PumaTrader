@@ -66,7 +66,10 @@ public interface Component {
     /** Starts the component. */
     void start();
 
-    /** Stops the component. */
+    /**
+     * Stops the component. One with work to finish first can return while still running, and stop
+     * later.
+     */
     void stop();
 
     /** Resumes the component after a stop or a degrade. */
