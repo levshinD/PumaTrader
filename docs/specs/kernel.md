@@ -385,7 +385,7 @@ Tests (35 ported, 1 skipped from `requests.rs`; the rest of `registry.rs` and `a
 
 ## Strategy (step 7)
 
-- `Strategy` extends `Actor` with an order factory and the order commands `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`, which send commands to the risk engine endpoint, as upstream. In phase 2 the endpoint is a stub that records the commands; phase 3 replaces it with the risk and execution engines.
+- `Strategy` extends `DataActor` with an order factory and the order commands. As upstream, submits and modifies go to the risk engine's queue (`RiskEngine.queue_execute`), and cancels and queries to the execution engine's (`ExecEngine.queue_execute`). In phase 2 the endpoints are stubs that record the commands; phase 3 replaces them with the engines.
 - The order factory builds `MarketOrder`, `LimitOrder`, `StopMarketOrder` and `StopLimitOrder` from phase 1, with client order IDs from upstream's generator (`ClientOrderIdGenerator`: `O-{date}-{time}-{trader tag}-{strategy tag}-{count}`, from the clock's time).
 - Step 7 lands as a `puma-model` PR for `OrderList` and then four PRs, 7a to 7d (decided 2026-12-28; see the steps table). Each lists its upstream tests before code starts.
 - Left out of step 7: order emulation routing, execution algorithms, the OTO/OCO contingency manager and portfolio reads (phase 3), the position ID generator (phase 3, with the execution engine), and the Python bindings (step 8).
@@ -447,6 +447,57 @@ Tests (40 ported, 12 skipped), in `OrderFactoryTest` and `OrderFactoryBracketTes
 - Added: defaults and every option of each builder; a refused order uses up its ID; the same seed gives the same orders; a builder used twice; an empty list, and a refused list draws no ID; the order of a bracket's IDs; the entry types that need a price; the types not supported yet; the legs' options.
 - Property (jqwik, `OrderFactoryPropertiesTest`): over random orders, brackets, refused orders and clock steps, client order IDs and list IDs never repeat, and a new factory restored from a cache holding them continues at least past the highest.
 
+### Step 7c: the `Strategy` core
+
+**Status: built.**
+
+Behaviour (`strategy/{config,core,mod}.rs`):
+
+- `submitOrder` refuses an order that is not `INITIALIZED`, or whose ID is cached with an order that has left the local statuses (`Order denied: duplicate {id}`). It adds the order to the cache, publishes `OrderInitialized` on `events.order.{strategy}`, then sends `SubmitOrder`. An order cached with the same ID and still local is replaced.
+- `submitOrderList` checks the statuses, the venue, repeated IDs, and that neither the list nor any order is cached, before it changes anything. Then it caches the list and the orders, publishes each `OrderInitialized`, and sends one `SubmitOrderList`. Orders with no list ID get a new one. A refused list uses up its ID, as upstream.
+- `modifyOrder` needs a value that differs from the order's, or a quantity while an update is pending. A price needs a limit type and a trigger price a stop type. A closed or pending-cancel order is a warning. `modifyOrders` takes one instrument and no local orders, and throws where `modifyOrder` warns.
+- Before an update or cancel is sent, the order is marked: `OrderPendingUpdate` or `OrderPendingCancel` is applied in the cache and published on the strategy's topic and the instrument's. Its causation ID is the command's ID. A local order is not marked. An invalid transition is a warning, and nothing is sent.
+- `cancelAllOrders` sends one `CancelAllOrders`, whose correlation ID is its own command ID. With `strategyOnly` it cancels this strategy's open, in-flight and local orders one by one, in order of ID, filtered by side and client. It goes on after an error, and then throws them all, joined by `; `.
+- `closePosition` and `closeAllPositions` submit market orders against the position, reduce-only by default. The quantity is rounded down to the size increment; if nothing is left, that is a warning. The instrument must be cached.
+- An order event is logged, as a warning if it is a refusal, and passed to its own hook and then to `onOrderEvent`. Position events work the same way. Hooks run only while the strategy is running and its state has not changed since the event arrived.
+- The order ID counts are restored from the cache at every start, before `onStart`.
+
+Java shape:
+
+- `Strategy` is the public face. `StrategyOrders` (package-private) holds the writable `Cache` and does every write, and `register` is final, so a subclass never sees the cache or a mutable order.
+- The strategy ID is fixed when the strategy is built, because component IDs are final. It is the configured ID with the tag added, unless it already ends in it. With no ID it is `{ClassName}-{tag}`, and with no tag `{ClassName}-000`, upstream's first number. A second strategy without a tag is not numbered `001`, as upstream's trader does: it needs a tag. `change_id` and `change_order_id_tag` are not ported.
+- `ComponentBase.beforeStart` runs just before `onStart`. `Strategy` overrides it as final.
+- The strategy subscribes to its own two topics at registration, keeps them through a reset or fault, and drops them on dispose. Upstream's trader does this.
+- `CloseOptions` and `OrderModification` replace upstream's positional arguments and tuple.
+- Refused until they are built: `manageGtdExpiry` and `manageStop` (7d), `manageContingentOrders`, emulated orders, and orders held by an execution algorithm (phase 3). `externalOrderInstrumentIds` is left out until phase 3. `omsType` and the market exit settings are stored, but nothing reads them yet.
+
+Differences from upstream:
+
+- Orders are live, so one the strategy keeps shows what the submit and later events did to it.
+- If a hook for one event type throws, `onOrderEvent` or `onPositionEvent` still runs.
+- `logCommands = false` stops the logging of order commands. Upstream has the setting but logs them anyway.
+- The largest market exit interval is 9,223,372,036,854 ms, because times are signed.
+
+For phase 4, with the runtimes: whether a trader numbers strategies that have no tag, whether a reset of the strategy resets its order ID counts, and restoring saved strategy state.
+
+Tests (70 of 189 ported):
+
+- `config.rs` (12 of 13), in `StrategyConfigTest`. Skipped: `test_strategy_config_serialization`.
+- `core.rs` (15 of 27), in `StrategyTest`: `test_strategy_core_new`, `…_new_without_configured_id_uses_the_unassigned_actor_id` (as `{ClassName}-000`), `…_new_applies_explicit_order_id_tag_to_strategy_id`, `…_new_uses_strategy_tag_when_order_id_tag_is_omitted`, the two rejections and their two panic forms, `…_new_checked_accepts_usable_order_id_tag`, `…_register`, `…_register_uses_order_id_tag_for_order_api_ids`, `…_order_api_creates_orders`, `…_order_api_generates_ids`, `…_order_api_creates_bracket_orders`, `…_actor_state_starts_unregistered`. Skipped: the eight `change_id` and `change_order_id_tag` tests, `…_register_rejects_configured_order_id_tag_with_separator` (the config is immutable), `…_order_api_creates_remaining_order_types` (`OrderFactoryTest` covers the ported types), `…_portfolio_api_returns_owned_reads` (phase 3) and `…_debug`.
+- `mod.rs` (43 of 140), in `StrategyTest`, `StrategySubmitTest`, `StrategyModifyTest`, `StrategyCancelTest`, `StrategyCloseTest` and `StrategyEventsTest`:
+  - General: `test_strategy_creation`, `test_strategy_registration`, `test_strategy_default_handlers_do_not_panic`, `test_start_restores_order_id_count_when_strategy_overrides_on_start`, and the four `test_query_*` tests.
+  - Submit: `test_submit_order_rejects_retained_initialized_order_with_non_local_cached_order` (three of four cases), `…_replaces_active_local_cached_order`, `…_publishes_order_initialized_after_cache_insert_before_send`, `…_errors_when_strategy_not_registered`, `…_rejects_non_initialized_without_events`; `test_submit_order_list_publishes_order_initialized_after_cache_insert_before_send`, `…_create_list_branch_publishes_init_after_cache_insert`, `…_routes_optional_params_to_risk`, `…_rejects_mixed_venues_with_friendly_error`.
+  - Modify: `test_modify_order_routes_non_emulated_orders_to_risk`, `…_routes_accepted_algorithm_order_to_risk`, `…_rejects_trigger_for_order_without_trigger` (two of three cases), `…_marks_order_pending_update_locally_before_send`, `…_returns_error_when_not_in_cache`; `test_modify_orders_marks_orders_pending_update_locally_before_send`, `…_returns_error_when_any_id_missing`; `test_late_modify_rejection_reaches_running_strategy_before_acceptance` (with the cache in place of the execution engine).
+  - Cancel: `test_required_account_id_errors_when_missing_for_strategy_event`, `test_cancel_order_marks_order_pending_cancel_locally_before_send`, `…_returns_error_when_not_in_cache`; `test_cancel_orders_marks_orders_pending_cancel_locally_before_send`, `…_returns_error_when_any_id_missing`; `test_cancel_all_orders_without_strategy_only_sends_cancel_all_command`, `…_returns_all_errors_without_logging`, and with `strategy_only`: `…_sends_only_caller_strategy_cancels`, `…_filters_by_client`, `…_filters_by_side_and_preserves_params`, `…_continues_after_error_and_returns_error`, `…_cancels_order_submitted_in_same_handler`.
+  - Close: `test_close_positions_retains_fee_dust` (the single and all cases, with quantities off the increment in place of a spot fee).
+  - Events: `test_handle_order_event_logs_and_dispatches_rejection`, `…_skips_dispatch_when_stopped`, `test_handle_order_fill_voided_dispatches_to_specific_handler`, `test_handle_position_event_dispatches_to_handler`, `…_skips_dispatch_when_stopped`.
+- `mod.rs`, for step 7d (70): every GTD timer, market exit and managed stop test.
+- `mod.rs`, for phase 3 (14): the two `test_set_external_order_instrument_ids_*` tests; `test_dispatch_manager_actions_routes_every_action`, `test_contingent_manager_dispatch_precedes_user_handlers_and_is_idempotent` and `test_queued_amendment_leaves_contingencies_to_later_closing_update`; the seven tests of routing to the order emulator or an execution algorithm; `test_cancel_all_orders_without_strategy_only_delegates_local_routing_with_params`; and `test_cancel_order_updates_own_book_status_before_send`.
+- `mod.rs`, skipped (13): Rust borrows and macros (`test_strategy_native_methods_are_available_on_strategy_type`, the two `…_returns_error_when_cache_already_borrowed`, `test_component_start_dispatches_strategy_before_actor`, `test_strategy_behavior_does_not_require_native_core_access`, `test_nautilus_strategy_macro_forms`); IDs that cannot differ or be missing here (`test_submit_order_uses_stored_strategy_id_when_actor_id_diverges`, `test_on_start_errors_when_strategy_id_is_not_set`); types not ported (`test_handle_position_event_skips_dispatch_for_adjusted`, the two trailing stop tests); `test_submission_persistence_failure_does_not_block_dispatch` (no cache database); and `test_modify_order_honors_mark_order_pending_update_override` (marking cannot be overridden).
+- `api.rs` (6) and `binding.rs` (3): not ported. `OrderFactoryTest` and `OrderFactoryBracketTest` cover the order API, the portfolio API comes in phase 3, and bindings are Rust's.
+- Added: the settings and orders that are refused; a refused list changes nothing but the list count; an order the strategy keeps; the default close options and each override; the topics through reset and dispose; a throwing hook; the same session with the callback queue on (`StrategyQueuedDeliveryTest`).
+- Property (jqwik, `StrategyPropertiesTest`): random submits, modifies, cancels and venue events. After each step the cache's statuses match its indexes, every marked order has exactly one command with its causation ID, and two runs with one seed give the same log.
+
 ## Determinism test (step 9)
 
 A scripted session on `TestClock`: instruments loaded, a strategy subscribed to quotes, a timer, quotes published, orders submitted to the stub endpoint, and order and position events published back. Every message on the bus is written to an event log in a canonical text form. 100 runs with the same seed must give byte-identical logs. The same session is the base of the phase 4 parity harness.
@@ -495,12 +546,12 @@ Upstream gives strategies owned copies (`CacheApi`). Here the cache returns its 
 - `ComponentBase.cache()` returns `CacheView`.
 - This guards against mistakes, not against a deliberate cast.
 - Tests: `ReadOnlyStateTest` (ArchUnit) fails if a public or protected method of `CacheView`, `OrderFactory`, its builders, `ComponentBase` or an actor returns a mutable type or `Cache`, even inside a list. `CacheLiveViewTest` pins that an order or position read earlier shows a later fill.
-- **Open for 7c:** how `Strategy` adds its orders to the cache when it submits them, without giving user code the writable `Cache` or the mutable type.
+- `Strategy` adds its orders to the cache through the package-private `StrategyOrders` ([step 7c](#step-7c-the-strategy-core)).
 - **Difference from upstream:** an order or position that a strategy keeps goes on updating, where upstream's copy stays as it was when read. This avoids a copy on every read. A strategy that needs old values must save them.
 
 ### When a strategy throws
 
-**Status: built for `DataActor` (6c)**; the order and position hooks come with 7c.
+**Status: built**, for `DataActor` (6c) and the order and position hooks (7c).
 
 - A `RuntimeException` from an event hook is logged at `ERROR` and the run continues, in backtest and live. Upstream does the same with a returned error or a Python exception.
 - An `Error` propagates and ends the run, as a Rust panic does upstream.

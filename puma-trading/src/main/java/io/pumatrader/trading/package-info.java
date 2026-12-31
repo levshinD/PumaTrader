@@ -6,7 +6,7 @@
 //  You may obtain a copy of the License at https://www.gnu.org/licenses/lgpl-3.0.en.html
 // -------------------------------------------------------------------------------------------------
 
-/** `Strategy` base class, order factory. */
+/** `Strategy` base class and its order commands. */
 @NullMarked
 package io.pumatrader.trading;
 

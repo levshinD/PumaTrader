@@ -119,6 +119,12 @@ public abstract class DataActor extends ComponentBase {
         this.config = config;
     }
 
+    /** An actor whose config depends on its class, which is all {@code config} sees. */
+    protected DataActor(Function<Class<?>, DataActorConfig> config) {
+        super(type -> config.apply(type).componentId());
+        this.config = config.apply(getClass());
+    }
+
     /** An actor with the {@linkplain DataActorConfig#defaults() default config}. */
     protected DataActor() {
         this(DataActorConfig.defaults());
@@ -409,8 +415,8 @@ public abstract class DataActor extends ComponentBase {
         }
     }
 
-    /** Upstream's {@code log_error}: the error's message alone. */
-    private void logHookError(RuntimeException e) {
+    /** Logs what a hook threw, as upstream's {@code log_error}: the error's message alone. */
+    protected final void logHookError(RuntimeException e) {
         String message = e.getMessage();
         log().error(message != null ? message : e.toString());
     }

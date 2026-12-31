@@ -1,12 +1,12 @@
 # Strategies and the Python host
 
-**Status: planned, phase 2.** Actor and `Strategy` outline: [`kernel.md`](../specs/kernel.md). The Python host will have its own spec, `python-host.md`.
+**Status: actors and the `Strategy` core are built** ([`kernel.md`](../specs/kernel.md)). GTD timers and market exit come next, then the Python host. The Python host will have its own spec, `python-host.md`.
 
 ## Actors and strategies
 
 | Type | Can do |
 | --- | --- |
-| `Actor` | Subscribe to data and events, set timers, publish, read the cache |
+| `DataActor` | Subscribe to data and events, set timers, publish, read the cache |
 | `Strategy` | All of that, plus create and manage orders |
 
 A strategy overrides the handlers it needs:
@@ -15,10 +15,11 @@ A strategy overrides the handlers it needs:
 | --- | --- |
 | `onStart`, `onStop` | The strategy starts or stops. Subscribe in `onStart` |
 | `onQuoteTick`, `onTradeTick`, `onBar` | Subscribed market data arrives |
-| `onOrderEvent`, `onPositionEvent` | One of its orders or positions changes |
+| `onOrderFilled`, `onPositionOpened` and so on, one per event type | One of its orders or positions changes |
+| `onOrderEvent`, `onPositionEvent` | The same, for every type, after the specific handler |
 | `onTimeEvent` | A timer or alert fires |
 
-It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID.
+It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID. Submits and modifies go to the risk engine; cancels go [straight to the execution engine](execution.md).
 
 Rules for strategy code:
 
