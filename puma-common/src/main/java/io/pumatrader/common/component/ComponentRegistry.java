@@ -40,7 +40,10 @@ public final class ComponentRegistry {
 
     /** Adds {@code component}, replacing any registered under its ID, as upstream's insert. */
     public void register(Component component) {
-        components.put(component.componentId(), component);
+        ended(components.put(component.componentId(), component));
+        if (component instanceof ComponentBase base) {
+            base.onRegistered();
+        }
     }
 
     /** The component registered under {@code id}, or null. */
@@ -90,12 +93,21 @@ public final class ComponentRegistry {
 
     /** Removes and returns the component registered under {@code id}, or null. */
     public @Nullable Component remove(ComponentId id) {
-        return components.remove(id);
+        Component component = components.remove(id);
+        ended(component);
+        return component;
     }
 
     /** Removes the component registered under {@code id}, leaving the others. */
     public void deregister(ComponentId id) {
-        components.remove(id);
+        remove(id);
+    }
+
+    /** Ends a registration, so callbacks queued for it are dropped. */
+    private static void ended(@Nullable Component component) {
+        if (component instanceof ComponentBase base) {
+            base.onRemoved();
+        }
     }
 
     /** Whether a call on the component registered under {@code id} is running. */
