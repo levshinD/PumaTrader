@@ -21,6 +21,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 25
+      # The engine's own Python (docs/specs/python-host.md). setup-python's build has the shared
+      # libpython that Jep loads; uv only makes the environment from it.
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: '0.14.0'
+          enable-cache: false
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-read-only: true
@@ -33,6 +42,8 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
       - run: ./gradlew build -Ppuma.version="$VERSION" --console=plain
+        env:
+          UV_PYTHON_PREFERENCE: only-system
       - name: Collect artifacts
         run: |
           mkdir dist

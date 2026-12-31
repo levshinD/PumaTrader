@@ -16,4 +16,4 @@ Each spec holds: the Rust modules it ports (paths at upstream commit `3bc9d273`)
 | Message bus (publish and subscribe, endpoints, responses, tap) | [`msgbus.md`](msgbus.md) | 2 |
 | Cache (instruments, market data; orders and positions in 5b) | [`cache.md`](cache.md) | 2 |
 | Clock, message bus, cache, components, actors, strategy | [`kernel.md`](kernel.md) | 2 |
-| Python strategy host | `python-host.md` (to write) | 2 |
+| Python strategy host | [`python-host.md`](python-host.md) | 2 |

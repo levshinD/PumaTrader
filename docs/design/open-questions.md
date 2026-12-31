@@ -9,6 +9,7 @@ Problems found while writing these documents. None is decided. Settle each one i
 | [4](#4-how-risk-reads-the-portfolio) | How does the risk engine read portfolio state? | Phase 3 |
 | [5](#5-what-runs-a-python-backtest) | Which module runs a Python backtest? | Phase 4 |
 | [7](#7-journal-durability) | Must a journal write finish before an order is sent? | Phase 6 |
+| [9](#9-what-the-parity-strategy-needs) | When does the EMA indicator arrive? | Phase 4 |
 
 ## 2. One inbound ring or two?
 
@@ -41,3 +42,9 @@ Problems found while writing these documents. None is decided. Settle each one i
 **Options.** Write in the background, as upstream does; or wait for the disk before each send.
 
 **Recommendation.** Write in the background and rely on reconciliation, but measure a synchronous append in the ADR 0003 prototype. If it is cheap enough at our order rates, offer it as a setting.
+
+## 9. What the parity strategy needs
+
+**Problem.** The phase 4 parity test runs an EMA cross strategy, which reads the portfolio and an exponential moving average. The portfolio comes in phase 3, but indicators are planned for phase 8.
+
+**Recommendation.** Port the EMA indicator, and the part of the actor that feeds registered indicators before the handlers, in phase 4. Leave the other indicators in phase 8.

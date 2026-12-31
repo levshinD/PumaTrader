@@ -104,6 +104,23 @@ class StrategyConfigTest {
                         + "unsupported market_exit_time_in_force: [^;]*");
     }
 
+    /** A strategy written in Python has the name of its Python class. */
+    @Test
+    void namedGivesTheIdOfAStrategyWithThatName() {
+        assertThat(builder().build().named("EmaCross").strategyId())
+                .hasToString("EmaCross-000");
+        assertThat(builder().orderIdTag("007").build().named("EmaCross").strategyId())
+                .hasToString("EmaCross-007");
+        assertThat(builder().strategyId(STRATEGY).build().named("EmaCross").strategyId())
+                .isEqualTo(STRATEGY);
+
+        StrategyConfig config = new StrategyConfig(STRATEGY, "001", true, false, OmsType.HEDGING,
+                false, true, true, 250, 7, TimeInForce.IOC, false, false, false, false);
+        assertThat(config.named("Other").named("Another")).isEqualTo(config.named("Other"));
+        assertThat(config.named("Other")).usingRecursiveComparison()
+                .ignoringFields("strategyId").isEqualTo(config);
+    }
+
     @Test
     void withStrategyId() {
         assertThat(builder().strategyId(STRATEGY).build().strategyId()).isEqualTo(STRATEGY);

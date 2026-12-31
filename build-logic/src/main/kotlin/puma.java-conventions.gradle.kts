@@ -94,7 +94,7 @@ pitest {
 }
 
 val checkHeaders = tasks.register<HeaderCheck>("checkHeaders") {
-    sources.from(fileTree("src") { include("**/*.java") })
+    sources.from(fileTree("src") { include("**/*.java", "**/*.py") })
 }
 
 tasks.named("check") {
