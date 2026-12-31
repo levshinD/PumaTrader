@@ -125,7 +125,7 @@ public final class ComponentRegistry {
         run(id, Component::start);
     }
 
-    /** Stops the component ({@code stop_component}). */
+    /** Stops the component, or asks it to, as {@link Component#stop} ({@code stop_component}). */
     public void stop(ComponentId id) {
         run(id, Component::stop);
     }

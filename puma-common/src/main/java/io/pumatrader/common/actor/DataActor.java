@@ -184,6 +184,12 @@ public abstract class DataActor extends ComponentBase {
         }
     }
 
+    /**
+     * Runs before {@link #onTimeEvent}, for timers of the framework that a user's hook must not be
+     * able to replace. A base class that uses it makes it final.
+     */
+    protected void beforeTimeEvent(TimeEvent event) {}
+
     /** Receives a time event from the clock's default handler. */
     protected void onTimeEvent(TimeEvent event) {}
 
@@ -242,6 +248,12 @@ public abstract class DataActor extends ComponentBase {
         if (skipsHooks()) {
             return;
         }
+        try {
+            beforeTimeEvent(event);
+        } catch (RuntimeException e) {
+            logHookError(e);
+        }
+        // Managed work can stop the actor; the hook still belongs to the same event.
         try {
             onTimeEvent(event);
         } catch (RuntimeException e) {

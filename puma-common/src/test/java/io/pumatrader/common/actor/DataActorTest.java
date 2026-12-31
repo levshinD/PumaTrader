@@ -84,6 +84,29 @@ class DataActorTest {
         assertThat(actor.receivedTimeEvents).isEqualTo(expected);
     }
 
+    /** Added: the base class's step runs first, and only while the actor does. */
+    @Test
+    void theBaseClassSeesATimeEventBeforeTheHook() {
+        var order = new ArrayList<String>();
+        TestDataActor actor = fixture.register(new TestDataActor() {
+            @Override
+            protected void beforeTimeEvent(TimeEvent event) {
+                order.add("before " + receivedTimeEvents.size());
+                throw new IllegalStateException("managed step failed");
+            }
+        });
+        dispatchAlert("before-start", 101);
+        assertThat(order).isEmpty();
+        actor.start();
+
+        List<TimeEvent> events = dispatchAlert("running", 102);
+
+        assertThat(order).containsExactly("before 0");
+        assertThat(actor.receivedTimeEvents).isEqualTo(events);
+        assertThat(fixture.sink.at(LogLevel.ERROR)).extracting(LogLine::message)
+                .containsExactly("managed step failed");
+    }
+
     private List<TimeEvent> dispatchAlert(String name, long timeNs) {
         fixture.clock.setTimeAlertNs(name, timeNs);
         List<TimeEvent> events = fixture.clock.advanceTime(timeNs, true);

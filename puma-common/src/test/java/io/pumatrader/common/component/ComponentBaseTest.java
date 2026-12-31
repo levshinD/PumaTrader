@@ -21,7 +21,9 @@ import io.pumatrader.common.msgbus.MessageBus;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.TestClock;
+import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -97,6 +99,26 @@ class ComponentBaseTest {
                 .hasMessage("Invalid state trigger READY -> STOP");
         assertThat(component.state()).isEqualTo(ComponentState.READY);
         assertThat(component.releases).isZero();
+    }
+
+    /** Added: a base class can put off a stop, and finish it later. */
+    @Test
+    void aDeferredStopChangesNothing() {
+        var asked = new AtomicInteger();
+        var component = new ComponentBase(new ComponentId("deferring")) {
+            @Override
+            protected boolean defersStop() {
+                return asked.incrementAndGet() == 1;
+            }
+        };
+        component.initialize();
+        component.start();
+
+        component.stop();
+        assertThat(component.state()).isEqualTo(ComponentState.RUNNING);
+
+        component.stop();
+        assertThat(component.state()).isEqualTo(ComponentState.STOPPED);
     }
 
     // -- Hooks that fail -------------------------------------------------------------------------

@@ -10,6 +10,7 @@ package io.pumatrader.trading;
 
 import io.pumatrader.common.cache.CacheView;
 import io.pumatrader.common.factories.OrderFactory;
+import io.pumatrader.core.time.TimeEvent;
 import io.pumatrader.model.events.order.OrderAccepted;
 import io.pumatrader.model.events.order.OrderCancelDenied;
 import io.pumatrader.model.events.order.OrderCancelRejected;
@@ -82,6 +83,21 @@ class TestStrategy extends Strategy {
 
     @Override
     protected void onReset() {}
+
+    @Override
+    protected void onTimeEvent(TimeEvent event) {
+        ran("onTimeEvent", event);
+    }
+
+    @Override
+    protected void onMarketExit() {
+        ran("onMarketExit", "");
+    }
+
+    @Override
+    protected void postMarketExit() {
+        ran("postMarketExit", "");
+    }
 
     @Override
     protected void onOrderInitialized(OrderInitialized event) {
