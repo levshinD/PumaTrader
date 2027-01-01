@@ -18,6 +18,7 @@ from decimal import Decimal
 from pumatrader import _host
 from pumatrader import _java
 from pumatrader.common import ComponentState
+from pumatrader.common import DataActor
 from pumatrader.common import OrderFactory
 from pumatrader.config import StrategyConfig as ConfigFromConfigModule
 from pumatrader.model import AccountId
@@ -105,7 +106,7 @@ def test_strategy_construction_with_config():
 
 
 def test_strategy_resources_require_registration():
-    for name in ("order_factory", "log"):
+    for name in ("clock", "cache", "order_factory", "log"):
         raises(RuntimeError, f"Strategy must be registered with a trader before accessing {name}",
                getattr, Strategy(), name)
 
@@ -117,7 +118,6 @@ def test_strategy_commands_require_registration():
     raises(RuntimeError, subscriptions, Strategy().unsubscribe_quotes, instrument_id)
     raises(RuntimeError, subscriptions, Strategy().subscribe_quotes, "not an ID")
     raises(RuntimeError, "Strategy must be registered", Strategy().submit_order, None)
-    raises(RuntimeError, "Strategy must be registered", Strategy().stop)
 
 
 def test_order_factory_does_not_expose_internal_count_setters():
@@ -139,9 +139,16 @@ def test_strategy_methods_expose_expected_signatures():
 
 def test_every_hook_is_either_connected_or_refused():
     connected = {hook.pythonName() for hook in _host._JHook.values()}
-    assert connected == {name for name in vars(Strategy) if name.startswith("on_")}
+    hooks = {name for name in dir(Strategy) if name.startswith("on_")} | {"post_market_exit"}
+    assert connected == hooks
     assert connected.isdisjoint(_host.UNSUPPORTED_HOOKS)
-    assert len(connected) + len(_host.UNSUPPORTED_HOOKS) == 64
+    # Upstream's Strategy has 64 hooks. Its DataActor has 6 more, for blockchain data.
+    assert len(connected) + len(_host.UNSUPPORTED_HOOKS) == 64 + 6
+
+
+def test_actor_hooks_are_connected():
+    shared = {hook.pythonName() for hook in _host._JHook.values() if not hook.strategyOnly()}
+    assert shared == {name for name in dir(DataActor) if name.startswith("on_")}
 
 
 def test_strategy_config_defaults():
@@ -272,3 +279,29 @@ def test_params_become_engine_params():
     assert _java.params_to_java(None) is None
     raises(TypeError, "Unsupported params value", _java.params_to_java, {"x": object()})
     raises(TypeError, "is not an instance of 'str'", _java.params_to_java, {1: 2})
+
+
+def test_everything_else_requires_registration():
+    bad = {"invalid": object()}
+    for component, noun, short in ((Strategy(), "Strategy", "Strategy"),
+                                   (DataActor(), "DataActor", "Actor")):
+        for name in ("clock", "cache", "log"):
+            raises(RuntimeError, f"{short} must be registered with a trader before accessing {name}",
+                   getattr, component, name)
+        instrument_id = InstrumentId.from_str("AUD/USD.SIM")
+        for name in ("subscribe_quotes", "unsubscribe_trades", "subscribe_funding_rates"):
+            raises(RuntimeError, f"{noun} must be registered before managing subscriptions",
+                   getattr(component, name), instrument_id, params=bad)
+        for name in ("request_quotes", "request_instrument"):
+            raises(RuntimeError, f"{noun} must be registered before publishing, managing "
+                   "synthetics, or requesting data", getattr(component, name), instrument_id,
+                   params=bad)
+        raises(RuntimeError, f"{short} must be registered with a trader before shutting down the "
+               "system", component.shutdown_system)
+        for name in ("start", "stop", "resume", "reset", "dispose", "degrade", "fault"):
+            raises(RuntimeError, f"Invalid state trigger PRE_INITIALIZED -> {name.upper()}",
+                   getattr(component, name))
+        assert component.state() == ComponentState.PRE_INITIALIZED
+        assert component.pending_requests() == set()
+        assert not component.is_running()
+        assert not hasattr(component, "subscribe_order_fills")

@@ -167,11 +167,11 @@ class UsesNumpy(Strategy):
         self.log.info(f"{prices.mean()} {np.linalg.norm(prices):.6f}")
 
 
-class WantsBars(Strategy):
-    def on_bar(self, bar):
+class WantsBooks(Strategy):
+    def on_book(self, book):
         pass
 
-    def on_order_filled(self, event):
+    def on_signal(self, signal):
         pass
 
 

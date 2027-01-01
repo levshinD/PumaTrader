@@ -17,22 +17,24 @@ import java.util.stream.Stream;
 import jep.python.PyCallable;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DynamicContainer;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 
-/** Runs the {@code test_*} functions of {@code src/test/python/unit/test_package.py}. */
+/** Runs the {@code test_*} functions of the files in {@code src/test/python/unit}. */
 class PythonPackageTest {
 
     private static final String RUNNER = """
             import runpy as _runpy, traceback as _traceback
             _tests = {}
             def _collect(path):
-                _tests.update((name, value) for name, value in _runpy.run_path(path, run_name="unit").items()
-                              if name.startswith("test_"))
-                return ",".join(_tests)
-            def _run(name):
+                found = {name: value for name, value in _runpy.run_path(path, run_name="unit").items()
+                         if name.startswith("test_")}
+                _tests[path.rpartition("/")[2]] = found
+                return ",".join(found)
+            def _run(file, name):
                 try:
-                    _tests[name]()
+                    _tests[file][name]()
                 except BaseException:
                     return _traceback.format_exc()
             """;
@@ -51,14 +53,28 @@ class PythonPackageTest {
     }
 
     @TestFactory
-    Stream<DynamicTest> functions() throws URISyntaxException {
-        Path file = Path.of(getClass().getResource("/unit/test_package.py").toURI());
-        String names = (String) host.python().getValue("_collect", PyCallable.class)
-                .call(file.toString());
+    Stream<DynamicContainer> functions() {
+        return Stream.of("test_package.py", "test_factory.py", "test_cache.py",
+                        "test_stubs.py", "test_signatures.py")
+                .map(file -> DynamicContainer.dynamicContainer(file, testsOf(file)));
+    }
+
+    private Stream<DynamicTest> testsOf(String file) {
+        PyCallable collect = host.python().getValue("_collect", PyCallable.class);
+        String names = (String) collect.call(pathOf(file));
         PyCallable run = host.python().getValue("_run", PyCallable.class);
         assertThat(names).contains("test_");
         return List.of(names.split(",")).stream()
                 .map(name -> DynamicTest.dynamicTest(name,
-                        () -> assertThat(run.call(name)).isNull()));
+                        () -> assertThat(run.call(file, name)).isNull()));
+    }
+
+    private static String pathOf(String file) {
+        try {
+            return Path.of(PythonPackageTest.class.getResource("/unit/" + file).toURI())
+                    .toString();
+        } catch (URISyntaxException e) {
+            throw new AssertionError(e);
+        }
     }
 }

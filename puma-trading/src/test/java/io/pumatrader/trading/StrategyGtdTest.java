@@ -72,6 +72,19 @@ class StrategyGtdTest {
                         cancel -> assertThat(cancel.clientOrderId()).hasToString(id)));
     }
 
+    /** Added: {@code cancel_gtd_expiry} leaves the order open past its expiry. */
+    @Test
+    void aTimerCanBeCanceledByHand() {
+        MutableOrder order = withTimer();
+
+        strategy.cancelGtdExpiry(order.clientOrderId());
+        strategy.cancelGtdExpiry(new ClientOrderId("O-9"));
+        fx.advanceTo(EXPIRY);
+
+        assertThat(fx.hasTimer("O-1")).isFalse();
+        assertThat(fx.exec).isEmpty();
+    }
+
     // -- Setting and firing ----------------------------------------------------------------------
 
     /** Added: the whole life of a timer that fires. */

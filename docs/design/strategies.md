@@ -1,6 +1,6 @@
 # Strategies and the Python host
 
-**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). The Python host runs strategies that take quotes and submit market orders; the rest of the Python API comes next ([`python-host.md`](../specs/python-host.md)).
+**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). Python strategies and actors can use everything that the Java ones can ([`python-host.md`](../specs/python-host.md)). The portfolio, order books and indicators come with later phases.
 
 ## Actors and strategies
 
@@ -66,6 +66,7 @@ Design points:
 
 - **Same names as NautilusTrader** (`on_quote`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
 - **Prices, quantities and money cross as exact values,** never as Python floats.
+- **What is missing says so.** Using a part of the API that the engine lacks raises an error that names it, and a handler that would never be called is refused when the strategy loads.
 - **One interpreter, one thread.** Jep ties an interpreter to the thread that created it, so the engine thread must create it, use it and close it.
 - **A Python exception does not vanish.** It becomes a Java exception that names the strategy and handler and holds the Python traceback. In an event handler it is logged and the run continues; in `on_start` it reaches the caller. `SystemExit` is treated the same way and does not end the engine.
 - **A callback costs about 2 µs,** and a handler that submits an order about 20 µs. A handler the strategy does not override is never called.

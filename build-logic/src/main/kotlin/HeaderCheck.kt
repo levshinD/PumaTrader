@@ -11,7 +11,7 @@ import org.gradle.api.tasks.TaskAction
  * Fails when a Java or Python source file lacks the LGPL header from docs/headers/. In Python
  * the header's lines start with "#" instead of "//".
  * Ported files (those that say "Derived from NautilusTrader") must also name their Rust
- * source at the pinned upstream commit.
+ * source, or for type stubs the upstream stub, at the pinned upstream commit.
  */
 abstract class HeaderCheck : DefaultTask() {
 
@@ -24,7 +24,7 @@ abstract class HeaderCheck : DefaultTask() {
     fun check() {
         val problems = sources.files.sorted().mapNotNull { file ->
             val source = file.readText()
-            val text = if (file.extension == "py") source.replace(PYTHON_COMMENT, "//") else source
+            val text = if (file.extension in setOf("py", "pyi")) source.replace(PYTHON_COMMENT, "//") else source
             val lines = text.lineSequence().take(3).toList()
             when {
                 lines.getOrNull(0) != RULE ->
@@ -34,7 +34,7 @@ abstract class HeaderCheck : DefaultTask() {
                 LICENSE_LINE !in text ->
                     "${file.path}: missing the LGPL-3.0 license line"
                 "Derived from NautilusTrader" in text && !PORTED_FROM.containsMatchIn(text) ->
-                    "${file.path}: ported file must say 'Ported from: nautilus_trader/crates/<path>.rs @ $UPSTREAM'"
+                    "${file.path}: ported file must say 'Ported from: nautilus_trader/<path> @ $UPSTREAM'"
                 else -> null
             }
         }
@@ -53,6 +53,7 @@ abstract class HeaderCheck : DefaultTask() {
             "// -------------------------------------------------------------------------------------------------"
         const val LICENSE_LINE =
             "Licensed under the GNU Lesser General Public License Version 3.0"
-        val PORTED_FROM = Regex("""//  Ported from: nautilus_trader/crates/\S+\.rs @ $UPSTREAM""")
+        val PORTED_FROM = Regex(
+            """//  Ported from: nautilus_trader/(crates/\S+\.rs|python/\S+\.pyi) @ $UPSTREAM""")
     }
 }
