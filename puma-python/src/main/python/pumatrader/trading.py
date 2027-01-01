@@ -9,8 +9,11 @@
 # -------------------------------------------------------------------------------------------------
 """The base class of trading strategies, and its config."""
 
-from pumatrader._java import Wrapper
+from pumatrader._actor import Component
+from pumatrader._factory import OrderFactory
+from pumatrader._factory import _tags
 from pumatrader._java import Constant
+from pumatrader._java import Wrapper
 from pumatrader._java import call
 from pumatrader._java import check_type
 from pumatrader._java import java_class
@@ -18,18 +21,24 @@ from pumatrader._java import params_to_java
 from pumatrader._java import to_java
 from pumatrader._java import to_java_or_none
 from pumatrader._java import to_unsigned
-from pumatrader.common import ComponentState
-from pumatrader.common import Logger
-from pumatrader.common import OrderFactory
-from pumatrader.model import ClientId
-from pumatrader.model import InstrumentId
-from pumatrader.model import OmsType
-from pumatrader.model import PositionId
-from pumatrader.model import StrategyId
-from pumatrader.model import TimeInForce
-from pumatrader.model import TraderId
-from pumatrader.model import _Order
+from pumatrader._orders import Order
+from pumatrader._orders import Position
+from pumatrader._types import AccountId
+from pumatrader._types import ClientId
+from pumatrader._types import ClientOrderId
+from pumatrader._types import InstrumentId
+from pumatrader._types import OmsType
+from pumatrader._types import OrderSide
+from pumatrader._types import PositionId
+from pumatrader._types import PositionSide
+from pumatrader._types import Price
+from pumatrader._types import Quantity
+from pumatrader._types import StrategyId
+from pumatrader._types import TimeInForce
+from pumatrader._unsupported import unsupported
 
+_JCloseOptions = java_class("io.pumatrader.trading.CloseOptions")
+_JOrderModification = java_class("io.pumatrader.trading.OrderModification")
 _JStrategyConfig = java_class("io.pumatrader.trading.StrategyConfig")
 
 
@@ -120,40 +129,19 @@ def _java_config(config):
     return call(builder.build)
 
 
-class Strategy:
+@unsupported({"external orders": ("set_external_order_instrument_ids",)})
+class Strategy(Component):
     """The base class of a trading strategy.
 
     Override the ``on_*`` methods to react to events. They run on the engine's only thread, so
     they must never block. An error in one is logged and the run continues.
 
-    The clock, the order factory and the commands work once the engine has registered the
-    strategy, which is after ``__init__`` and before ``on_start``.
+    The clock, the cache, the log, the order factory and the commands work once the engine has
+    registered the strategy, which is after ``__init__`` and before ``on_start``.
     """
 
-    # The engine's side of the strategy, set when it is loaded.
-    _java = None
-    _config = None
-
-    def __new__(cls, config=None):
-        strategy = object.__new__(cls)
-        strategy._config = config
-        return strategy
-
-    def __init__(self, config=None):
-        # __new__ has kept the config, for a subclass that does not pass it on.
-        if config is not None:
-            self._config = config
-
-    def _registered(self, what):
-        java = self._java
-        if java is None or not java.isRegistered():
-            raise RuntimeError(f"Strategy must be registered {what}")
-        return java
-
-    @property
-    def config(self):
-        """The config that the strategy was built with, or None."""
-        return self._config
+    _noun = "Strategy"
+    _short_noun = "Strategy"
 
     @property
     def strategy_id(self):
@@ -165,101 +153,208 @@ class Strategy:
         return StrategyId.from_java(named.strategyId())
 
     @property
-    def trader_id(self):
-        """The trader's ID, or None before the strategy is registered."""
-        trader_id = None if self._java is None else self._java.trader()
-        return None if trader_id is None else TraderId.from_java(trader_id)
-
-    @property
     def order_factory(self):
         """Builds this strategy's orders."""
-        return OrderFactory.from_java(
-            self._registered("with a trader before accessing order_factory").factory())
+        return OrderFactory.from_java(self._accessed("order_factory").factory())
 
     @property
-    def log(self):
-        """The strategy's logger."""
-        return Logger.from_java(
-            self._registered("with a trader before accessing log").logger())
+    def portfolio(self):
+        """Not supported yet: the engine has no portfolio."""
+        raise NotImplementedError("portfolio is not supported yet: the engine has no portfolio")
 
-    # -- State -----------------------------------------------------------------------------------
+    # -- Orders ----------------------------------------------------------------------------------
 
-    def state(self):
-        """The strategy's state."""
-        java = self._java
-        return (ComponentState.PRE_INITIALIZED if java is None
-                else ComponentState.from_java(java.state()))
-
-    def is_ready(self):
-        """Whether the strategy is registered and can start."""
-        return self.state() is ComponentState.READY
-
-    def is_running(self):
-        """Whether the strategy receives events."""
-        return self.state() is ComponentState.RUNNING
-
-    def is_stopped(self):
-        """Whether the strategy has stopped."""
-        return self.state() is ComponentState.STOPPED
-
-    def is_disposed(self):
-        """Whether the strategy has been disposed."""
-        return self.state() is ComponentState.DISPOSED
-
-    def is_degraded(self):
-        """Whether the strategy runs with reduced function."""
-        return self.state() is ComponentState.DEGRADED
-
-    def is_faulted(self):
-        """Whether the strategy has failed."""
-        return self.state() is ComponentState.FAULTED
-
-    # -- Commands --------------------------------------------------------------------------------
-
-    def stop(self):
-        """Stops the strategy. With ``manage_stop``, a market exit runs first."""
-        call(self._registered("before it can stop").stop, error=RuntimeError)
-
-    def subscribe_quotes(self, instrument_id, client_id=None, params=None):
-        """Starts sending an instrument's quotes to ``on_quote``."""
-        java = self._registered("before managing subscriptions")
-        call(java.subscribeQuotes, to_java(instrument_id, InstrumentId),
-             to_java_or_none(client_id, ClientId), params_to_java(params))
-
-    def unsubscribe_quotes(self, instrument_id, client_id=None, params=None):
-        """Stops sending an instrument's quotes to ``on_quote``."""
-        java = self._registered("before managing subscriptions")
-        call(java.unsubscribeQuotes, to_java(instrument_id, InstrumentId),
-             to_java_or_none(client_id, ClientId), params_to_java(params))
+    def _command(self, method, *args, client_id=None, params=None):
+        java = self._registered("before sending commands")
+        call(getattr(java, method), *args, to_java_or_none(client_id, ClientId),
+             params_to_java(params), error=RuntimeError)
 
     def submit_order(self, order, position_id=None, client_id=None, params=None):
         """Sends a new order to the risk engine."""
-        java = self._registered("before submitting orders")
-        call(java.submitOrder, to_java(order, _Order), to_java_or_none(position_id, PositionId),
-             to_java_or_none(client_id, ClientId), params_to_java(params), error=RuntimeError)
+        self._registered("before submitting orders")
+        self._command("submitOrder", to_java(order, Order),
+                      to_java_or_none(position_id, PositionId), client_id=client_id, params=params)
+
+    def submit_order_list(self, order_list, position_id=None, client_id=None, params=None):
+        """Sends new orders together, such as a bracket. Takes a list of orders."""
+        self._registered("before submitting orders")
+        orders = getattr(order_list, "orders", order_list)
+        self._command("submitOrderList", [to_java(order, Order) for order in orders],
+                      to_java_or_none(position_id, PositionId), client_id=client_id, params=params)
+
+    def modify_order(self, client_order_id, quantity=None, price=None, trigger_price=None,
+                     client_id=None, params=None):
+        """Changes an order's quantity or prices."""
+        self._command(
+            "modifyOrder", to_java(client_order_id, ClientOrderId),
+            to_java_or_none(quantity, Quantity), to_java_or_none(price, Price),
+            to_java_or_none(trigger_price, Price), client_id=client_id, params=params)
+
+    def modify_orders(self, updates, client_id=None, params=None):
+        """Changes several orders together.
+
+        Each update is a tuple of the client order ID, the quantity, the price and the trigger
+        price, where None means no change.
+        """
+        self._registered("before sending commands")
+        changes = []
+        for client_order_id, quantity, price, trigger_price in updates:
+            changes.append(call(
+                _JOrderModification, to_java(client_order_id, ClientOrderId),
+                to_java_or_none(quantity, Quantity), to_java_or_none(price, Price),
+                to_java_or_none(trigger_price, Price), error=RuntimeError))
+        self._command("modifyOrders", changes, client_id=client_id, params=params)
+
+    def cancel_order(self, client_order_id, client_id=None, params=None):
+        """Cancels an order."""
+        self._command("cancelOrder", to_java(client_order_id, ClientOrderId), client_id=client_id,
+                      params=params)
+
+    def cancel_orders(self, client_order_ids, client_id=None, params=None):
+        """Cancels several orders together."""
+        self._registered("before sending commands")
+        self._command("cancelOrders", [to_java(item, ClientOrderId) for item in client_order_ids],
+                      client_id=client_id, params=params)
+
+    def cancel_all_orders(self, instrument_id, order_side=None, client_id=None, strategy_only=True,
+                          params=None):
+        """Cancels the open orders of an instrument: this strategy's, or every strategy's."""
+        java = self._registered("before sending commands")
+        call(java.cancelAllOrders, to_java(instrument_id, InstrumentId),
+             to_java_or_none(order_side, OrderSide), to_java_or_none(client_id, ClientId),
+             check_type(strategy_only, bool), params_to_java(params), error=RuntimeError)
+
+    def cancel_gtd_expiry(self, order):
+        """Stops the engine from canceling a GTD order when it expires."""
+        java = self._registered("before sending commands")
+        call(java.cancelGtdExpiry, to_java(order, Order).clientOrderId(), error=RuntimeError)
+
+    def query_order(self, order, client_id=None, params=None):
+        """Asks the venue for an order's state."""
+        self._command("queryOrder", to_java(order, Order), client_id=client_id, params=params)
+
+    def query_account(self, account_id, client_id=None, params=None):
+        """Asks the venue for an account's state."""
+        self._command("queryAccount", to_java(account_id, AccountId), client_id=client_id,
+                      params=params)
+
+    # -- Positions -------------------------------------------------------------------------------
+
+    def close_position(self, position, client_id=None, tags=None, time_in_force=None,
+                       reduce_only=None, quote_quantity=None, params=None):
+        """Closes a position with a market order, which is reduce-only unless told otherwise."""
+        java = self._registered("before sending commands")
+        call(java.closePosition, to_java(position, Position),
+             _close_options(client_id, tags, time_in_force, reduce_only, quote_quantity, params),
+             error=RuntimeError)
+
+    def close_all_positions(self, instrument_id, position_side=None, client_id=None, tags=None,
+                            time_in_force=None, reduce_only=None, quote_quantity=None,
+                            params=None):
+        """Closes this strategy's open positions in an instrument, as ``close_position``."""
+        java = self._registered("before sending commands")
+        call(java.closeAllPositions, to_java(instrument_id, InstrumentId),
+             to_java_or_none(position_side, PositionSide),
+             _close_options(client_id, tags, time_in_force, reduce_only, quote_quantity, params),
+             error=RuntimeError)
+
+    def market_exit(self):
+        """Cancels this strategy's orders and closes its positions. New orders are denied."""
+        call(self._registered("before sending commands").marketExit, error=RuntimeError)
+
+    def cancel_market_exit(self):
+        """Ends a market exit early, without ``post_market_exit``."""
+        call(self._registered("before sending commands").cancelMarketExit, error=RuntimeError)
+
+    def is_exiting(self):
+        """Whether a market exit is running."""
+        return self._java is not None and self._java.isExiting()
 
     # -- Hooks -----------------------------------------------------------------------------------
 
-    def on_start(self):
-        """Runs when the strategy starts. Subscribe to data here."""
+    def on_market_exit(self):
+        """Runs when a market exit starts."""
 
-    def on_stop(self):
-        """Runs when the strategy stops."""
+    def post_market_exit(self):
+        """Runs when a market exit has ended."""
 
-    def on_resume(self):
-        """Runs when the strategy resumes after a stop."""
+    def on_order_initialized(self, event):
+        """Runs when an order was made."""
 
-    def on_reset(self):
-        """Runs when the strategy is reset. Clear its own state here."""
+    def on_order_denied(self, event):
+        """Runs when an order was refused by the engine."""
 
-    def on_dispose(self):
-        """Runs when the strategy is disposed, after which it cannot be used."""
+    def on_order_emulated(self, event):
+        """Runs when an order is now held by the engine."""
 
-    def on_degrade(self):
-        """Runs when the strategy degrades."""
+    def on_order_released(self, event):
+        """Runs when an order was released by the engine."""
 
-    def on_fault(self):
-        """Runs when the strategy fails."""
+    def on_order_submitted(self, event):
+        """Runs when an order was sent to the venue."""
 
-    def on_quote(self, quote):
-        """Receives a quote."""
+    def on_order_rejected(self, event):
+        """Runs when an order was refused by the venue."""
+
+    def on_order_accepted(self, event):
+        """Runs when an order was accepted by the venue."""
+
+    def on_order_canceled(self, event):
+        """Runs when an order was canceled."""
+
+    def on_order_expired(self, event):
+        """Runs when an order expired."""
+
+    def on_order_triggered(self, event):
+        """Runs when an order reached its trigger."""
+
+    def on_order_pending_update(self, event):
+        """Runs when an order has a change on its way."""
+
+    def on_order_pending_cancel(self, event):
+        """Runs when an order has a cancel on its way."""
+
+    def on_order_modify_denied(self, event):
+        """Runs when an order had a change refused by the engine."""
+
+    def on_order_modify_rejected(self, event):
+        """Runs when an order had a change refused by the venue."""
+
+    def on_order_cancel_denied(self, event):
+        """Runs when an order had a cancel refused by the engine."""
+
+    def on_order_cancel_rejected(self, event):
+        """Runs when an order had a cancel refused by the venue."""
+
+    def on_order_updated(self, event):
+        """Runs when an order has new terms at the venue."""
+
+    def on_order_filled(self, event):
+        """Runs when an order was filled, in whole or in part."""
+
+    def on_order_fill_voided(self, event):
+        """Runs when an order lost a fill that the venue took back."""
+
+    def on_order_event(self, event):
+        """Receives every order event, after the hook for its kind."""
+
+    def on_position_opened(self, event):
+        """Runs when a position opens."""
+
+    def on_position_changed(self, event):
+        """Runs when a position grows or shrinks."""
+
+    def on_position_closed(self, event):
+        """Runs when a position closes."""
+
+    def on_position_event(self, event):
+        """Receives every position event, after the hook for its kind."""
+
+
+def _close_options(client_id, tags, time_in_force, reduce_only, quote_quantity, params):
+    return call(
+        _JCloseOptions, to_java_or_none(client_id, ClientId), _tags(tags),
+        to_java(TimeInForce.GTC if time_in_force is None else time_in_force, TimeInForce),
+        True if reduce_only is None else check_type(reduce_only, bool),
+        False if quote_quantity is None else check_type(quote_quantity, bool),
+        params_to_java(params))

@@ -349,6 +349,14 @@ public abstract class Strategy extends DataActor {
         orders().cancelAll(instrumentId, side, clientId, strategyOnly, params);
     }
 
+    /**
+     * Cancels the managed GTD timer of an order, if it has one ({@code cancel_gtd_expiry}). The
+     * strategy then no longer cancels the order when it expires.
+     */
+    public final void cancelGtdExpiry(ClientOrderId clientOrderId) {
+        orders().gtdExpiry().cancel(clientOrderId);
+    }
+
     /** Closes a position with the {@linkplain CloseOptions#DEFAULT default options}. */
     public final void closePosition(Position position) {
         closePosition(position, CloseOptions.DEFAULT);

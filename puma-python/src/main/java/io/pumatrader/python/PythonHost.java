@@ -18,7 +18,7 @@ import jep.python.PyCallable;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Runs Python strategies inside the engine, through Jep. See {@code docs/specs/python-host.md}.
+ * Runs Python strategies and actors inside the engine, through Jep. See {@code docs/specs/python-host.md}.
  *
  * <p>Python belongs to one thread: the engine thread opens the host, runs the strategies and
  * closes the host. A process has one Python and at most one open host. After a close, another
@@ -99,15 +99,24 @@ public final class PythonHost implements AutoCloseable {
      * @throws PythonExecutionException if the Python code fails or does not hold the strategy
      * @throws IllegalStateException if the host is closed or the calling thread does not own it
      */
-    public PythonStrategy load(PythonStrategySpec spec) {
+    public PythonStrategy load(PythonSpec spec) {
+        return (PythonStrategy) load(spec, "load_strategy");
+    }
+
+    /** Loads an actor, as {@link #load} does a strategy. */
+    public PythonActor loadActor(PythonSpec spec) {
+        return (PythonActor) load(spec, "load_actor");
+    }
+
+    private Object load(PythonSpec spec, String function) {
         SharedInterpreter python = python();
         Object loaded;
-        try (PyCallable load = python.getValue("pumatrader._host.load", PyCallable.class)) {
-            loaded = load.call(spec.file().toAbsolutePath().toString(), spec.strategyClass(),
+        try (PyCallable load = python.getValue("pumatrader._host." + function, PyCallable.class)) {
+            loaded = load.call(spec.file().toAbsolutePath().toString(), spec.className(),
                     spec.configClass(), spec.config());
         }
-        PythonFailure.check(loaded, "Loading " + spec.strategyClass() + " from " + spec.file());
-        return (PythonStrategy) loaded;
+        PythonFailure.check(loaded, "Loading " + spec.className() + " from " + spec.file());
+        return loaded;
     }
 
     /** The interpreter, for tests and benchmarks of the {@code pumatrader} package. */

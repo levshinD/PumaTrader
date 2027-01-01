@@ -22,6 +22,7 @@ _JParams = java_class("io.pumatrader.core.Params")
 _JParamValue = java_class("io.pumatrader.core.ParamValue")
 _JParamNull = java_class("io.pumatrader.core.ParamValue$Null")
 _JParamArray = java_class("io.pumatrader.core.ParamValue$Array")
+_JParamObject = java_class("io.pumatrader.core.ParamValue$Obj")
 
 
 class JavaError(BaseException):
@@ -129,6 +130,51 @@ def params_to_java(params):
     for key, value in check_type(params, dict).items():
         built = getattr(built, "with")(check_type(key, str), _param_value(value))
     return built
+
+
+def params_from_java(params):
+    """Engine params as a dict, or None for None."""
+    if params is None:
+        return None
+    return {key: _param_from_java(value) for key, value in params.asMap().items()}
+
+
+def _param_from_java(value):
+    if isinstance(value, _JParamNull):
+        return None
+    if isinstance(value, _JParamArray):
+        return [_param_from_java(item) for item in value.values()]
+    if isinstance(value, _JParamObject):
+        return params_from_java(value.value())
+    return value.value()
+
+
+def listed(convert):
+    """A converter of a Java list to a Python one."""
+    return lambda java: [convert(item) for item in java]
+
+
+def text_map(java):
+    """A Java map of strings as a dict."""
+    return dict(java.items())
+
+
+def unwrap(convert):
+    """A converter of a Java ``Optional``: None if it is empty."""
+    def converted(java):
+        value = java.orElse(None)
+        return None if value is None else convert(value)
+    return converted
+
+
+def unwrap_long(java):
+    """A Java ``OptionalLong`` as an integer or None."""
+    return java.getAsLong() if java.isPresent() else None
+
+
+def class_name(java):
+    """The simple name of a Java object's class."""
+    return type(java).__name__
 
 
 class Constant:

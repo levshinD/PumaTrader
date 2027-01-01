@@ -117,6 +117,98 @@ QuoteTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Price.from_str("
 QuoteTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Price.from_str("1.52"), Quantity.from_str("2"), Quantity.from_str("3"), 1, 2).extract_price(PriceType.LAST)	!ValueError	Cannot extract price from quote with price type LAST
 QuoteTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Price.from_str("1.52"), Quantity.from_str("2"), Quantity.from_str("3"), 1, 2) == QuoteTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Price.from_str("1.52"), Quantity.from_str("2"), Quantity.from_str("3"), 1, 2)	bool	True
 QuoteTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Price.from_str("1.52"), Quantity.from_str("2"), Quantity.from_str("3"), 1, 2) == 1	bool	False
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).price	Price	Price(1.50)
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).size	Quantity	Quantity(2)
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).aggressor_side	AggressorSide	AggressorSide.BUY
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).trade_id	TradeId	TradeId('7')
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).ts_event	int	1
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2).ts_init	int	2
+str(TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2))	str	'A.B,1.50,2,BUY,7,1'
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2) == TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), 1, 2)	bool	True
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).step	int	5
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).aggregation	BarAggregation	BarAggregation.MINUTE
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).price_type	PriceType	PriceType.LAST
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).timedelta	timedelta	datetime.timedelta(seconds=300)
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).is_time_aggregated()	bool	True
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).is_threshold_aggregated()	bool	False
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST).is_information_aggregated()	bool	False
+str(BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST))	str	'5-MINUTE-LAST'
+BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST) == BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST)	bool	True
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").instrument_id	InstrumentId	InstrumentId('A.B')
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").aggregation_source	AggregationSource	AggregationSource.EXTERNAL
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").is_standard()	bool	True
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").is_composite()	bool	False
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").is_externally_aggregated()	bool	True
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").is_internally_aggregated()	bool	False
+str(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"))	str	'A.B-5-MINUTE-LAST-EXTERNAL'
+str(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL").spec)	str	'5-MINUTE-LAST'
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL") == BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL")	bool	True
+BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL") == "x"	bool	False
+str(BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL"))	str	'A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL'
+str(BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL").standard())	str	'A.B-5-MINUTE-LAST-INTERNAL'
+str(BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL").composite())	str	'A.B-1-MINUTE-LAST-EXTERNAL'
+BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL").is_composite()	bool	True
+BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL").is_internally_aggregated()	bool	True
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).open	Price	Price(1.5)
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).high	Price	Price(2.5)
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).low	Price	Price(0.5)
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).close	Price	Price(2.0)
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).volume	Quantity	Quantity(9)
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).ts_event	int	1
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2).ts_init	int	2
+str(Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2))	str	'A.B-5-MINUTE-LAST-EXTERNAL,1.5,2.5,0.5,2.0,9,1'
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2) == Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2)	bool	True
+MarkPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).instrument_id	InstrumentId	InstrumentId('A.B')
+MarkPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).value	Price	Price(1.50)
+MarkPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).ts_event	int	1
+MarkPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).ts_init	int	2
+str(MarkPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2))	str	'A.B,1.50,1,2'
+IndexPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).instrument_id	InstrumentId	InstrumentId('A.B')
+IndexPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).value	Price	Price(1.50)
+IndexPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).ts_event	int	1
+IndexPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2).ts_init	int	2
+str(IndexPriceUpdate(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2))	str	'A.B,1.50,1,2'
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, ).rate	Decimal	Decimal('0.00010')
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, ).interval	NoneType	None
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, ).next_funding_ns	NoneType	None
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, ).ts_event	int	1
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, ).ts_init	int	2
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480).rate	Decimal	Decimal('0.00010')
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480).interval	int	480
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480).next_funding_ns	NoneType	None
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480).ts_event	int	1
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480).ts_init	int	2
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480, next_funding_ns=9).rate	Decimal	Decimal('0.00010')
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480, next_funding_ns=9).interval	int	480
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480, next_funding_ns=9).next_funding_ns	int	9
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480, next_funding_ns=9).ts_event	int	1
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, interval=480, next_funding_ns=9).ts_init	int	2
+BarSpecification(0, BarAggregation.MINUTE, PriceType.LAST)	!ValueError	Invalid step: 0 (must be non-zero)
+BarSpecification(7, BarAggregation.MINUTE, PriceType.LAST)	!ValueError	Invalid step in bar_type.spec.step: 7 for aggregation=MINUTE. step must evenly divide 60 (so it is periodic).
+BarSpecification(-1, BarAggregation.MINUTE, PriceType.LAST)	!OverflowError	can't convert negative int to unsigned
+BarSpecification(100, BarAggregation.TICK, PriceType.MID).timedelta	!ValueError	Timedelta not supported for aggregation type: Tick
+str(BarSpecification(100, BarAggregation.TICK, PriceType.MID))	str	'100-TICK-MID'
+BarSpecification(1, BarAggregation.DAY, PriceType.BID).timedelta	timedelta	datetime.timedelta(days=1)
+BarSpecification('1', BarAggregation.DAY, PriceType.BID)	!TypeError	'str' object cannot be interpreted as an integer
+BarType.from_str("x")	!ValueError	Error parsing `BarType` from 'x', invalid token: '' at position 0
+BarType.from_str(1)	!TypeError	'int' object is not an instance of 'str'
+BarType.from_str("A.B-5-MINUTE-LAST-SOMEWHERE")	!ValueError	Error parsing `BarType` from 'A.B-5-MINUTE-LAST-SOMEWHERE', invalid token: 'SOMEWHERE' at position 4
+str(BarType(InstrumentId.from_str("A.B"), BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST)))	str	'A.B-5-MINUTE-LAST-EXTERNAL'
+str(BarType(InstrumentId.from_str("A.B"), BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST), AggregationSource.INTERNAL))	str	'A.B-5-MINUTE-LAST-INTERNAL'
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("0.1"), Price.from_str("0.5"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2)	!ValueError	high >= open
+Bar(BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL"), Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("1.9"), Price.from_str("2.0"), Quantity.from_str("9"), 1, 2)	!ValueError	low <= open
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("0"), AggressorSide.BUY, TradeId("7"), 1, 2)	!ValueError	invalid `Quantity` for 'size' not positive, was 0
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId(""), 1, 2)	!ValueError	String is empty
+TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), AggressorSide.BUY, TradeId("7"), -1, 2)	!OverflowError	can't convert negative int to unsigned
+FundingRateUpdate(InstrumentId.from_str("A.B"), 0.1, 1, 2).rate	Decimal	Decimal('0.1')
+FundingRateUpdate(InstrumentId.from_str("A.B"), 1, 1, 2).rate	Decimal	Decimal('1')
+FundingRateUpdate(InstrumentId.from_str("A.B"), "0.1", 1, 2).rate	Decimal	Decimal('0.1')
+FundingRateUpdate(InstrumentId.from_str("A.B"), "x", 1, 2).rate	!ValueError	Failed to parse
+FundingRateUpdate(InstrumentId.from_str("A.B"), None, 1, 2).rate	!ValueError	Invalid decimal: unknown character
+FundingRateUpdate(InstrumentId.from_str("A.B"), True, 1, 2).rate	Decimal	Decimal('1')
+FundingRateUpdate(InstrumentId.from_str("A.B"), 1e-7, 1, 2).rate	Decimal	Decimal('1E-7')
+FundingRateUpdate(InstrumentId.from_str("A.B"), D("NaN"), 1, 2).rate	!ValueError	Failed to parse
+MarkPriceUpdate(InstrumentId.from_str("A.B"), 1.5, 1, 2)	!TypeError	'float' object is not an instance of 'Price'
 Price.from_str("0.00000197") == D("253")	bool	False
 Money.from_str("-0.486547245 BTC") < Money.from_str("961703.57 USD")	!ValueError	Cannot compare Money with different currencies: BTC vs USD
 (-471) - Quantity.from_str("0.00000010")	Decimal	Decimal('-471.00000010')

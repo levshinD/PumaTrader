@@ -51,7 +51,7 @@ class PythonStrategyTest {
     }
 
     private PythonStrategy load(String name) {
-        return host.load(PythonStrategySpec.of(strategyFile("cases.py"), name));
+        return host.load(PythonSpec.of(strategyFile("cases.py"), name));
     }
 
     /** The strategy of {@code quote_buyer.py}, in Java. */
@@ -90,7 +90,7 @@ class PythonStrategyTest {
     }
 
     private PythonStrategy quoteBuyer() {
-        return host.load(new PythonStrategySpec(strategyFile("quote_buyer.py"), "QuoteBuyer",
+        return host.load(new PythonSpec(strategyFile("quote_buyer.py"), "QuoteBuyer",
                 "QuoteBuyerConfig", Map.of("instrument_id", BTC, "trade_size",
                         Quantity.parse("10"), "max_spread", Decimal.parse("0.5"))));
     }
@@ -191,7 +191,7 @@ class PythonStrategyTest {
                         """)
                 .contains("cases.py\", line ", "in on_quote",
                         "raise ValueError(\"bad value \\u20ac \\U0001F600\")")
-                .doesNotContain("_host.py")
+                .doesNotContain("_host.py", "_calls.py")
                 .endsWith("ValueError: bad value \u20ac \uD83D\uDE00");
         assertStillRuns(engine);
     }
@@ -260,7 +260,7 @@ class PythonStrategyTest {
         values.put("exact", Decimal.parse("1.10"));
         values.put("side", OrderSide.SELL);
         values.put("ids", new ArrayList<>(List.of(BTC, Price.parse("1.50"))));
-        PythonStrategy strategy = host.load(new PythonStrategySpec(strategyFile("cases.py"),
+        PythonStrategy strategy = host.load(new PythonSpec(strategyFile("cases.py"),
                 "Configured", "AnyConfig", values));
         engine.register(strategy).start();
 
@@ -274,7 +274,7 @@ class PythonStrategyTest {
 
     private List<String> factoryProbe(Map<String, Object> config) {
         EngineFixture engine = new EngineFixture();
-        engine.register(host.load(new PythonStrategySpec(strategyFile("cases.py"), "FactoryProbe",
+        engine.register(host.load(new PythonSpec(strategyFile("cases.py"), "FactoryProbe",
                 "StrategyConfig", config))).start();
         return engine.logged(LogLevel.INFO);
     }
@@ -316,7 +316,7 @@ class PythonStrategyTest {
     @Test
     void aManagedStopWaitsForTheMarketExit() {
         EngineFixture engine = new EngineFixture();
-        PythonStrategy strategy = engine.register(host.load(new PythonStrategySpec(
+        PythonStrategy strategy = engine.register(host.load(new PythonSpec(
                 strategyFile("cases.py"), "Stops", "ManagedStop", Map.of())));
         strategy.start();
         engine.quote("1", "2");
@@ -353,7 +353,7 @@ class PythonStrategyTest {
     /** {@code test_registering_a_strategy_with_a_separator_in_its_order_id_tag_is_rejected}. */
     @Test
     void refusesASeparatorInAPlainConfigsTag() {
-        assertThatThrownBy(() -> host.load(new PythonStrategySpec(strategyFile("cases.py"),
+        assertThatThrownBy(() -> host.load(new PythonSpec(strategyFile("cases.py"),
                 "Configured", "PlainTag", Map.of("order_id_tag", "A-B"))))
                 .isInstanceOf(PythonExecutionException.class)
                 .hasMessageContaining("cannot contain the '-' strategy ID separator, was 'A-B'");
@@ -361,7 +361,7 @@ class PythonStrategyTest {
 
     @Test
     void refusesAnUnknownConfigValue() {
-        assertThatThrownBy(() -> host.load(new PythonStrategySpec(strategyFile("cases.py"),
+        assertThatThrownBy(() -> host.load(new PythonSpec(strategyFile("cases.py"),
                 "Configured", "AnyConfig", Map.of("thread", Thread.currentThread()))))
                 .isInstanceOf(PythonExecutionException.class)
                 .hasMessageContaining("Unsupported config value of type java.lang.Thread");
@@ -369,9 +369,9 @@ class PythonStrategyTest {
 
     @Test
     void refusesHooksTheEngineDoesNotCallYet() {
-        assertThatThrownBy(() -> load("WantsBars")).isInstanceOf(PythonExecutionException.class)
-                .hasMessageContaining("NotImplementedError: WantsBars overrides hooks that are not "
-                        + "supported yet: on_bar, on_order_filled");
+        assertThatThrownBy(() -> load("WantsBooks")).isInstanceOf(PythonExecutionException.class)
+                .hasMessageContaining("NotImplementedError: WantsBooks overrides hooks that the "
+                        + "engine does not call on a Strategy: on_signal, on_book");
     }
 
     @Test

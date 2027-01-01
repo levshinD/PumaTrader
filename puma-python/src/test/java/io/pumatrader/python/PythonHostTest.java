@@ -31,8 +31,8 @@ class PythonHostTest {
 
     private static final PythonRuntime RUNTIME = PythonRuntime.fromSystemProperty();
 
-    private static PythonStrategySpec quiet() {
-        return PythonStrategySpec.of(strategyFile("cases.py"), "Quiet");
+    private static PythonSpec quiet() {
+        return PythonSpec.of(strategyFile("cases.py"), "Quiet");
     }
 
     @Test
@@ -116,7 +116,7 @@ class PythonHostTest {
             try (PythonHost host = PythonHost.open(RUNTIME)) {
                 EngineFixture engine = new EngineFixture();
                 engine.register(host.load(
-                        PythonStrategySpec.of(strategyFile("cases.py"), "Counter"))).start();
+                        PythonSpec.of(strategyFile("cases.py"), "Counter"))).start();
                 logs.add(engine.logged(LogLevel.INFO));
             }
         }
@@ -141,7 +141,7 @@ class PythonHostTest {
             for (String name : List.of("First", "Other")) {
                 Files.writeString(file, "from pumatrader.trading import Strategy\nclass " + name
                         + "(Strategy):\n    pass\n");
-                assertThat(host.load(PythonStrategySpec.of(file, name)).strategyId())
+                assertThat(host.load(PythonSpec.of(file, name)).strategyId())
                         .hasToString(name + "-000");
             }
         }
@@ -151,7 +151,7 @@ class PythonHostTest {
             String message) {
         try (PythonHost host = PythonHost.open(RUNTIME)) {
             assertThatThrownBy(() -> host.load(
-                    new PythonStrategySpec(file, strategy, config, Map.of())))
+                    new PythonSpec(file, strategy, config, Map.of())))
                     .isInstanceOf(PythonExecutionException.class)
                     .hasMessageStartingWith("Loading " + strategy + " from ")
                     .hasMessageContaining(message);
@@ -174,7 +174,7 @@ class PythonHostTest {
 
     @Test
     void configValuesNeedAConfigClass() {
-        assertThatIllegalArgumentException().isThrownBy(() -> new PythonStrategySpec(
+        assertThatIllegalArgumentException().isThrownBy(() -> new PythonSpec(
                 Path.of("x.py"), "X", null, Map.of("a", 1)));
     }
 

@@ -111,7 +111,7 @@ public class PythonCallbackBenchmark {
         try (InputStream source = PythonCallbackBenchmark.class
                 .getResourceAsStream("/strategies/callbacks.py")) {
             Files.copy(source, file, StandardCopyOption.REPLACE_EXISTING);
-            return host.load(new PythonStrategySpec(file, handler, "Quiet", Map.of()));
+            return host.load(new PythonSpec(file, handler, "Quiet", Map.of()));
         } finally {
             Files.delete(file);
         }

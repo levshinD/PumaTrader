@@ -101,6 +101,7 @@ public abstract class DataActor extends ComponentBase {
     private final ActorSubscriptions subscriptions = new ActorSubscriptions();
     private final ActorRequests requests = new ActorRequests();
     private @Nullable Handlers handlers;
+    private @Nullable Consumer<UUID4> nextCompletion;
 
     /** The bus handlers, one per family, made once when the actor registers. */
     private record Handlers(
@@ -370,7 +371,7 @@ public abstract class DataActor extends ComponentBase {
                 deliverPayload(payload);
             }
             if (requests.complete(envelope, scope)) {
-                runResponseHook(envelope);
+                runResponseHook(envelope, scope);
             }
         } finally {
             requests.leave(scope);
@@ -411,7 +412,7 @@ public abstract class DataActor extends ComponentBase {
             }
             try {
                 if (requests.complete(envelope, scope)) {
-                    runResponseHook(envelope);
+                    runResponseHook(envelope, scope);
                 }
             } finally {
                 requests.leave(scope);
@@ -419,11 +420,19 @@ public abstract class DataActor extends ComponentBase {
         }
     }
 
-    private void runResponseHook(DataResponseEnvelope envelope) {
+    private void runResponseHook(DataResponseEnvelope envelope, ActorRequests.Scope scope) {
         try {
             onDataResponse(envelope);
         } catch (RuntimeException e) {
             logHookError(e);
+        }
+        Consumer<UUID4> completion = requests.takeCompletion(envelope, scope);
+        if (completion != null) {
+            try {
+                completion.accept(envelope.correlationId());
+            } catch (RuntimeException e) {
+                logHookError(e);
+            }
         }
     }
 
@@ -1076,6 +1085,7 @@ public abstract class DataActor extends ComponentBase {
     public final UUID4 requestGroup(List<UUID4> requestIds, @Nullable UUID4 requestId) {
         checkRegistered();
         UUID4 id = requests.registerGroup(requestIds, requestId, uuids()::next);
+        attachCompletion(id);
         drainRequestGroups();
         return id;
     }
@@ -1095,8 +1105,29 @@ public abstract class DataActor extends ComponentBase {
         UUID4 id = command.requestId();
         msgbus().registerResponseHandler(id, handlers().responses());
         requests.register(id);
+        attachCompletion(id);
         send(command);
         return id;
+    }
+
+    /**
+     * Sets what the next request or group runs, with its ID, when it completes: after
+     * {@link #onDataResponse} for its completing envelope, whether it failed or not, and even if
+     * that hook throws. It never runs if the requests are cleared first. What it throws is logged.
+     *
+     * <p>It is set beforehand because a request may be answered before it returns its ID. A caller
+     * whose request is refused must set it back to null.
+     */
+    protected final void setNextCompletion(@Nullable Consumer<UUID4> completion) {
+        nextCompletion = completion;
+    }
+
+    private void attachCompletion(UUID4 requestId) {
+        Consumer<UUID4> completion = nextCompletion;
+        if (completion != null) {
+            nextCompletion = null;
+            requests.onCompletion(requestId, completion);
+        }
     }
 
     /** Normalizes and checks a request's instrument list, unwrapped as upstream's. */

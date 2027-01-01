@@ -49,7 +49,7 @@ class PythonValuesOracleTest {
         try (var in = getClass().getResourceAsStream("/oracle/python-values.tsv")) {
             rows = new String(in.readAllBytes(), StandardCharsets.UTF_8).lines().skip(1).toList();
         }
-        assertThat(rows).hasSize(4718);
+        assertThat(rows).hasSize(4810);
         List<String> differences = new ArrayList<>();
         try (PythonHost host = PythonHost.open(PythonRuntime.fromSystemProperty())) {
             host.python().exec(EVALUATE);

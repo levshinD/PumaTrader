@@ -8,27 +8,35 @@
 
 package io.pumatrader.python;
 
+import io.pumatrader.common.actor.DataActor;
 import io.pumatrader.common.cache.Cache;
 import io.pumatrader.common.logging.LogLevel;
 import io.pumatrader.common.logging.LogLine;
+import io.pumatrader.common.messages.data.DataCommand;
+import io.pumatrader.common.messages.data.DataResponseEnvelope;
+import io.pumatrader.common.messages.data.QuotesResponse;
+import io.pumatrader.common.messages.data.RequestCommand;
 import io.pumatrader.common.messages.execution.TradingCommand;
 import io.pumatrader.common.msgbus.Handler;
 import io.pumatrader.common.msgbus.MessageBus;
 import io.pumatrader.common.msgbus.Pattern;
 import io.pumatrader.common.msgbus.Switchboard;
+import io.pumatrader.core.Params;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.TestClock;
+import io.pumatrader.core.time.TimeEventHandler;
 import io.pumatrader.model.data.QuoteTick;
+import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.InstrumentId;
 import io.pumatrader.model.identifiers.TraderId;
 import io.pumatrader.model.types.Price;
 import io.pumatrader.model.types.Quantity;
-import io.pumatrader.trading.Strategy;
 import java.net.URISyntaxException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.function.Consumer;
 
 /** The parts of an engine that a strategy needs, recording everything that happens. */
@@ -47,24 +55,67 @@ final class EngineFixture {
     /** What the risk engine does with a command, after it is recorded. */
     Consumer<TradingCommand> riskEngine = _ -> { };
 
+    /** The commands sent to the data engine. */
+    final List<DataCommand> data = new ArrayList<>();
+
     EngineFixture() {
-        bus.registerEndpoint(TradingCommand.class, Switchboard.RISK_ENGINE_QUEUE_EXECUTE,
-                Handler.of("risk", command -> {
-                    risk.add(command);
-                    timeline.add("COMMAND " + command);
-                    riskEngine.accept(command);
+        Handler<TradingCommand> trading = Handler.of("trading", command -> {
+            risk.add(command);
+            timeline.add("COMMAND " + command);
+            riskEngine.accept(command);
+        });
+        bus.registerEndpoint(TradingCommand.class, Switchboard.RISK_ENGINE_QUEUE_EXECUTE, trading);
+        bus.registerEndpoint(TradingCommand.class, Switchboard.EXEC_ENGINE_QUEUE_EXECUTE, trading);
+        bus.registerEndpoint(DataCommand.class, Switchboard.DATA_ENGINE_QUEUE_EXECUTE,
+                Handler.of("data", command -> {
+                    data.add(command);
+                    timeline.add("DATA " + command);
                 }));
+        bus.subscribePositionEvents(Pattern.of("events.position.*"),
+                Handler.of("recorder", event -> timeline.add("EVENT " + event)), 10);
         bus.subscribeOrderEvents(Pattern.of("events.order.*"),
                 Handler.of("recorder", event -> timeline.add("EVENT " + event)), 10);
     }
 
-    <S extends Strategy> S register(S strategy) {
-        strategy.register(new TraderId("TRADER-001"), clock, cache, bus, UuidSource.seeded(7),
+    <A extends DataActor> A register(A actor) {
+        actor.register(new TraderId("TRADER-001"), clock, cache, bus, UuidSource.seeded(7),
                 line -> {
                     log.add(line);
                     timeline.add("LOG " + line);
                 });
-        return strategy;
+        return actor;
+    }
+
+    /** Moves the clock, stopping at each timer on the way to run its event. */
+    void advance(long nanos) {
+        long end = clock.timestampNs() + nanos;
+        OptionalLong next = clock.nextEventTimeNs();
+        while (next.isPresent() && next.getAsLong() <= end) {
+            long time = Math.max(next.getAsLong(), clock.timestampNs());
+            for (TimeEventHandler handler : clock.matchHandlers(clock.advanceTime(time))) {
+                bus.dispatchTimeEvent(handler);
+                drain();
+            }
+            next = clock.nextEventTimeNs();
+        }
+        clock.advanceTime(end);
+    }
+
+    List<RequestCommand> requests() {
+        return data.stream().filter(RequestCommand.class::isInstance)
+                .map(RequestCommand.class::cast).toList();
+    }
+
+    void respond(DataResponseEnvelope envelope) {
+        bus.sendResponse(envelope.correlationId(), envelope, envelope.completed());
+        drain();
+    }
+
+    /** A completing answer with quotes. */
+    void respondWithQuotes(UUID4 requestId, QuoteTick... quotes) {
+        respond(DataResponseEnvelope.of(new QuotesResponse(requestId, new ClientId("DERIBIT"), BTC,
+                List.of(quotes), 1L, 2L, clock.timestampNs(),
+                Params.builder().put("page", 3L).build()), true, null));
     }
 
     void quote(String bid, String ask) {

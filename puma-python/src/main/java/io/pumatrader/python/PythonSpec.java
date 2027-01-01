@@ -15,32 +15,32 @@ import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Which Python strategy to load, and its config.
+ * Which Python strategy or actor to load, and its config.
  *
- * <p>Without a config class, the strategy is built with no arguments and {@code config} must be
+ * <p>Without a config class, the class is built with no arguments and {@code config} must be
  * empty. The values of {@code config} become keyword arguments of the config class. They can be
  * {@link String}, {@link Boolean}, {@link Integer}, {@link Long}, {@link Double},
  * {@link io.pumatrader.core.Decimal}, any model type that {@code pumatrader.model} has, or a list
  * of these.
  *
  * @param file the Python source file
- * @param strategyClass the name of the {@code Strategy} subclass in the file
+ * @param className the name of the {@code Strategy} or {@code DataActor} subclass in the file
  * @param configClass the name of its config class in the file, or null
  * @param config the config class's arguments, by name
  */
-public record PythonStrategySpec(Path file, String strategyClass, @Nullable String configClass,
+public record PythonSpec(Path file, String className, @Nullable String configClass,
         Map<String, Object> config) {
 
     /** @throws IllegalArgumentException if there are config values and no config class */
-    public PythonStrategySpec {
+    public PythonSpec {
         config = Collections.unmodifiableMap(new LinkedHashMap<>(config));
         if (configClass == null && !config.isEmpty()) {
             throw new IllegalArgumentException("Config values need a config class: " + config);
         }
     }
 
-    /** A strategy that takes no config. */
-    public static PythonStrategySpec of(Path file, String strategyClass) {
-        return new PythonStrategySpec(file, strategyClass, null, Map.of());
+    /** A class that takes no config. */
+    public static PythonSpec of(Path file, String className) {
+        return new PythonSpec(file, className, null, Map.of());
     }
 }

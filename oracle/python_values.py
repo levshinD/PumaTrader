@@ -17,6 +17,8 @@ from decimal import Decimal as D
 import nautilus_trader.model as model
 
 NAMES = {name: getattr(model, name) for name in (
+    "AggregationSource", "AggressorSide", "Bar", "BarAggregation", "BarSpecification", "BarType",
+    "FundingRateUpdate", "IndexPriceUpdate", "MarkPriceUpdate", "TradeId", "TradeTick",
     "Currency", "CurrencyType", "InstrumentId", "Money", "OrderSide", "Price", "PriceType",
     "Quantity", "QuoteTick", "StrategyId", "Symbol", "TimeInForce", "Venue")}
 NAMES["D"] = D
@@ -61,6 +63,55 @@ QUOTES = [f"{prefix}{QUOTE}{suffix}" for prefix, suffix in (
     ("", f" == {QUOTE}"), ("", " == 1"))]
 
 
+TRADE = ('TradeTick(InstrumentId.from_str("A.B"), Price.from_str("1.50"), Quantity.from_str("2"), '
+         'AggressorSide.BUY, TradeId("7"), 1, 2)')
+SPEC = "BarSpecification(5, BarAggregation.MINUTE, PriceType.LAST)"
+TYPE = 'BarType.from_str("A.B-5-MINUTE-LAST-EXTERNAL")'
+COMPOSITE = 'BarType.from_str("A.B-5-MINUTE-LAST-INTERNAL@1-MINUTE-EXTERNAL")'
+BAR = (f'Bar({TYPE}, Price.from_str("1.5"), Price.from_str("2.5"), Price.from_str("0.5"), '
+       'Price.from_str("2.0"), Quantity.from_str("9"), 1, 2)')
+FUNDING = 'FundingRateUpdate(InstrumentId.from_str("A.B"), D("0.00010"), 1, 2, {})'
+DATA = [f"{prefix}{value}{suffix}" for value, parts in (
+    (TRADE, (("", ".price"), ("", ".size"), ("", ".aggressor_side"), ("", ".trade_id"),
+             ("", ".ts_event"), ("", ".ts_init"), ("str(", ")"), ("", f" == {TRADE}"))),
+    (SPEC, (("", ".step"), ("", ".aggregation"), ("", ".price_type"), ("", ".timedelta"),
+            ("", ".is_time_aggregated()"), ("", ".is_threshold_aggregated()"),
+            ("", ".is_information_aggregated()"), ("str(", ")"), ("", f" == {SPEC}"))),
+    (TYPE, (("", ".instrument_id"), ("", ".aggregation_source"), ("", ".is_standard()"),
+            ("", ".is_composite()"), ("", ".is_externally_aggregated()"),
+            ("", ".is_internally_aggregated()"), ("str(", ")"), ("str(", ".spec)"),
+            ("", f" == {TYPE}"), ("", ' == "x"'))),
+    (COMPOSITE, (("str(", ")"), ("str(", ".standard())"), ("str(", ".composite())"),
+                 ("", ".is_composite()"), ("", ".is_internally_aggregated()"))),
+    (BAR, (("", ".open"), ("", ".high"), ("", ".low"), ("", ".close"), ("", ".volume"),
+           ("", ".ts_event"), ("", ".ts_init"), ("str(", ")"), ("", f" == {BAR}"))),
+    *((f'{kind}(InstrumentId.from_str("A.B"), Price.from_str("1.50"), 1, 2)',
+       (("", ".instrument_id"), ("", ".value"), ("", ".ts_event"), ("", ".ts_init"),
+        ("str(", ")"))) for kind in ("MarkPriceUpdate", "IndexPriceUpdate")),
+    *((FUNDING.format(arguments), (("", ".rate"), ("", ".interval"), ("", ".next_funding_ns"),
+                                   ("", ".ts_event"), ("", ".ts_init")))
+      for arguments in ("", "interval=480", "interval=480, next_funding_ns=9")))
+    for prefix, suffix in parts]
+DATA += [
+    "BarSpecification(0, BarAggregation.MINUTE, PriceType.LAST)",
+    "BarSpecification(7, BarAggregation.MINUTE, PriceType.LAST)",
+    "BarSpecification(-1, BarAggregation.MINUTE, PriceType.LAST)",
+    "BarSpecification(100, BarAggregation.TICK, PriceType.MID).timedelta",
+    "str(BarSpecification(100, BarAggregation.TICK, PriceType.MID))",
+    "BarSpecification(1, BarAggregation.DAY, PriceType.BID).timedelta",
+    "BarSpecification('1', BarAggregation.DAY, PriceType.BID)",
+    'BarType.from_str("x")', "BarType.from_str(1)",
+    'BarType.from_str("A.B-5-MINUTE-LAST-SOMEWHERE")',
+    f'str(BarType(InstrumentId.from_str("A.B"), {SPEC}))',
+    f'str(BarType(InstrumentId.from_str("A.B"), {SPEC}, AggregationSource.INTERNAL))',
+    BAR.replace('"2.5"', '"0.1"'), BAR.replace('"0.5"', '"1.9"'),
+    TRADE.replace('"2"', '"0"'), TRADE.replace('"7"', '""'), TRADE.replace("1, 2)", "-1, 2)"),
+    *(f'FundingRateUpdate(InstrumentId.from_str("A.B"), {rate}, 1, 2).rate'
+      for rate in ("0.1", "1", '"0.1"', '"x"', "None", "True", "1e-7", 'D("NaN")')),
+    'MarkPriceUpdate(InstrumentId.from_str("A.B"), 1.5, 1, 2)',
+]
+
+
 def number(rng, signed):
     decimals = rng.choice((0, 0, 1, 2, 3, 5, 8, 9))
     digits = rng.randint(0, 10 ** rng.choice((1, 3, 6, 9)))
@@ -103,7 +154,7 @@ def generated(rng):
 
 def main():
     print("expression\ttype\tresult")
-    for expression in [*filter(None, FIXED), *QUOTES, *generated(random.Random(8))]:
+    for expression in [*filter(None, FIXED), *QUOTES, *DATA, *generated(random.Random(8))]:
         try:
             value = eval(expression, dict(NAMES))
             row = type(value).__name__, repr(value)

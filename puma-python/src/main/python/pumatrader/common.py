@@ -1,118 +1,95 @@
 # -------------------------------------------------------------------------------------------------
 #  PumaTrader. Derived from NautilusTrader, Copyright (C) 2015-2026 Nautech Systems Pty Ltd.
 #  Modifications Copyright (C) 2026 PumaTrader contributors.
-#  Ported from: nautilus_trader/crates/common/src/python/order_factory.rs @ 3bc9d273
+#  Ported from: nautilus_trader/crates/common/src/python/actor.rs @ 3bc9d273
 #
 #  Licensed under the GNU Lesser General Public License Version 3.0 (the "License");
 #  You may not use this file except in compliance with the License.
 #  You may obtain a copy of the License at https://www.gnu.org/licenses/lgpl-3.0.en.html
 # -------------------------------------------------------------------------------------------------
-"""What strategies get from the engine: the logger, the order factory and component states."""
+"""What strategies and actors get from the engine, and the base class of actors."""
 
-from pumatrader._java import Wrapper
-from pumatrader._java import call
+from pumatrader._actor import Component
+from pumatrader._actor import DataResponse
+from pumatrader._cache import Cache
+from pumatrader._clock import Clock
+from pumatrader._clock import TimeEvent
+from pumatrader._factory import OrderFactory
 from pumatrader._java import check_type
-from pumatrader._java import enum
-from pumatrader._java import to_java
-from pumatrader._java import to_java_or_none
-from pumatrader.model import ClientOrderId
-from pumatrader.model import ExecAlgorithmId
-from pumatrader.model import InstrumentId
-from pumatrader.model import MarketOrder
-from pumatrader.model import OrderListId
-from pumatrader.model import OrderSide
-from pumatrader.model import Quantity
-from pumatrader.model import StrategyId
-from pumatrader.model import TimeInForce
-from pumatrader.model import TraderId
+from pumatrader._logging import ComponentState
+from pumatrader._logging import Logger
+from pumatrader._types import ActorId
+from pumatrader._unsupported import unsupported
 
-ComponentState = enum("ComponentState", __name__, "io.pumatrader.common.component.ComponentState")
-
-
-class Logger(Wrapper):
-    """A component's log. Each line has the engine's time and the component's name."""
-
-    def trace(self, message):
-        """Logs at the lowest level."""
-        self._java.trace(check_type(message, str))
-
-    def debug(self, message):
-        """Logs a detail for finding faults."""
-        self._java.debug(check_type(message, str))
-
-    def info(self, message):
-        """Logs normal progress."""
-        self._java.info(check_type(message, str))
-
-    def warning(self, message):
-        """Logs something unexpected that the component can handle."""
-        self._java.warn(check_type(message, str))
-
-    def error(self, message):
-        """Logs a failure."""
-        self._java.error(check_type(message, str))
+__all__ = [
+    "Cache",
+    "Clock",
+    "ComponentState",
+    "DataActor",
+    "DataActorConfig",
+    "DataResponse",
+    "Logger",
+    "OrderFactory",
+    "TimeEvent",
+]
 
 
-class OrderFactory(Wrapper):
-    """Builds a strategy's orders, each with the next client order ID."""
+class DataActorConfig:
+    """An actor's settings.
+
+    A subclass adds its own settings in ``__init__``. The settings below are read from the
+    constructor's keyword arguments, so a subclass that takes ``**kwargs`` accepts them too.
+    """
+
+    def __new__(cls, actor_id=None, log_events=True, log_commands=True, **_kwargs):
+        config = object.__new__(cls)
+        config.actor_id = None if actor_id is None else check_type(actor_id, ActorId)
+        config.log_events = check_type(log_events, bool)
+        config.log_commands = check_type(log_commands, bool)
+        return config
+
+    def __init__(self, *args, **kwargs):
+        pass
+
+
+@unsupported(
+    {
+        "blockchain data": (
+            "subscribe_blocks",
+            "subscribe_pool",
+            "subscribe_pool_swaps",
+            "subscribe_pool_liquidity_updates",
+            "subscribe_pool_fee_collects",
+            "subscribe_pool_flash_events",
+            "unsubscribe_blocks",
+            "unsubscribe_pool",
+            "unsubscribe_pool_swaps",
+            "unsubscribe_pool_liquidity_updates",
+            "unsubscribe_pool_fee_collects",
+            "unsubscribe_pool_flash_events",
+        ),
+    })
+class DataActor(Component):
+    """The base class of an actor, which receives data and has no orders.
+
+    Override the ``on_*`` methods to react to events. They run on the engine's only thread, so
+    they must never block. An error in one is logged and the run continues.
+
+    The clock, the cache, the log and the commands work once the engine has registered the actor,
+    which is after ``__init__`` and before ``on_start``.
+    """
+
+    _noun = "DataActor"
+    _short_noun = "Actor"
 
     @property
-    def trader_id(self):
-        """The trader ID of the orders."""
-        return TraderId.from_java(self._java.traderId())
+    def actor_id(self):
+        """The actor's ID: the configured one, or its class name."""
+        configured = getattr(self._config, "actor_id", None)
+        return (ActorId(type(self).__name__) if configured is None
+                else check_type(configured, ActorId))
 
-    @property
-    def strategy_id(self):
-        """The strategy ID of the orders."""
-        return StrategyId.from_java(self._java.strategyId())
 
-    def get_client_order_id_count(self):
-        """How many client order IDs were made."""
-        return self._java.clientOrderIdCount()
-
-    def get_order_list_id_count(self):
-        """How many order list IDs were made."""
-        return self._java.orderListIdCount()
-
-    def generate_client_order_id(self):
-        """The next client order ID."""
-        return ClientOrderId.from_java(self._java.generateClientOrderId())
-
-    def generate_order_list_id(self):
-        """The next order list ID."""
-        return OrderListId.from_java(self._java.generateOrderListId())
-
-    def market(
-        self,
-        instrument_id,
-        order_side,
-        quantity,
-        time_in_force=None,
-        reduce_only=None,
-        quote_quantity=None,
-        exec_algorithm_id=None,
-        exec_algorithm_params=None,
-        tags=None,
-        client_order_id=None,
-    ):
-        """A market order, good till canceled unless ``time_in_force`` says otherwise."""
-        builder = self._java.market(
-            to_java(instrument_id, InstrumentId), to_java(order_side, OrderSide),
-            to_java(quantity, Quantity))
-        if time_in_force is not None:
-            builder.timeInForce(to_java(time_in_force, TimeInForce))
-        if reduce_only is not None:
-            builder.reduceOnly(check_type(reduce_only, bool))
-        if quote_quantity is not None:
-            builder.quoteQuantity(check_type(quote_quantity, bool))
-        if exec_algorithm_id is not None:
-            builder.execAlgorithmId(to_java(exec_algorithm_id, ExecAlgorithmId))
-        if exec_algorithm_params is not None:
-            builder.execAlgorithmParams({check_type(key, str): check_type(value, str)
-                                         for key, value in exec_algorithm_params.items()})
-        if tags is not None:
-            if isinstance(tags, str):
-                raise TypeError("tags must be a list of strings, not one string")
-            builder.tags([check_type(tag, str) for tag in tags])
-        builder.clientOrderId(to_java_or_none(client_order_id, ClientOrderId))
-        return MarketOrder.from_java(call(builder.build))
+for _name in __all__:
+    globals()[_name].__module__ = __name__
+del _name

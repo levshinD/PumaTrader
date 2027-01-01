@@ -170,6 +170,42 @@ class DataActorRequestsTest {
         assertThat(fx.bus.responseHandlerCount()).isZero();
     }
 
+    /** Added: a completion belongs to the next request alone, and runs once, after the hook. */
+    @Test
+    void aCompletionRunsOnceAfterTheHookForTheNextRequestOnly() {
+        List<String> order = new ArrayList<>();
+        var actor = fx.register(new DataActor(DataActorConfig.defaults()) {
+            @Override
+            protected void onDataResponse(DataResponseEnvelope response) {
+                order.add("hook " + response.completed());
+                throw new IllegalStateException("bad hook");
+            }
+
+            UUID4 request(boolean withCompletion) {
+                if (withCompletion) {
+                    setNextCompletion(id -> {
+                        order.add("completion " + isPendingRequest(id));
+                        throw new IllegalStateException("bad completion");
+                    });
+                }
+                return requestQuotes(AUDUSD_SIM, null, null, null, null, null);
+            }
+        });
+        UUID4 first = actor.request(true);
+        UUID4 second = actor.request(false);
+
+        fx.bus.sendResponse(first, DataResponseEnvelope.of(quotes(first, AUDUSD_SIM, List.of()),
+                false, null), false);
+        fx.bus.sendResponse(first, DataResponseEnvelope.terminal(first, "failed"), true);
+        fx.bus.sendResponse(second, DataResponseEnvelope.terminal(second, null), true);
+
+        assertThat(order).containsExactly("hook false", "hook true", "completion false",
+                "hook true");
+        assertThat(fx.sink.lines()).extracting(line -> line.message())
+                .filteredOn(line -> line.startsWith("bad"))
+                .containsExactly("bad hook", "bad hook", "bad completion", "bad hook");
+    }
+
     /** The families in scope; upstream's data and book requests are skipped (spec, 6d). */
     @Test
     void requestFacadeSendsExactCommandMatrix() {
