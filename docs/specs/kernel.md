@@ -552,7 +552,20 @@ Tests (65 of 70 ported), in `StrategyGtdTest` and `StrategyMarketExitTest`, with
 
 ## Determinism test (step 9)
 
-A scripted session on `TestClock`: instruments loaded, a strategy subscribed to quotes, a timer, quotes published, orders submitted to the stub endpoint, and order and position events published back. Every message on the bus is written to an event log in a canonical text form. 100 runs with the same seed must give byte-identical logs. The same session is the base of the phase 4 parity harness.
+**Status: built**, in `puma-testkit`. This was the last step of phase 2.
+
+- `ReplaySession` runs the session on `TestClock`: instruments loaded, components started, a seeded random walk of quotes with timers between them, then a stop with a market exit. It takes the components from its caller, because the testkit's main code may not use `puma-trading`. Each gets its own clock, as an actor is its clock's default timer handler. The phase 4 parity harness will build on it.
+- `StubVenue` stands in for the risk engine, the execution engine and the exchange. It fills orders against the last quote, sometimes in parts, and refuses some. It is a source of events, not a model of a venue: phases 3 and 4 replace it.
+- `EventLog` is the bus tap and the log sink. It writes each publish, send, response and log line with a number and the time.
+- `CanonicalText` writes every field of a message, where `toString` follows upstream and leaves some out (`OrderFilled` has no event ID). It keeps the iteration order of collections, so an unstable order shows, and refuses a type it has no rule for.
+
+Tests:
+
+- `DeterminismReplayTest` runs two strategies on three instruments, with the callback queue off and on. 100 runs with one seed give identical bytes, and another seed gives another log.
+- The same session in other JVMs, with three kinds of identity hash (`-XX:hashCode`), gives the same bytes too. One JVM keeps its enum hash codes and the order of its `Set.of` sets for as long as it lives, so 100 runs in it cannot show a dependence on them.
+- The session must contain every command, order event and position event it is meant to cover, so it cannot shrink unnoticed.
+- `EventLogTest` covers the text form.
+- Not covered: data requests and their responses, and Python strategies, which `PythonSessionTest` runs on their own.
 
 ## Settled before step 7c
 

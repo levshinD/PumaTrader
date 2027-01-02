@@ -61,7 +61,7 @@ The same input must give a byte-identical event log. That requires:
 - explicit handler IDs, so subscribers with equal priority always run in the same order
 - a stable order for data points with equal timestamps
 
-Phase 2 ends with a determinism test: 100 runs of a scripted session must give identical logs.
+The determinism test (`DeterminismReplayTest`, built in phase 2) already runs a scripted session 100 times, and in separate JVMs, and requires identical logs.
 
 ## Parity with NautilusTrader
 
