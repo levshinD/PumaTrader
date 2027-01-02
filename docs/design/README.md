@@ -8,6 +8,7 @@ How PumaTrader fits together and why. Start with [`architecture.md`](architectur
 | [`runtime.md`](runtime.md) | Clock, message bus, cache, components, and the order in which handlers run |
 | [`strategies.md`](strategies.md) | Actors, strategies and the Python host |
 | [`execution.md`](execution.md) | Orders, risk, execution, positions and portfolio |
+| [`order-workflow.md`](order-workflow.md) | Every order status, event and transition rule, as a reference |
 | [`backtest.md`](backtest.md) | The backtest loop, the simulated exchange and the parity test |
 | [`live.md`](live.md) | The live node, the inbound queue, the Deribit adapter and reconciliation |
 | [`recovery.md`](recovery.md) | The event journal, restart and failure handling |
