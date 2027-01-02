@@ -42,12 +42,13 @@ tasks.withType<Test>().configureEach {
     systemProperty("pumatrader.python.jar", packagedJar.get().asFile.path)
 }
 
+// Mutation tests run the same suite, so they need the packaged jar as well.
 pitest {
-    jvmArgs = pythonJvmArgs
+    jvmArgs = packagedJar.map { pythonJvmArgs + "-Dpumatrader.python.jar=${it.asFile.path}" }
 }
 
 tasks.named("pitest") {
-    dependsOn(pythonEnvironment)
+    dependsOn(pythonEnvironment, tasks.named("jar"))
 }
 
 jmh {
