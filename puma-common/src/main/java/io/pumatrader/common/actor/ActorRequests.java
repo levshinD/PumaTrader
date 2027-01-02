@@ -19,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
@@ -68,6 +69,7 @@ final class ActorRequests {
     private final Map<UUID4, State> requests = new LinkedHashMap<>();
     private final Map<UUID4, Group> groups = new LinkedHashMap<>();
     private final Map<UUID4, List<UUID4>> parents = new LinkedHashMap<>();
+    private final Map<UUID4, Consumer<UUID4>> completions = new LinkedHashMap<>();
     private final ArrayDeque<UUID4> ready = new ArrayDeque<>();
     private long generation;
     private int depth;
@@ -116,6 +118,22 @@ final class ActorRequests {
             ready.addLast(groupId);
         }
         return groupId;
+    }
+
+    /** Sets what runs once {@code requestId}, a request or a group, has completed. */
+    void onCompletion(UUID4 requestId, Consumer<UUID4> completion) {
+        completions.put(requestId, completion);
+    }
+
+    /**
+     * Takes what runs after the completion hook for {@code envelope}, or null if there is nothing,
+     * the request is not complete, or the hook started a new generation.
+     */
+    @Nullable Consumer<UUID4> takeCompletion(DataResponseEnvelope envelope, Scope scope) {
+        if (scope.generation != generation || !envelope.completed()) {
+            return null;
+        }
+        return completions.remove(envelope.correlationId());
     }
 
     /** Whether {@code requestId} is registered and not yet complete. */
@@ -226,6 +244,7 @@ final class ActorRequests {
         requests.clear();
         groups.clear();
         parents.clear();
+        completions.clear();
         ready.clear();
         generation++;
         return List.copyOf(pending);
@@ -236,8 +255,8 @@ final class ActorRequests {
         return requests.size();
     }
 
-    /** Whether no group, parent link or ready group is held, for tests. */
+    /** Whether no group, parent link, ready group or completion is held, for tests. */
     boolean hasNoGroups() {
-        return groups.isEmpty() && parents.isEmpty() && ready.isEmpty();
+        return groups.isEmpty() && parents.isEmpty() && ready.isEmpty() && completions.isEmpty();
     }
 }

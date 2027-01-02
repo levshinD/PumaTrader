@@ -33,6 +33,7 @@ import io.pumatrader.model.instruments.CryptoPerpetual;
 import io.pumatrader.model.instruments.Instrument;
 import io.pumatrader.model.instruments.InstrumentStubs;
 import io.pumatrader.model.orders.Order;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.position.PositionTestKit;
 import io.pumatrader.model.types.Currency;
@@ -63,14 +64,14 @@ class CacheUnrealizedPnlTest {
     private final CryptoPerpetual audusd = audusdSim();
     private final InstrumentId id = audusd.id();
 
-    private static Position open(Instrument instrument, OrderSide side, String quantity,
+    private static MutablePosition open(Instrument instrument, OrderSide side, String quantity,
             String price) {
         Order order = market(instrument, side, quantity);
-        return new Position(instrument, filled(order, instrument).tradeId("T-PNL")
+        return new MutablePosition(instrument, filled(order, instrument).tradeId("T-PNL")
                 .positionId("P-PNL").lastPx(price).build());
     }
 
-    private Position longAudusd() {
+    private MutablePosition longAudusd() {
         return open(audusd, OrderSide.BUY, "100000", "1.00000");
     }
 
@@ -166,7 +167,7 @@ class CacheUnrealizedPnlTest {
     }
 
     private Position flatAudusd() {
-        Position position = longAudusd();
+        MutablePosition position = longAudusd();
         Order close = market(audusd, OrderSide.SELL, "100000");
         position.apply(filled(close, audusd).tradeId("T-PNL-FLAT").positionId("P-PNL")
                 .lastPx("1.00000").build());
@@ -212,7 +213,7 @@ class CacheUnrealizedPnlTest {
         if (cacheInstrument) {
             cache.addInstrument(instrument);
         }
-        Position position = new Position(instrument, PositionTestKit.spec(instrument)
+        MutablePosition position = new MutablePosition(instrument, PositionTestKit.spec(instrument)
                 .positionId("P-SPOT").lastQty(Quantity.of(1)).lastPx("10.00")
                 .currency(Currency.USD).build());
         cache.addQuote(quote(instrument.id(), bid, "1.00", 10, 20, 1));
@@ -359,7 +360,7 @@ class CacheUnrealizedPnlTest {
     @CsvSource({"0, 2.00 USDT", "10, -10.00 USDT"})
     void zeroFuturesQuoteRequiresSize(long size, String expected) {
         CryptoFuture future = InstrumentStubs.cryptoFutureBtcusdt();
-        Position position = new Position(future, PositionTestKit.spec(future)
+        MutablePosition position = new MutablePosition(future, PositionTestKit.spec(future)
                 .positionId("P-ZERO-SIZE").lastQty(Quantity.of(1)).lastPx("10.00")
                 .currency(Currency.USDT).build());
         cache.addQuote(quote(future.id(), "0.00", "1.00", size, 20, 1));

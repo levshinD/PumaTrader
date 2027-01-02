@@ -1,12 +1,12 @@
 # Strategies and the Python host
 
-**Status: planned, phase 2.** Actor and `Strategy` outline: [`kernel.md`](../specs/kernel.md). The Python host will have its own spec, `python-host.md`.
+**Status: actors and `Strategy` are built** ([`kernel.md`](../specs/kernel.md)). Python strategies and actors can use everything that the Java ones can ([`python-host.md`](../specs/python-host.md)). The portfolio, order books and indicators come with later phases.
 
 ## Actors and strategies
 
 | Type | Can do |
 | --- | --- |
-| `Actor` | Subscribe to data and events, set timers, publish, read the cache |
+| `DataActor` | Subscribe to data and events, set timers, publish, read the cache |
 | `Strategy` | All of that, plus create and manage orders |
 
 A strategy overrides the handlers it needs:
@@ -14,11 +14,18 @@ A strategy overrides the handlers it needs:
 | Handler | Called when |
 | --- | --- |
 | `onStart`, `onStop` | The strategy starts or stops. Subscribe in `onStart` |
-| `onQuoteTick`, `onTradeTick`, `onBar` | Subscribed market data arrives |
-| `onOrderEvent`, `onPositionEvent` | One of its orders or positions changes |
+| `onQuote`, `onTrade`, `onBar` | Subscribed market data arrives |
+| `onOrderFilled`, `onPositionOpened` and so on, one per event type | One of its orders or positions changes |
+| `onOrderEvent`, `onPositionEvent` | The same, for every type, after the specific handler |
 | `onTimeEvent` | A timer or alert fires |
+| `onMarketExit`, `postMarketExit` | A market exit starts or has ended |
 
-It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID.
+It acts through `submitOrder`, `modifyOrder`, `cancelOrder`, `cancelAllOrders` and `closePosition`. Orders come from an order factory, which gives each one a unique client order ID. Submits and modifies go to the risk engine; cancels go [straight to the execution engine](execution.md).
+
+`marketExit` cancels a strategy's orders and closes its positions, and keeps checking until nothing is left or it runs out of attempts. New orders are denied meanwhile, unless they are reduce-only. Two settings, both off by default:
+
+- `manageStop`: a stop runs a market exit first. `stop()` then returns while the strategy is still running, and the strategy stops when the exit ends.
+- `manageGtdExpiry`: the strategy cancels its own GTD orders when they expire, for venues that don't.
 
 Rules for strategy code:
 
@@ -42,7 +49,7 @@ flowchart LR
         end
     end
     engine -->|event| host
-    host -->|on_quote_tick| package
+    host -->|on_quote| package
     package --> user
     user -->|submit_order| package
     package -->|Java call| host
@@ -57,12 +64,16 @@ flowchart LR
 
 Design points:
 
-- **Same names as NautilusTrader** (`on_quote_tick`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
+- **Same names as NautilusTrader** (`on_quote`, `submit_order`), so with a thin shim one strategy file can run in both engines. The parity test depends on this.
 - **Prices, quantities and money cross as exact values,** never as Python floats.
+- **What is missing says so.** Using a part of the API that the engine lacks raises an error that names it, and a handler that would never be called is refused when the strategy loads.
 - **One interpreter, one thread.** Jep ties an interpreter to the thread that created it, so the engine thread must create it, use it and close it.
-- **A Python exception must not vanish.** It should surface as a Java exception naming the strategy and handler.
+- **A Python exception does not vanish.** It becomes a Java exception that names the strategy and handler and holds the Python traceback. In an event handler it is logged and the run continues; in `on_start` it reaches the caller. `SystemExit` is treated the same way and does not end the engine.
+- **A callback costs about 2 µs,** and a handler that submits an order about 20 µs. A handler the strategy does not override is never called.
 
-To check in phase 2: Jep on Java 25, the cost of one callback, and whether book updates need batching.
+Two things the engine cannot prevent: a strategy that reads the system time or unseeded random numbers does not repeat exactly, and a crash in a native package ends the whole engine.
+
+To check in phase 4: whether book updates need batching.
 
 ## Sources
 

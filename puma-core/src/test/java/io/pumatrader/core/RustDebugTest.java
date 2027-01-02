@@ -30,6 +30,12 @@ class RustDebugTest {
     }
 
     @Test
+    void optionId() {
+        assertThat(RustDebug.optionId(null)).isEqualTo("None");
+        assertThat(RustDebug.optionId("V-001")).isEqualTo("Some(\"V-001\")");
+    }
+
+    @Test
     void optionUstrList() {
         assertThat(RustDebug.optionUstrList(null)).isEqualTo("None");
         assertThat(RustDebug.optionUstrList(List.of())).isEqualTo("Some([])");

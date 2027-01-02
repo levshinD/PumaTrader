@@ -35,7 +35,7 @@ The bus calls subscribers **synchronously**: `publish` returns after every handl
 
 ## The order handlers run in
 
-**Status: proposed.** This is the most important open point here ([question 1](open-questions.md)).
+**Status: queue built, off by default.** The backtest and live runtimes will turn it on (phases 4 and 5). Exact rules: [`kernel.md`](../specs/kernel.md#queued-callbacks).
 
 Synchronous delivery causes a problem when a handler publishes something itself. Suppose event A goes to S1 and S2, and S1 responds by publishing B, which both also receive:
 
@@ -57,11 +57,11 @@ Engines still handle bus messages synchronously. Only the callbacks into user co
 
 This decides which order a strategy sends first, so it can change fills. Matching it is part of parity.
 
-A Java version needs only an `ArrayDeque` of pending callbacks, drained by the backtest loop or the live node at fixed points. It needs none of the machinery upstream has for Rust borrows.
+The Java version, `CallbackQueue`, is one queue of pending callbacks, ordered by publication and then arrival. The backtest loop and the live node will drain it at fixed points. It needs none of the machinery upstream has for Rust borrows.
 
 ## What a handler may assume
 
-These are upstream's rules, and they hold once callbacks are queued:
+These are upstream's rules, and they hold while callbacks are queued:
 
 - **The cache is never behind the event.** Engines update it before publishing.
 - **The cache may be ahead of the event.** An order can be accepted and filled in one step, so `onOrderAccepted` can find it already filled.
@@ -81,13 +81,13 @@ The engine's in-memory state. It is not a speed-up in front of a database, and n
 | Accounts | Planned, phase 3 |
 | Order books | Planned, phase 4 |
 
-- `Cache` can write; `CacheView` is its read-only interface. `ComponentBase` currently gives components the writable `Cache` ([question 6](open-questions.md)).
-- `CacheView` returns the **live** `Order` and `Position` objects. Calling `apply` on one from a strategy would corrupt the engine's state. The Javadoc forbids it, but the compiler does not (also question 6).
+- `Cache` can write; `CacheView` is its read-only interface, and the one `ComponentBase` gives components.
+- `CacheView` returns the **live** `Order` and `Position` objects, so one a strategy keeps goes on updating. Both types are read-only: only the engine and the cache use `MutableOrder` and `MutablePosition`, which can change them ([`kernel.md`](../specs/kernel.md#read-only-orders-and-positions)).
 - List queries come back sorted, so hash order never reaches output.
 
 ## Components
 
-**Status: built**, except actors (phase 2 step 6b). Exact behaviour: [`kernel.md`](../specs/kernel.md).
+**Status: built.** Exact behaviour: [`kernel.md`](../specs/kernel.md).
 
 Actors and strategies share one lifecycle, with allowed moves held in a table. The main path:
 
@@ -116,7 +116,8 @@ stateDiagram-v2
 - If a hook throws, the component stays in the in-between state. `dispose` is the exception: it moves to `FAULTED`, so the component can still be removed.
 - `ComponentRegistry` holds a trader's components by ID and drives their lifecycle. It refuses a call on a component whose previous call is still running.
 - Each component logs through its own `ComponentLogger`, which takes its timestamps from the component's clock.
-- Planned with the actor: only running components receive data and events.
+- Only running components receive data and events in their hooks.
+- A strategy restores its order ID counts from the cache at every start, before `onStart`, so it never uses an ID twice.
 
 ## Performance
 

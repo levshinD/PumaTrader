@@ -39,6 +39,10 @@ import org.jspecify.annotations.Nullable;
  * path; the typed ones ({@link #publishQuote} and the like) fix the channel. Within a channel the
  * delivery order is {@link Subscription#DELIVERY_ORDER}.
  *
+ * <p>Each publish, response and time event is one publication, covering the tap and every
+ * handler it reaches. When the {@link CallbackQueue} is on, the callbacks that those handlers
+ * queue run in the order of their publications. A send opens none, as upstream.
+ *
  * <p>The bus is owned by one thread, the engine thread, and has no locks. The first call binds
  * it to its thread, and an assertion checks the thread on every call after that.
  */
@@ -48,6 +52,7 @@ public final class MessageBus {
     private final UUID4 instanceId;
     private final String name;
     private final Switchboard switchboard = new Switchboard();
+    private final CallbackQueue callbacks;
 
     private final Router<Object> anyRouter = new Router<>();
     private final Router<QuoteTick> quotes = new Router<>();
@@ -84,10 +89,18 @@ public final class MessageBus {
         this(traderId, instanceId, null);
     }
 
+    /** A bus with its own {@link CallbackQueue}, which is off. */
     public MessageBus(TraderId traderId, UUID4 instanceId, @Nullable String name) {
+        this(traderId, instanceId, name, new CallbackQueue());
+    }
+
+    /** A bus that delivers the callbacks of actors and strategies through {@code callbacks}. */
+    public MessageBus(TraderId traderId, UUID4 instanceId, @Nullable String name,
+            CallbackQueue callbacks) {
         this.traderId = traderId;
         this.instanceId = instanceId;
         this.name = name != null ? name : "MessageBus";
+        this.callbacks = callbacks;
     }
 
     public TraderId traderId() {
@@ -104,6 +117,11 @@ public final class MessageBus {
 
     public Switchboard switchboard() {
         return switchboard;
+    }
+
+    /** The queue of callbacks into actors and strategies, which the runtime drains. */
+    public CallbackQueue callbacks() {
+        return callbacks;
     }
 
     // --- Untyped channel (upstream's Any path) --------------------------------------------------
@@ -557,6 +575,22 @@ public final class MessageBus {
      */
     public void sendResponse(UUID4 correlationId, Object response, boolean completed) {
         checkThread();
+        if (!callbacks.isQueued()) {
+            deliverResponse(correlationId, response, completed);
+            return;
+        }
+        long enclosing = callbacks.enterPublication();
+        try {
+            deliverResponse(correlationId, response, completed);
+        } catch (Error e) {
+            callbacks.fail(CallbackFailure.PUBLICATION_UNWOUND);
+            throw e;
+        } finally {
+            callbacks.exitPublication(enclosing);
+        }
+    }
+
+    private void deliverResponse(UUID4 correlationId, Object response, boolean completed) {
         BusTap current = tap;
         if (current != null) {
             current.onResponse(correlationId, response);
@@ -586,6 +620,22 @@ public final class MessageBus {
      */
     public void dispatchTimeEvent(TimeEventHandler handler) {
         checkThread();
+        if (!callbacks.isQueued()) {
+            runTimeEvent(handler);
+            return;
+        }
+        long enclosing = callbacks.enterPublication();
+        try {
+            runTimeEvent(handler);
+        } catch (Error e) {
+            callbacks.fail(CallbackFailure.PUBLICATION_UNWOUND);
+            throw e;
+        } finally {
+            callbacks.exitPublication(enclosing);
+        }
+    }
+
+    private void runTimeEvent(TimeEventHandler handler) {
         BusTap current = tap;
         if (current != null) {
             current.onPublish(Switchboard.TIME_EVENT_TOPIC, handler.event());
@@ -660,9 +710,25 @@ public final class MessageBus {
      * Taps, counts, then delivers. The handler array is taken before dispatch and never
      * changes, so handlers may publish, send or subscribe.
      */
-    @SuppressWarnings("unchecked")
     private <T> void publishTo(Router<T> router, Topic topic, T message) {
         checkThread();
+        if (!callbacks.isQueued()) {
+            deliver(router, topic, message);
+            return;
+        }
+        long enclosing = callbacks.enterPublication();
+        try {
+            deliver(router, topic, message);
+        } catch (Error e) {
+            callbacks.fail(CallbackFailure.PUBLICATION_UNWOUND);
+            throw e;
+        } finally {
+            callbacks.exitPublication(enclosing);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> void deliver(Router<T> router, Topic topic, T message) {
         BusTap current = tap;
         if (current != null) {
             current.onPublish(topic, message);

@@ -73,7 +73,7 @@ class PositionTest {
             case "perpetual" -> audusdSim();
             default -> PositionTestKit.inverseCryptoOptionBtcDeribit();
         };
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 stub(instrument, OrderSide.BUY, qty(1)).lastPx("1.0").build());
 
         assertThat(position.allowsNegativePrice()).isEqualTo(expected);
@@ -88,7 +88,7 @@ class PositionTest {
     void newPositionRejectsMissingPositionId() {
         OrderFilled fill = spec(audusdSim()).build();
 
-        assertThatThrownBy(() -> new Position(audusdSim(), fill))
+        assertThatThrownBy(() -> new MutablePosition(audusdSim(), fill))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("`fill.position_id` was None");
     }
@@ -97,7 +97,7 @@ class PositionTest {
     void newPositionRejectsInstrumentMismatch() {
         OrderFilled fill = spec().instrumentId("GBP/USD.SIM").positionId("P-1").build();
 
-        assertThatThrownBy(() -> new Position(audusdSim(), fill))
+        assertThatThrownBy(() -> new MutablePosition(audusdSim(), fill))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("'instrument.id()' value of AUD/USD.SIM was not equal to"
                         + " 'fill.instrument_id' value of GBP/USD.SIM");
@@ -113,7 +113,7 @@ class PositionTest {
     })
     void applyRejectsInvalidFillIdentityWithoutMutation(String name, String instrumentId,
             String positionId, String expected) {
-        Position position = new Position(audusdSim(),
+        MutablePosition position = new MutablePosition(audusdSim(),
                 spec(audusdSim()).tradeId("T-1").positionId("P-1").build());
         List<Object> before = state(position);
         OrderFilled invalid = spec().instrumentId(instrumentId).tradeId("T-2")
@@ -127,7 +127,7 @@ class PositionTest {
 
     @Test
     void applyRejectsDuplicateTradeWithoutMutation() {
-        Position position = new Position(audusdSim(),
+        MutablePosition position = new MutablePosition(audusdSim(),
                 spec(audusdSim()).tradeId("T-1").positionId("P-1").build());
         List<Object> before = state(position);
         OrderFilled duplicate = spec(audusdSim()).clientOrderId("O-2").tradeId("T-1")
@@ -145,7 +145,7 @@ class PositionTest {
                 .tradeId("1").lastPx("1.00001").build();
         OrderFilled fill2 = stub(audusdSim(), OrderSide.BUY, qty(100_000)).clientOrderId("O-2")
                 .tradeId("1").lastPx("1.00002").build();
-        Position position = new Position(audusdSim(), fill1);
+        MutablePosition position = new MutablePosition(audusdSim(), fill1);
 
         assertThatThrownBy(() -> position.apply(fill2))
                 .hasMessage("`fill.trade_id` already contained in `trade_ids`");
@@ -155,7 +155,7 @@ class PositionTest {
     void commissionOverflowPreservesAllState() {
         OrderFilled opening = spec(audusdSim()).positionId("P-OVERFLOW").lastQty(1).lastPx("1")
                 .commission(Money.fromRaw(Money.RAW_MAX, Currency.USD)).build();
-        Position position = new Position(audusdSim(), opening);
+        MutablePosition position = new MutablePosition(audusdSim(), opening);
         List<Object> before = state(position);
         OrderFilled next = refill(opening).tradeId("T-OVERFLOW").lastQty(2).lastPx("3")
                 .commission(Money.fromDecimalExact(dec("0.000001"), Currency.USD)).build();
@@ -173,10 +173,10 @@ class PositionTest {
     @Test
     void reapplyingTheSameEventIsIgnored() {
         OrderFilled opening = stub(audusdSim(), OrderSide.BUY, qty(100_000)).build();
-        Position position = new Position(audusdSim(), opening);
+        MutablePosition position = new MutablePosition(audusdSim(), opening);
         List<Object> before = state(position);
 
-        assertThat(position.apply(opening)).isEqualTo(Position.FillOutcome.IGNORED);
+        assertThat(position.apply(opening)).isEqualTo(MutablePosition.FillOutcome.IGNORED);
         assertThat(state(position)).isEqualTo(before);
     }
 
@@ -186,12 +186,13 @@ class PositionTest {
         OrderFilled open = stub(audusdSim(), OrderSide.BUY, qty(100_000)).tradeId("T-1").build();
         OrderFilled close = stub(audusdSim(), OrderSide.SELL, qty(100_000)).tradeId("T-2").build();
         OrderFilled reopen = stub(audusdSim(), OrderSide.BUY, qty(50_000)).tradeId("T-3").build();
-        Position position = new Position(audusdSim(), open);
+        MutablePosition position = new MutablePosition(audusdSim(), open);
         position.apply(close);
         position.apply(reopen);
         List<Object> before = state(position);
 
-        assertThat(position.apply(refill(open).build())).isEqualTo(Position.FillOutcome.IGNORED);
+        assertThat(position.apply(refill(open).build()))
+                .isEqualTo(MutablePosition.FillOutcome.IGNORED);
         assertThat(state(position)).isEqualTo(before);
     }
 
@@ -202,7 +203,7 @@ class PositionTest {
     @Test
     void priceRestatementIsRefusedWithoutMutation() {
         OrderFilled opening = spec(audusdSim()).positionId("P-1").lastPx("1.00001").build();
-        Position position = new Position(audusdSim(), opening);
+        MutablePosition position = new MutablePosition(audusdSim(), opening);
         List<Object> before = state(position);
 
         assertThatThrownBy(() -> position.apply(refill(opening).lastPx("1.00002").build()))
@@ -217,7 +218,7 @@ class PositionTest {
         Position b = stubPositionShort();
 
         assertThat(a).isEqualTo(b).hasSameHashCodeAs(b);
-        assertThat(a).isNotEqualTo(new Position(audusdSim(),
+        assertThat(a).isNotEqualTo(new MutablePosition(audusdSim(),
                 stub(audusdSim(), OrderSide.BUY, qty(1)).positionId("2").build()));
     }
 
@@ -240,7 +241,7 @@ class PositionTest {
                 .tradeId("T-1").lastQty(10).positionId("P-IDS").ts(2).build();
         OrderFilled fill3 = spec(instrument).clientOrderId("O-1").venueOrderId("V-1")
                 .tradeId("T-2").lastQty(10).positionId("P-IDS").ts(3).build();
-        Position position = new Position(instrument, fill1);
+        MutablePosition position = new MutablePosition(instrument, fill1);
         position.apply(fill2);
         position.apply(fill3);
 
@@ -261,7 +262,7 @@ class PositionTest {
     @Test
     void filledWithBuyOrder() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 stub(instrument, OrderSide.BUY, qty(100_000)).lastPx("1.00001").build());
 
         assertThat(position.symbol()).isEqualTo(instrument.id().symbol());
@@ -296,7 +297,7 @@ class PositionTest {
     @Test
     void filledWithSellOrder() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 stub(instrument, OrderSide.SELL, qty(100_000)).lastPx("1.00001").build());
         Price last = px("1.00050");
 
@@ -326,7 +327,7 @@ class PositionTest {
     @Test
     void partialFillsWithBuyOrder() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).lastPx("1.00001").lastQty(50_000).build());
         Price last = px("1.00048");
 
@@ -352,7 +353,7 @@ class PositionTest {
                 .lastPx("1.00001").lastQty(50_000).build();
         OrderFilled fill2 = stub(instrument, OrderSide.SELL, qty(100_000)).tradeId("2")
                 .lastPx("1.00002").lastQty(50_000).build();
-        Position position = new Position(instrument, fill1);
+        MutablePosition position = new MutablePosition(instrument, fill1);
         position.apply(fill2);
 
         assertThat(position.quantity()).isEqualTo(qty(100_000));
@@ -378,7 +379,7 @@ class PositionTest {
                 .lastPx("-5.00000").lastQty(50_000).build();
         OrderFilled fill2 = stub(instrument, OrderSide.BUY, qty(100_000)).tradeId("2")
                 .lastPx("-7.00000").lastQty(50_000).build();
-        Position position = new Position(instrument, fill1);
+        MutablePosition position = new MutablePosition(instrument, fill1);
         position.apply(fill2);
 
         assertThat(position.quantity()).isEqualTo(qty(100_000));
@@ -393,7 +394,7 @@ class PositionTest {
     void signedQtyForEquity(OrderSide side, String expected) {
         CryptoPerpetual instrument = audusdSim();
         Money commission = calculateCommission(instrument, qty(25), px("1.0"), "0.00002");
-        Position position = new Position(instrument, stub(instrument, side, qty(25))
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, side, qty(25))
                 .positionId("P-123456").commission(commission).build());
 
         assertThat(position.signedQty()).isEqualTo(dec(expected));
@@ -401,14 +402,14 @@ class PositionTest {
 
     @Test
     void commissionNone() {
-        Position position = new Position(audusdSim(), spec().positionId("1").build());
+        MutablePosition position = new MutablePosition(audusdSim(), spec().positionId("1").build());
 
         assertThat(position.realizedPnl()).isEqualTo(money("0 USD"));
     }
 
     @Test
     void commissionZero() {
-        Position position = new Position(audusdSim(),
+        MutablePosition position = new MutablePosition(audusdSim(),
                 spec().positionId("1").commission("0 USD").build());
 
         assertThat(position.realizedPnl()).isEqualTo(money("0 USD"));
@@ -417,7 +418,8 @@ class PositionTest {
     @Test
     void commissionsKeepFirstSeenCurrencyOrder() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY, qty(100_000))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(100_000))
                 .tradeId("t1").lastPx("1.00001").commission("1.0 USD").build());
         position.apply(stub(instrument, OrderSide.BUY, qty(100_000)).tradeId("t2")
                 .lastPx("1.00001").commission("2.0 USDT").build());
@@ -434,7 +436,7 @@ class PositionTest {
     @Test
     void highPrecisionInstrumentKeepsFillPrecision() {
         CryptoPerpetual instrument = PositionTestKit.cryptoPerpetualEthusdt();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty("1.123456789")).lastPx("2345.123456789").commission("0.1 USDT").build());
 
         assertThat(position.avgPxOpen()).isEqualTo(dec("2345.123456789"));
@@ -447,7 +449,8 @@ class PositionTest {
     @Test
     void smallCommissionIsKept() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY, qty(100))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(100))
                 .lastPx("1.00001").commission(Money.of(0.01, Currency.USD)).build());
 
         assertThat(position.commissions()).hasSize(1);
@@ -458,9 +461,11 @@ class PositionTest {
     @Test
     void extremePricesArePreserved() {
         CryptoPerpetual instrument = audusdSim();
-        Position small = new Position(instrument, stub(instrument, OrderSide.BUY, qty(100_000))
+        MutablePosition small =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(100_000))
                 .lastPx("0.00001").commission((Money) null).build());
-        Position large = new Position(instrument, stub(instrument, OrderSide.BUY, qty(100))
+        MutablePosition large =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(100))
                 .lastPx("99999.99999").commission((Money) null).build());
 
         assertThat(small.avgPxOpen()).isEqualTo(dec("0.00001"));
@@ -471,7 +476,8 @@ class PositionTest {
     @Test
     void manyFillsAccumulateExactly() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY, qty(1000))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, OrderSide.BUY, qty(1000))
                 .tradeId("1").lastPx("1.00000").lastQty(10).commission("0.01 USD").build());
         for (int i = 2; i <= 100; i++) {
             String price = String.format("%.5f", 1.0 + i * 0.00001);
@@ -497,7 +503,7 @@ class PositionTest {
     @Test
     void filledWithBuyOrderThenSellOrder() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(150_000)).tradeId("1").positionId("P-1").lastPx("1.00001")
                 .ts(1_000_000_000).build());
         OrderFilled fill2 = spec(instrument).venueOrderId("2").tradeId("2").side(OrderSide.SELL)
@@ -531,7 +537,7 @@ class PositionTest {
     void filledWithSellOrderThenBuyOrder() {
         CryptoPerpetual instrument = audusdSim();
         String positionId = "P-19700101-000000-001-001-1";
-        Position position = new Position(instrument, stub(instrument, OrderSide.SELL,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.SELL,
                 qty(100_000)).positionId(positionId).lastPx("1.0").build());
         position.apply(stub(instrument, OrderSide.BUY, qty(100_000)).tradeId("1")
                 .positionId(positionId).lastPx("1.00001").lastQty(50_000).build());
@@ -558,7 +564,7 @@ class PositionTest {
     void filledWithNoChange() {
         CryptoPerpetual instrument = audusdSim();
         String positionId = "P-19700101-000000-001-001-1";
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).tradeId("1").positionId(positionId).lastPx("1.0").build());
         position.apply(stub(instrument, OrderSide.SELL, qty(100_000)).tradeId("2")
                 .positionId(positionId).lastPx("1.0").build());
@@ -584,7 +590,7 @@ class PositionTest {
     @Test
     void longWithMultipleFilledOrders() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).tradeId("1").positionId("P-123456").lastPx("1.0").build());
         position.apply(stub(instrument, OrderSide.BUY, qty(100_000)).tradeId("2")
                 .positionId("P-123456").lastPx("1.00001").build());
@@ -610,7 +616,8 @@ class PositionTest {
     void pnlCalculationFromTradingTechnologiesExample() {
         CryptoPerpetual instrument = ethusdt();
         String rate = "0.0001";
-        Position position = new Position(instrument, ttFill(instrument, "1", OrderSide.BUY, 12,
+        MutablePosition position =
+                new MutablePosition(instrument, ttFill(instrument, "1", OrderSide.BUY, 12,
                 "100.0", rate));
 
         position.apply(ttFill(instrument, "2", OrderSide.BUY, 17, "99.0", rate));
@@ -650,7 +657,7 @@ class PositionTest {
         CryptoPerpetual instrument = btcusdt();
         String rate = "0.001";
         String positionId = "P-19700101-000000-001-001-1";
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 interleavedFill(instrument, positionId, "1", OrderSide.BUY, 12, "10000.0", rate));
 
         position.apply(interleavedFill(instrument, positionId, "2", OrderSide.BUY, 17, "9999.0",
@@ -695,7 +702,7 @@ class PositionTest {
         CryptoPerpetual instrument = audusdSim();
         Money commission1 = calculateCommission(instrument, qty(150_000), px("1.00001"),
                 "0.00002");
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(150_000)).tradeId("5").positionId("P-123456").lastPx("1.00001")
                 .commission(commission1).ts(1_000_000_000).build());
         OrderFilled fill2 = spec(instrument).venueOrderId("2").tradeId("2").side(OrderSide.SELL)
@@ -734,7 +741,7 @@ class PositionTest {
     @Test
     void signedQtyIsZeroWhenFlat() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).tradeId("1").lastPx("1.00001").build());
         position.apply(stub(instrument, OrderSide.SELL, qty(100_000)).tradeId("2")
                 .lastPx("1.00002").build());
@@ -752,7 +759,7 @@ class PositionTest {
     @Test
     void flatAfterCloseAtFinerPrecisionThanInstrument() {
         CryptoPerpetual instrument = btcusdt();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty("0.123456789")).tradeId("1").lastPx("50000.00").build());
         assertThat(position.side()).isEqualTo(PositionSide.LONG);
         assertThat(position.quantity().isPositive()).isTrue();
@@ -769,7 +776,7 @@ class PositionTest {
     @Test
     void roundTripAtSamePriceRealizesOnlyCommissions() {
         CryptoPerpetual instrument = audusdSim();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).tradeId("1").lastPx("1.123456").commission("0.50 USD").build());
         position.apply(stub(instrument, OrderSide.SELL, qty(100_000)).tradeId("2")
                 .lastPx("1.123456").commission("0.50 USD").build());
@@ -784,7 +791,8 @@ class PositionTest {
             String firstClosePx, String finalClosePx, String expectedAvgClose) {
         CryptoPerpetual instrument = btcusdt();
         String positionId = "P-PARTIAL-CLOSE";
-        Position position = new Position(instrument, stub(instrument, entry, qty("0.7"))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, entry, qty("0.7"))
                 .clientOrderId("O-OPEN").tradeId("T-OPEN").positionId(positionId)
                 .lastPx("151.25").commission("0 USDT").ts(1_000).build());
         position.apply(stub(instrument, exit, qty("0.25")).clientOrderId("O-CLOSE-1")
@@ -825,7 +833,8 @@ class PositionTest {
             String reversalPx, PositionSide expectedSide, String expectedSignedQty) {
         CryptoPerpetual instrument = btcusdt();
         String positionId = "P-REVERSAL";
-        Position position = new Position(instrument, stub(instrument, entry, qty("0.7"))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, entry, qty("0.7"))
                 .clientOrderId("O-REVERSAL-OPEN").tradeId("T-REVERSAL-OPEN")
                 .positionId(positionId).lastPx("151.25").commission("0 USDT").ts(2_000).build());
         position.apply(stub(instrument, exit, qty("0.25")).clientOrderId("O-REVERSAL-CLOSE")
@@ -864,7 +873,8 @@ class PositionTest {
             double expectedReturn) {
         CryptoPerpetual instrument = btcusdt();
         String positionId = "P-REVERSAL-EPISODE";
-        Position position = new Position(instrument, stub(instrument, entry, qty("10"))
+        MutablePosition position =
+                new MutablePosition(instrument, stub(instrument, entry, qty("10"))
                 .clientOrderId("O-OPEN").tradeId("T-OPEN").positionId(positionId).lastPx(openPx)
                 .commission("1 USDT").ts(3_000).build());
         position.apply(stub(instrument, exit, qty("4")).clientOrderId("O-CLOSE")
@@ -910,7 +920,7 @@ class PositionTest {
         CryptoPerpetual instrument = audusdSim();
         OrderFilled closing = stub(instrument, OrderSide.SELL, qty(100_000)).tradeId("CLOSE")
                 .lastPx("1.00002").commission((Money) null).ts(1_000).build();
-        Position position = new Position(instrument, stub(instrument, OrderSide.BUY,
+        MutablePosition position = new MutablePosition(instrument, stub(instrument, OrderSide.BUY,
                 qty(100_000)).tradeId("OPEN").lastPx("1.00001").commission((Money) null)
                 .ts(2_000).build());
 
@@ -933,11 +943,11 @@ class PositionTest {
         CryptoPerpetual instrument = audusdSim();
         OrderFilled zero = stub(instrument, OrderSide.BUY, Quantity.zero(0)).build();
 
-        assertThatThrownBy(() -> new Position(instrument, zero))
+        assertThatThrownBy(() -> new MutablePosition(instrument, zero))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("fill quantity must be positive");
 
-        Position position = new Position(instrument,
+        MutablePosition position = new MutablePosition(instrument,
                 stub(instrument, OrderSide.BUY, qty(5)).lastPx("2").build());
         assertThat(position.avgPxOpen()).isEqualTo(dec("2"));
         assertThat(position.costOpen()).isEqualTo(dec("10"));
@@ -945,7 +955,7 @@ class PositionTest {
 
     @Test
     void calculateReturnWithZeroOpenPrice() {
-        Position position = stubPositionLong();
+        MutablePosition position = stubPositionLong();
 
         assertThat(position.calculateReturn(Decimal.ZERO, dec("1.5"))).isZero();
         assertThat(position.calculateReturn(dec("2"), dec("3"))).isEqualTo(0.5);
@@ -961,7 +971,7 @@ class PositionTest {
         CryptoPerpetual instrument = audusdSim();
         OrderFilled opening = spec(instrument).positionId("P-RESIDUAL-CLOSE").lastQty(5)
                 .lastPx("1.00000").commission("0 USD").build();
-        Position position = new Position(instrument, opening);
+        MutablePosition position = new MutablePosition(instrument, opening);
         position.apply(refill(opening).tradeId("T-ADD").side(OrderSide.BUY).lastQty(10)
                 .lastPx("0.60000").build());
         position.apply(refill(opening).tradeId("T-REDUCE-1").side(OrderSide.SELL).lastQty(1)
@@ -991,7 +1001,7 @@ class PositionTest {
         CryptoPerpetual instrument = audusdSim();
         OrderFilled opening = spec(instrument).positionId("P-REPEATING-PNL").lastQty(100_000)
                 .lastPx("1.00001").commission("0 USD").build();
-        Position position = new Position(instrument, opening);
+        MutablePosition position = new MutablePosition(instrument, opening);
         position.apply(refill(opening).tradeId("T-ADD").lastQty(23_457).lastPx("1.00004").build());
 
         Money pnl = position.calculatePnl(position.avgPxOpen(), dec("1.00005"),
@@ -1011,13 +1021,13 @@ class PositionTest {
         Money microFee = Money.fromDecimalExact(dec("0.000001"), Currency.USD);
         OrderFilled opening = spec(instrument).positionId("P-MICRO").side(side).lastQty("0.01")
                 .lastPx(openingPx).commission(microFee).build();
-        Position position = new Position(instrument, opening);
+        MutablePosition position = new MutablePosition(instrument, opening);
         assertThat(position.realizedPnl().asDecimal()).isEqualTo(dec("-0.000001"));
         OrderFilled closing = spec(instrument).positionId(position.id())
                 .clientOrderId("O-CLOSE-MICRO").tradeId("T-CLOSE-MICRO")
                 .side(side == OrderSide.BUY ? OrderSide.SELL : OrderSide.BUY).lastQty("0.01")
                 .lastPx(closingPx).commission("0 USD").build();
-        Position withoutFee = new Position(instrument,
+        MutablePosition withoutFee = new MutablePosition(instrument,
                 refill(opening).eventId(opening.eventId()).commission("0 USD").build());
 
         withoutFee.apply(closing);

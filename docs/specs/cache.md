@@ -155,7 +155,7 @@ Step 5b adds orders, positions and the indexes the engines query. Upstream's ord
 
 - `addPosition(position, omsType)`. An `UNSPECIFIED` OMS type resolves to `NETTING` when the position ID is `{instrument}-{strategy}` (upstream's `resolve_position_oms`). The cache keeps the OMS type per position (`omsType(positionId)`) and writes it to the general store under `position_oms:{id}` as upstream's JSON (`"NETTING"`), which is why `add` reserves that prefix. Adding a position indexes it by venue, instrument, strategy and account, links its opening order, and files it as open or closed. Adding a position ID already cached replaces it in place (a netting reopen), moving the account index if the account changed.
 - `updatePosition(position)` refiles it as open or closed. An unknown position throws "Cannot update position {id}: not found in cache".
-- `updatePositionFromFill(positionId, fill)` applies the fill to the cached position with `Position.apply`, which already reports a duplicate fill as ignored, and refiles it. A fill without a position ID takes the given one. A rejected fill leaves the position unchanged.
+- `updatePositionFromFill(positionId, fill)` applies the fill to the cached position with `MutablePosition.apply`, which already reports a duplicate fill as ignored, and refiles it. A fill without a position ID takes the given one. A rejected fill leaves the position unchanged.
 - Queries mirror the order queries, with side for positions: `positionIds`, `positionOpenIds`, `positionClosedIds`, `positions`, `positionsOpen`, `positionsClosed`, counts and `has…`, `position`, `tryPosition`, `positionExists`, `isPositionOpen`, `isPositionClosed`, `strategyIdForPosition`, `omsType`.
 
 ### Behaviour: unrealized PnL
@@ -168,7 +168,7 @@ Order and position lists are sorted by client order ID and position ID, as upstr
 
 ### Java shape (5b)
 
-- `Cache` gains the write side above, and `CacheView` the queries. The cache returns its live `Order` and `Position` instances: no copies, as upstream hands out references. Only the cache changes them, through `updateOrder` and `updatePositionFromFill`; `CacheView`'s Javadoc says so.
+- `Cache` gains the write side above, and `CacheView` the queries. The cache returns its live `Order` and `Position` instances: no copies, as upstream hands out references. Only the cache changes them, through `updateOrder` and `updatePositionFromFill`; and the types enforce it: `CacheView` returns read-only `Order` and `Position`, while `Cache`'s write methods take and return `MutableOrder` and `MutablePosition` ([`kernel.md`](kernel.md#read-only-orders-and-positions)). `updateOrderPendingCancelLocal` takes an `Order`, because it only reads the ID.
 - `CacheIndex`, package-private, holds the maps and sets, with `clear()`. `reset()` clears orders, positions and the index too.
 - `VenueOrderIdOwnershipException extends IllegalStateException`, with the venue order ID and the two client order IDs.
 - Upstream's four optional filter arguments (venue, instrument, strategy, account) become one `QueryFilter` record, with `QueryFilter.ALL`, factories (`venue(…)`) and withers (`andInstrument(…)`). The side stays a separate nullable argument.
@@ -209,10 +209,11 @@ Of `tests.rs`'s 507 tests, 74 are ported in 5a and 97 here (20 of them deferred 
 | External order claims and client routing | 9 | 3 |
 | Order books and own order books | 24 | 4 |
 | Synthetics, exchange rates, Greeks, yield curves, custom data | 25 | 7 or 8 |
-| Order lists | 4 | with the order factory (phase 2 step 7 or phase 3) |
 | `PositionAdjusted` (not in the Java model yet) | 1 | 3 |
 | DeFi midpoint precisions | 1 | none (no DeFi) |
 | Rust borrows, owned copies and `_mut` references | 8 | none |
+
+Order lists were added in step 7b: `addOrderList` (a list ID already cached is refused), `orderList`, `tryOrderList`, `orderListExists` and `orderLists(filter)`, sorted by list ID. The filter matches the list's own instrument and strategy, and an account when any of its cached orders has it. Adding a list does not add its orders or check that they are cached, as upstream. `reset` clears the lists. Tests (4 ported, in `CacheOrderListsTest`): `test_add_order_list`, `test_try_order_list_when_empty`, `test_try_order_list_when_added`, `test_add_order_list_when_already_exists_errors`. Added: each filter, the order of results, and `reset`.
 
 5a's skipped list moves accordingly: of its 19 unrealized PnL tests, 18 are ported here and `calculate_unrealized_pnl_legacy_commodity_quote` stays skipped (it removes `allows_negative_price` from a serialized position, which phase 6's serde can express); of its 8 index tests, the two unknown-filter tests are ported here, and the rebuild, integrity and borrowed-view tests stay skipped.
 

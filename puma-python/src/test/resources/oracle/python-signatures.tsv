@@ -1,0 +1,1547 @@
+class	member	signature
+UUID4	from_str	(value)
+UUID4	value	
+Cache	account	(self, /, account_id)
+Cache	account_for_venue	(self, /, venue)
+Cache	account_id	(self, /, venue)
+Cache	add	(self, /, key, value)
+Cache	add_custom_data	(self, /, data)
+Cache	add_instrument_close	(self, /, close)
+Cache	add_yield_curve	(self, /, yield_curve)
+Cache	bar	(self, /, bar_type, index=0)
+Cache	bar_count	(self, /, bar_type)
+Cache	bar_types	(self, /, aggregation_source, instrument_id=None, price_type=None)
+Cache	bars	(self, /, bar_type)
+Cache	book_update_count	(self, /, instrument_id)
+Cache	client_id	(self, /, client_order_id)
+Cache	client_order_id	(self, /, venue_order_id)
+Cache	client_order_ids	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	client_order_ids_closed	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	client_order_ids_emulated	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	client_order_ids_inflight	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	client_order_ids_open	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	custom_data	(self, /, data_type)
+Cache	custom_data_at_index	(self, /, data_type, index)
+Cache	custom_data_history	(self, /, data_type)
+Cache	delete_actor	(self, /, actor_id)
+Cache	delete_strategy	(self, /, strategy_id)
+Cache	dispose	(self, /)
+Cache	exec_algorithm_ids	(self, /)
+Cache	exec_spawn_total_filled_qty	(self, /, exec_spawn_id, active_only)
+Cache	exec_spawn_total_leaves_qty	(self, /, exec_spawn_id, active_only)
+Cache	exec_spawn_total_quantity	(self, /, exec_spawn_id, active_only)
+Cache	funding_rate	(self, /, instrument_id, index=0)
+Cache	funding_rate_count	(self, /, instrument_id)
+Cache	funding_rates	(self, /, instrument_id)
+Cache	get	(self, /, key)
+Cache	get_mark_xrate	(self, /, from_currency, to_currency)
+Cache	get_xrate	(self, /, venue, from_currency, to_currency, price_type)
+Cache	has_bars	(self, /, bar_type)
+Cache	has_funding_rates	(self, /, instrument_id)
+Cache	has_index_prices	(self, /, instrument_id)
+Cache	has_instrument_close	(self, /, instrument_id)
+Cache	has_instrument_statuses	(self, /, instrument_id)
+Cache	has_mark_prices	(self, /, instrument_id)
+Cache	has_order_book	(self, /, instrument_id)
+Cache	has_quotes	(self, /, instrument_id)
+Cache	has_trades	(self, /, instrument_id)
+Cache	heartbeat	(self, /, timestamp)
+Cache	index_price	(self, /, instrument_id, index=0)
+Cache	index_price_count	(self, /, instrument_id)
+Cache	index_prices	(self, /, instrument_id)
+Cache	instrument	(self, /, instrument_id)
+Cache	instrument_close	(self, /, instrument_id)
+Cache	instrument_ids	(self, /, venue=None)
+Cache	instrument_status	(self, /, instrument_id)
+Cache	instrument_status_count	(self, /, instrument_id)
+Cache	instrument_statuses	(self, /, instrument_id)
+Cache	instruments	(self, /, venue=None)
+Cache	is_order_closed	(self, /, client_order_id)
+Cache	is_order_emulated	(self, /, client_order_id)
+Cache	is_order_inflight	(self, /, client_order_id)
+Cache	is_order_open	(self, /, client_order_id)
+Cache	is_order_pending_cancel_local	(self, /, client_order_id)
+Cache	is_position_closed	(self, /, position_id)
+Cache	is_position_open	(self, /, position_id)
+Cache	load_instrument	(self, /, instrument_id)
+Cache	load_synthetic	(self, /, instrument_id)
+Cache	mark_price	(self, /, instrument_id, index=0)
+Cache	mark_price_count	(self, /, instrument_id)
+Cache	mark_prices	(self, /, instrument_id)
+Cache	order	(self, /, client_order_id)
+Cache	order_book	(self, /, instrument_id)
+Cache	order_exists	(self, /, client_order_id)
+Cache	order_list	(self, /, order_list_id)
+Cache	order_list_exists	(self, /, order_list_id)
+Cache	order_lists	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	orders	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_closed	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_closed_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_emulated	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_emulated_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_for_exec_algorithm	(self, /, exec_algorithm_id, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_for_exec_spawn	(self, /, exec_spawn_id)
+Cache	orders_for_position	(self, /, position_id)
+Cache	orders_inflight	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_inflight_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_open	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_open_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	orders_total_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	own_order_book	(self, /, instrument_id)
+Cache	pool	(self, /, instrument_id)
+Cache	pool_profiler	(self, /, instrument_id)
+Cache	position	(self, /, position_id)
+Cache	position_closed_ids	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	position_exists	(self, /, position_id)
+Cache	position_for_order	(self, /, client_order_id)
+Cache	position_id	(self, /, client_order_id)
+Cache	position_ids	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	position_open_ids	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None)
+Cache	position_snapshot_bytes	(self, /, position_id)
+Cache	position_snapshots	(self, /, position_id=None, account_id=None)
+Cache	positions	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	positions_closed	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	positions_closed_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	positions_open	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	positions_open_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	positions_total_count	(self, /, venue=None, instrument_id=None, strategy_id=None, account_id=None, side=None)
+Cache	price	(self, /, instrument_id, price_type)
+Cache	purge_account_events	(self, /, ts_now, lookback_secs=0, purge_from_database=False)
+Cache	purge_closed_orders	(self, /, ts_now, buffer_secs=0, purge_from_database=False)
+Cache	purge_closed_positions	(self, /, ts_now, buffer_secs=0, purge_from_database=False)
+Cache	purge_instrument	(self, /, instrument_id)
+Cache	purge_order	(self, /, client_order_id, purge_from_database=False)
+Cache	purge_position	(self, /, position_id, purge_from_database=False)
+Cache	quote	(self, /, instrument_id, index=0)
+Cache	quote_count	(self, /, instrument_id)
+Cache	quotes	(self, /, instrument_id)
+Cache	reset	(self, /)
+Cache	snapshot_position	(self, /, position)
+Cache	strategy_id_for_order	(self, /, client_order_id)
+Cache	strategy_id_for_position	(self, /, position_id)
+Cache	strategy_ids	(self, /)
+Cache	synthetic	(self, /, instrument_id)
+Cache	synthetic_ids	(self, /)
+Cache	top_of_book	(self, /, instrument_id)
+Cache	trade	(self, /, instrument_id, index=0)
+Cache	trade_count	(self, /, instrument_id)
+Cache	trades	(self, /, instrument_id)
+Cache	venue_order_id	(self, /, client_order_id)
+Clock	cancel_callbacks	(self, /)
+Clock	cancel_default_handler	(self, /)
+Clock	cancel_timer	(self, /, name)
+Clock	cancel_timers	(self, /)
+Clock	new_test	()
+Clock	next_time_ns	(self, /, name)
+Clock	register_default_handler	(self, /, callback)
+Clock	set_time	(self, /, to_time_ns)
+Clock	set_time_alert	(self, /, name, alert_time, callback=None, allow_past=None)
+Clock	set_time_alert_ns	(self, /, name, alert_time_ns, callback=None, allow_past=None)
+Clock	set_timer	(self, /, name, interval, start_time=None, stop_time=None, callback=None, allow_past=None, fire_immediately=None)
+Clock	set_timer_ns	(self, /, name, interval_ns, start_time_ns=None, stop_time_ns=None, callback=None, allow_past=None, fire_immediately=None)
+Clock	set_timer_zoned	(self, /, name, interval, start_time, stop_time=None, callback=None, allow_past=None, fire_immediately=None)
+Clock	timer_count	(self, /)
+Clock	timer_names	(self, /)
+Clock	timestamp	(self, /)
+Clock	timestamp_ms	(self, /)
+Clock	timestamp_ns	(self, /)
+Clock	timestamp_us	(self, /)
+Clock	utc_now	(self, /)
+DataActor	actor_id	
+DataActor	add_synthetic	(self, /, synthetic)
+DataActor	cache	
+DataActor	clock	
+DataActor	config	
+DataActor	degrade	(self, /)
+DataActor	dispose	(self, /)
+DataActor	fault	(self, /)
+DataActor	has_pending_requests	(self, /)
+DataActor	indicators_initialized	(self, /)
+DataActor	is_degraded	(self, /)
+DataActor	is_disposed	(self, /)
+DataActor	is_faulted	(self, /)
+DataActor	is_pending_request	(self, /, request_id)
+DataActor	is_ready	(self, /)
+DataActor	is_running	(self, /)
+DataActor	is_stopped	(self, /)
+DataActor	load	(self, /, state)
+DataActor	log	
+DataActor	on_bar	(self, /, bar)
+DataActor	on_block	(self, /, block)
+DataActor	on_book	(self, /, book)
+DataActor	on_book_deltas	(self, /, deltas)
+DataActor	on_book_depth	(self, /, depth)
+DataActor	on_data	(self, /, data)
+DataActor	on_data_response	(self, /, response)
+DataActor	on_degrade	(self, /)
+DataActor	on_dispose	(self, /)
+DataActor	on_fault	(self, /)
+DataActor	on_funding_rate	(self, /, funding_rate)
+DataActor	on_historical_bars	(self, /, bars)
+DataActor	on_historical_book_deltas	(self, /, deltas)
+DataActor	on_historical_book_depth	(self, /, depths)
+DataActor	on_historical_data	(self, /, data)
+DataActor	on_historical_funding_rates	(self, /, funding_rates)
+DataActor	on_historical_index_prices	(self, /, index_prices)
+DataActor	on_historical_mark_prices	(self, /, mark_prices)
+DataActor	on_historical_quotes	(self, /, quotes)
+DataActor	on_historical_trades	(self, /, trades)
+DataActor	on_index_price	(self, /, index_price)
+DataActor	on_instrument	(self, /, instrument)
+DataActor	on_instrument_close	(self, /, close)
+DataActor	on_instrument_status	(self, /, status)
+DataActor	on_load	(self, /, state)
+DataActor	on_mark_price	(self, /, mark_price)
+DataActor	on_option_chain	(self, /, slice)
+DataActor	on_option_greeks	(self, /, greeks)
+DataActor	on_pool	(self, /, pool)
+DataActor	on_pool_fee_collect	(self, /, update)
+DataActor	on_pool_flash	(self, /, flash)
+DataActor	on_pool_liquidity_update	(self, /, update)
+DataActor	on_pool_swap	(self, /, swap)
+DataActor	on_queue_state	(self, /, event)
+DataActor	on_quote	(self, /, quote)
+DataActor	on_reset	(self, /)
+DataActor	on_resume	(self, /)
+DataActor	on_save	(self, /)
+DataActor	on_signal	(self, /, signal)
+DataActor	on_socket_state	(self, /, event)
+DataActor	on_start	(self, /)
+DataActor	on_stop	(self, /)
+DataActor	on_time_event	(self, /, event)
+DataActor	on_trade	(self, /, trade)
+DataActor	pending_requests	(self, /)
+DataActor	publish_data	(self, /, data_type, data)
+DataActor	publish_message	(self, /, topic, message)
+DataActor	publish_signal	(self, /, name, value, ts_event=0)
+DataActor	reconnect_socket	(self, /, client_id, endpoint)
+DataActor	register_indicator_for_bars	(self, /, bar_type, indicator)
+DataActor	register_indicator_for_quotes	(self, /, instrument_id, indicator)
+DataActor	register_indicator_for_trades	(self, /, instrument_id, indicator)
+DataActor	registered_indicators	
+DataActor	request_bars	(self, /, bar_type, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+DataActor	request_book_deltas	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+DataActor	request_book_depth	(self, /, instrument_id, start=None, end=None, limit=None, depth=None, client_id=None, params=None, callback=None)
+DataActor	request_book_snapshot	(self, /, instrument_id, depth=None, client_id=None, params=None, callback=None)
+DataActor	request_data	(self, /, data_type, client_id, start=None, end=None, limit=None, params=None, callback=None)
+DataActor	request_funding_rates	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+DataActor	request_instrument	(self, /, instrument_id, start=None, end=None, client_id=None, params=None, callback=None)
+DataActor	request_instruments	(self, /, venue=None, start=None, end=None, client_id=None, params=None, callback=None)
+DataActor	request_join	(self, /, request_ids, callback=None, request_id=None)
+DataActor	request_quotes	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+DataActor	request_trades	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+DataActor	reset	(self, /)
+DataActor	resume	(self, /)
+DataActor	save	(self, /)
+DataActor	shutdown_system	(self, /, reason=None)
+DataActor	start	(self, /)
+DataActor	state	(self, /)
+DataActor	stop	(self, /)
+DataActor	subscribe_bars	(self, /, bar_type, client_id=None, params=None)
+DataActor	subscribe_blocks	(self, /, chain, client_id=None, params=None)
+DataActor	subscribe_book_at_interval	(self, /, instrument_id, book_type, interval_ms, depth=None, client_id=None, params=None)
+DataActor	subscribe_book_deltas	(self, /, instrument_id, book_type, depth=None, client_id=None, managed=False, params=None)
+DataActor	subscribe_book_depth	(self, /, instrument_id, book_type, depth=None, client_id=None, managed=False, params=None)
+DataActor	subscribe_data	(self, /, data_type, client_id=None, params=None)
+DataActor	subscribe_funding_rates	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_index_prices	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_instrument	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_instrument_close	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_instrument_status	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_instruments	(self, /, venue, client_id=None, params=None)
+DataActor	subscribe_mark_prices	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_option_chain	(self, /, series_id, strike_range, snapshot_interval_ms=None, client_id=None, params=None)
+DataActor	subscribe_option_greeks	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_pool	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_pool_fee_collects	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_pool_flash_events	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_pool_liquidity_updates	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_pool_swaps	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_queue_state	(self, /, channel=None, priority=None)
+DataActor	subscribe_quotes	(self, /, instrument_id, client_id=None, params=None)
+DataActor	subscribe_signal	(self, /, name='', priority=None)
+DataActor	subscribe_socket_state	(self, /, client_id=None, endpoint=None, priority=None)
+DataActor	subscribe_topic	(self, /, topic, handler, priority=0)
+DataActor	subscribe_trades	(self, /, instrument_id, client_id=None, params=None)
+DataActor	trader_id	
+DataActor	unsubscribe_bars	(self, /, bar_type, client_id=None, params=None)
+DataActor	unsubscribe_blocks	(self, /, chain, client_id=None, params=None)
+DataActor	unsubscribe_book_at_interval	(self, /, instrument_id, interval_ms, client_id=None, params=None)
+DataActor	unsubscribe_book_deltas	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_book_depth	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_data	(self, /, data_type, client_id=None, params=None)
+DataActor	unsubscribe_funding_rates	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_index_prices	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_instrument	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_instrument_close	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_instrument_status	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_instruments	(self, /, venue, client_id=None, params=None)
+DataActor	unsubscribe_mark_prices	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_option_chain	(self, /, series_id, client_id=None)
+DataActor	unsubscribe_option_greeks	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_pool	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_pool_fee_collects	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_pool_flash_events	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_pool_liquidity_updates	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_pool_swaps	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_queue_state	(self, /, channel=None)
+DataActor	unsubscribe_quotes	(self, /, instrument_id, client_id=None, params=None)
+DataActor	unsubscribe_signal	(self, /, name='')
+DataActor	unsubscribe_socket_state	(self, /, client_id=None, endpoint=None)
+DataActor	unsubscribe_topic	(self, /, topic, handler)
+DataActor	unsubscribe_trades	(self, /, instrument_id, client_id=None, params=None)
+DataActor	update_synthetic	(self, /, synthetic)
+DataActorConfig	actor_id	
+DataActorConfig	log_commands	
+DataActorConfig	log_events	
+OrderFactory	bracket	(self, /, instrument_id, order_side, quantity, quote_quantity=False, emulation_trigger=None, trigger_instrument_id=None, contingency_type=Ellipsis, entry_order_type=Ellipsis, entry_price=None, entry_trigger_price=None, expire_time=None, time_in_force=Ellipsis, entry_post_only=False, entry_exec_algorithm_id=None, entry_exec_algorithm_params=None, entry_tags=None, entry_client_order_id=None, tp_order_type=Ellipsis, tp_price=None, tp_trigger_price=None, tp_trigger_type=Ellipsis, tp_activation_price=None, tp_trailing_offset=None, tp_trailing_offset_type=Ellipsis, tp_limit_offset=None, tp_time_in_force=Ellipsis, tp_post_only=True, tp_exec_algorithm_id=None, tp_exec_algorithm_params=None, tp_tags=None, tp_client_order_id=None, sl_order_type=Ellipsis, sl_trigger_price=None, sl_trigger_type=Ellipsis, sl_activation_price=None, sl_trailing_offset=None, sl_trailing_offset_type=Ellipsis, sl_time_in_force=Ellipsis, sl_exec_algorithm_id=None, sl_exec_algorithm_params=None, sl_tags=None, sl_client_order_id=None, tp_reduce_only=True, sl_reduce_only=True)
+OrderFactory	generate_client_order_id	(self, /)
+OrderFactory	generate_order_list_id	(self, /)
+OrderFactory	get_client_order_id_count	(self, /)
+OrderFactory	get_order_list_id_count	(self, /)
+OrderFactory	limit	(self, /, instrument_id, order_side, quantity, price, time_in_force=None, expire_time=None, post_only=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	limit_if_touched	(self, /, instrument_id, order_side, quantity, price, trigger_price, trigger_type=None, time_in_force=None, expire_time=None, post_only=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	market	(self, /, instrument_id, order_side, quantity, time_in_force=None, reduce_only=None, quote_quantity=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	market_if_touched	(self, /, instrument_id, order_side, quantity, trigger_price, trigger_type=None, time_in_force=None, expire_time=None, reduce_only=None, quote_quantity=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	market_to_limit	(self, /, instrument_id, order_side, quantity, time_in_force=None, expire_time=None, reduce_only=None, quote_quantity=None, display_qty=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	reset	(self, /)
+OrderFactory	stop_limit	(self, /, instrument_id, order_side, quantity, price, trigger_price, trigger_type=None, time_in_force=None, expire_time=None, post_only=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	stop_market	(self, /, instrument_id, order_side, quantity, trigger_price, trigger_type=None, time_in_force=None, expire_time=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	strategy_id	
+OrderFactory	trader_id	
+OrderFactory	trailing_stop_limit	(self, /, instrument_id, order_side, quantity, price, limit_offset, trailing_offset, trailing_offset_type=None, activation_price=None, trigger_price=None, trigger_type=None, time_in_force=None, expire_time=None, post_only=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+OrderFactory	trailing_stop_market	(self, /, instrument_id, order_side, quantity, trailing_offset, trailing_offset_type=None, activation_price=None, trigger_price=None, trigger_type=None, time_in_force=None, expire_time=None, reduce_only=None, quote_quantity=None, display_qty=None, emulation_trigger=None, trigger_instrument_id=None, exec_algorithm_id=None, exec_algorithm_params=None, tags=None, client_order_id=None)
+TimeEvent	event_id	
+TimeEvent	name	
+TimeEvent	ts_event	
+TimeEvent	ts_init	
+Strategy	add_synthetic	(self, /, synthetic)
+Strategy	cache	
+Strategy	cancel_all_orders	(self, /, instrument_id, order_side=None, client_id=None, strategy_only=True, params=None)
+Strategy	cancel_gtd_expiry	(self, /, order)
+Strategy	cancel_order	(self, /, client_order_id, client_id=None, params=None)
+Strategy	cancel_orders	(self, /, client_order_ids, client_id=None, params=None)
+Strategy	clock	
+Strategy	close_all_positions	(self, /, instrument_id, position_side=None, client_id=None, tags=None, time_in_force=None, reduce_only=None, quote_quantity=None, params=None)
+Strategy	close_position	(self, /, position, client_id=None, tags=None, time_in_force=None, reduce_only=None, quote_quantity=None, params=None)
+Strategy	config	
+Strategy	degrade	(self, /)
+Strategy	dispose	(self, /)
+Strategy	fault	(self, /)
+Strategy	has_pending_requests	(self, /)
+Strategy	indicators_initialized	(self, /)
+Strategy	is_degraded	(self, /)
+Strategy	is_disposed	(self, /)
+Strategy	is_exiting	(self, /)
+Strategy	is_faulted	(self, /)
+Strategy	is_pending_request	(self, /, request_id)
+Strategy	is_ready	(self, /)
+Strategy	is_running	(self, /)
+Strategy	is_stopped	(self, /)
+Strategy	load	(self, /, state)
+Strategy	log	
+Strategy	market_exit	(self, /)
+Strategy	modify_order	(self, /, client_order_id, quantity=None, price=None, trigger_price=None, client_id=None, params=None)
+Strategy	modify_orders	(self, /, updates, client_id=None, params=None)
+Strategy	on_bar	(self, /, bar)
+Strategy	on_book	(self, /, book)
+Strategy	on_book_deltas	(self, /, deltas)
+Strategy	on_book_depth	(self, /, depth)
+Strategy	on_data	(self, /, data)
+Strategy	on_data_response	(self, /, response)
+Strategy	on_degrade	(self, /)
+Strategy	on_dispose	(self, /)
+Strategy	on_fault	(self, /)
+Strategy	on_funding_rate	(self, /, funding_rate)
+Strategy	on_historical_bars	(self, /, bars)
+Strategy	on_historical_book_deltas	(self, /, deltas)
+Strategy	on_historical_book_depth	(self, /, depths)
+Strategy	on_historical_data	(self, /, data)
+Strategy	on_historical_funding_rates	(self, /, funding_rates)
+Strategy	on_historical_index_prices	(self, /, index_prices)
+Strategy	on_historical_mark_prices	(self, /, mark_prices)
+Strategy	on_historical_quotes	(self, /, quotes)
+Strategy	on_historical_trades	(self, /, trades)
+Strategy	on_index_price	(self, /, index_price)
+Strategy	on_instrument	(self, /, instrument)
+Strategy	on_instrument_close	(self, /, close)
+Strategy	on_instrument_status	(self, /, status)
+Strategy	on_load	(self, /, state)
+Strategy	on_mark_price	(self, /, mark_price)
+Strategy	on_market_exit	(self, /)
+Strategy	on_option_chain	(self, /, slice)
+Strategy	on_option_greeks	(self, /, greeks)
+Strategy	on_order_accepted	(self, /, event)
+Strategy	on_order_cancel_denied	(self, /, event)
+Strategy	on_order_cancel_rejected	(self, /, event)
+Strategy	on_order_canceled	(self, /, event)
+Strategy	on_order_denied	(self, /, event)
+Strategy	on_order_emulated	(self, /, event)
+Strategy	on_order_event	(self, /, event)
+Strategy	on_order_expired	(self, /, event)
+Strategy	on_order_fill_voided	(self, /, event)
+Strategy	on_order_filled	(self, /, event)
+Strategy	on_order_initialized	(self, /, event)
+Strategy	on_order_modify_denied	(self, /, event)
+Strategy	on_order_modify_rejected	(self, /, event)
+Strategy	on_order_pending_cancel	(self, /, event)
+Strategy	on_order_pending_update	(self, /, event)
+Strategy	on_order_rejected	(self, /, event)
+Strategy	on_order_released	(self, /, event)
+Strategy	on_order_submitted	(self, /, event)
+Strategy	on_order_triggered	(self, /, event)
+Strategy	on_order_updated	(self, /, event)
+Strategy	on_position_changed	(self, /, event)
+Strategy	on_position_closed	(self, /, event)
+Strategy	on_position_event	(self, /, event)
+Strategy	on_position_opened	(self, /, event)
+Strategy	on_queue_state	(self, /, event)
+Strategy	on_quote	(self, /, quote)
+Strategy	on_reset	(self, /)
+Strategy	on_resume	(self, /)
+Strategy	on_save	(self, /)
+Strategy	on_signal	(self, /, signal)
+Strategy	on_socket_state	(self, /, event)
+Strategy	on_start	(self, /)
+Strategy	on_stop	(self, /)
+Strategy	on_time_event	(self, /, event)
+Strategy	on_trade	(self, /, trade)
+Strategy	order_factory	
+Strategy	pending_requests	(self, /)
+Strategy	portfolio	
+Strategy	post_market_exit	(self, /)
+Strategy	publish_data	(self, /, data_type, data)
+Strategy	publish_message	(self, /, topic, message)
+Strategy	publish_signal	(self, /, name, value, ts_event=0)
+Strategy	query_account	(self, /, account_id, client_id=None, params=None)
+Strategy	query_order	(self, /, order, client_id=None, params=None)
+Strategy	reconnect_socket	(self, /, client_id, endpoint)
+Strategy	register_indicator_for_bars	(self, /, bar_type, indicator)
+Strategy	register_indicator_for_quotes	(self, /, instrument_id, indicator)
+Strategy	register_indicator_for_trades	(self, /, instrument_id, indicator)
+Strategy	registered_indicators	
+Strategy	request_bars	(self, /, bar_type, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+Strategy	request_book_deltas	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+Strategy	request_book_depth	(self, /, instrument_id, start=None, end=None, limit=None, depth=None, client_id=None, params=None, callback=None)
+Strategy	request_book_snapshot	(self, /, instrument_id, depth=None, client_id=None, params=None, callback=None)
+Strategy	request_data	(self, /, data_type, client_id, start=None, end=None, limit=None, params=None, callback=None)
+Strategy	request_funding_rates	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+Strategy	request_instrument	(self, /, instrument_id, start=None, end=None, client_id=None, params=None, callback=None)
+Strategy	request_instruments	(self, /, venue=None, start=None, end=None, client_id=None, params=None, callback=None)
+Strategy	request_join	(self, /, request_ids, callback=None, request_id=None)
+Strategy	request_quotes	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+Strategy	request_trades	(self, /, instrument_id, start=None, end=None, limit=None, client_id=None, params=None, callback=None)
+Strategy	reset	(self, /)
+Strategy	resume	(self, /)
+Strategy	save	(self, /)
+Strategy	set_external_order_instrument_ids	(self, /, instrument_ids)
+Strategy	shutdown_system	(self, /, reason=None)
+Strategy	start	(self, /)
+Strategy	state	(self, /)
+Strategy	stop	(self, /)
+Strategy	strategy_id	
+Strategy	submit_order	(self, /, order, position_id=None, client_id=None, params=None)
+Strategy	submit_order_list	(self, /, order_list, position_id=None, client_id=None, params=None)
+Strategy	subscribe_bars	(self, /, bar_type, client_id=None, params=None)
+Strategy	subscribe_book_at_interval	(self, /, instrument_id, book_type, interval_ms, depth=None, client_id=None, params=None)
+Strategy	subscribe_book_deltas	(self, /, instrument_id, book_type, depth=None, client_id=None, managed=False, params=None)
+Strategy	subscribe_book_depth	(self, /, instrument_id, book_type, depth=None, client_id=None, managed=False, params=None)
+Strategy	subscribe_data	(self, /, data_type, client_id=None, params=None)
+Strategy	subscribe_funding_rates	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_index_prices	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_instrument	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_instrument_close	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_instrument_status	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_instruments	(self, /, venue, client_id=None, params=None)
+Strategy	subscribe_mark_prices	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_option_chain	(self, /, series_id, strike_range, snapshot_interval_ms=None, client_id=None, params=None)
+Strategy	subscribe_option_greeks	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_queue_state	(self, /, channel=None, priority=None)
+Strategy	subscribe_quotes	(self, /, instrument_id, client_id=None, params=None)
+Strategy	subscribe_signal	(self, /, name='', priority=None)
+Strategy	subscribe_socket_state	(self, /, client_id=None, endpoint=None, priority=None)
+Strategy	subscribe_topic	(self, /, topic, handler, priority=0)
+Strategy	subscribe_trades	(self, /, instrument_id, client_id=None, params=None)
+Strategy	trader_id	
+Strategy	unsubscribe_bars	(self, /, bar_type, client_id=None, params=None)
+Strategy	unsubscribe_book_at_interval	(self, /, instrument_id, interval_ms, client_id=None, params=None)
+Strategy	unsubscribe_book_deltas	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_book_depth	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_data	(self, /, data_type, client_id=None, params=None)
+Strategy	unsubscribe_funding_rates	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_index_prices	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_instrument	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_instrument_close	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_instrument_status	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_instruments	(self, /, venue, client_id=None, params=None)
+Strategy	unsubscribe_mark_prices	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_option_chain	(self, /, series_id, client_id=None)
+Strategy	unsubscribe_option_greeks	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_queue_state	(self, /, channel=None)
+Strategy	unsubscribe_quotes	(self, /, instrument_id, client_id=None, params=None)
+Strategy	unsubscribe_signal	(self, /, name)
+Strategy	unsubscribe_socket_state	(self, /, client_id=None, endpoint=None)
+Strategy	unsubscribe_topic	(self, /, topic, handler)
+Strategy	unsubscribe_trades	(self, /, instrument_id, client_id=None, params=None)
+Strategy	update_synthetic	(self, /, synthetic)
+StrategyConfig	external_order_instrument_ids	
+StrategyConfig	log_commands	
+StrategyConfig	log_events	
+StrategyConfig	log_rejected_due_post_only_as_warning	
+StrategyConfig	manage_contingent_orders	
+StrategyConfig	manage_gtd_expiry	
+StrategyConfig	manage_stop	
+StrategyConfig	market_exit_interval_ms	
+StrategyConfig	market_exit_max_attempts	
+StrategyConfig	market_exit_reduce_only	
+StrategyConfig	market_exit_time_in_force	
+StrategyConfig	oms_type	
+StrategyConfig	order_id_tag	
+StrategyConfig	strategy_id	
+StrategyConfig	use_hyphens_in_client_order_ids	
+StrategyConfig	use_uuid_client_order_ids	
+Bar	bar_type	
+Bar	close	
+Bar	from_dict	(values)
+Bar	from_json	(data)
+Bar	from_msgpack	(data)
+Bar	fully_qualified_name	()
+Bar	get_fields	()
+Bar	get_metadata	(bar_type, price_precision, size_precision)
+Bar	high	
+Bar	low	
+Bar	open	
+Bar	to_dict	(self, /)
+Bar	to_json_bytes	(self, /)
+Bar	to_msgpack_bytes	(self, /)
+Bar	ts_event	
+Bar	ts_init	
+Bar	volume	
+BarSpecification	aggregation	
+BarSpecification	check_information_aggregated	(aggregation)
+BarSpecification	check_threshold_aggregated	(aggregation)
+BarSpecification	check_time_aggregated	(aggregation)
+BarSpecification	from_str	(value)
+BarSpecification	from_timedelta	(duration, price_type)
+BarSpecification	fully_qualified_name	()
+BarSpecification	get_interval_ns	(self, /)
+BarSpecification	is_information_aggregated	(self, /)
+BarSpecification	is_threshold_aggregated	(self, /)
+BarSpecification	is_time_aggregated	(self, /)
+BarSpecification	price_type	
+BarSpecification	step	
+BarSpecification	timedelta	
+BarType	Composite	(instrument_id, spec, aggregation_source, composite_step, composite_aggregation, composite_aggregation_source)
+BarType	Standard	(instrument_id, spec, aggregation_source)
+BarType	aggregation_source	
+BarType	composite	(self, /)
+BarType	from_str	(value)
+BarType	fully_qualified_name	()
+BarType	id_spec_key	(self, /)
+BarType	instrument_id	
+BarType	is_composite	(self, /)
+BarType	is_externally_aggregated	(self, /)
+BarType	is_internally_aggregated	(self, /)
+BarType	is_standard	(self, /)
+BarType	new_composite	(instrument_id, spec, aggregation_source, composite_step, composite_aggregation, composite_aggregation_source)
+BarType	spec	
+BarType	standard	(self, /)
+CryptoFuture	activation_ns	
+CryptoFuture	activation_utc	
+CryptoFuture	asset_class	
+CryptoFuture	expiration_ns	
+CryptoFuture	expiration_utc	
+CryptoFuture	from_dict	(values)
+CryptoFuture	id	
+CryptoFuture	info	
+CryptoFuture	instrument_class	
+CryptoFuture	is_inverse	
+CryptoFuture	is_quanto	
+CryptoFuture	isin	
+CryptoFuture	lot_size	
+CryptoFuture	make_price	(self, /, value)
+CryptoFuture	make_qty	(self, /, value, round_down=False)
+CryptoFuture	margin_init	
+CryptoFuture	margin_maint	
+CryptoFuture	max_notional	
+CryptoFuture	max_price	
+CryptoFuture	max_quantity	
+CryptoFuture	min_notional	
+CryptoFuture	min_price	
+CryptoFuture	min_quantity	
+CryptoFuture	multiplier	
+CryptoFuture	next_ask_price	(self, /, value, num_ticks=0)
+CryptoFuture	next_ask_prices	(self, /, value, num_ticks=100)
+CryptoFuture	next_bid_price	(self, /, value, num_ticks=0)
+CryptoFuture	next_bid_prices	(self, /, value, num_ticks=100)
+CryptoFuture	notional_value	(self, /, quantity, price, use_quote_for_inverse=False)
+CryptoFuture	price_increment	
+CryptoFuture	price_precision	
+CryptoFuture	quote_currency	
+CryptoFuture	raw_symbol	
+CryptoFuture	settlement_currency	
+CryptoFuture	size_increment	
+CryptoFuture	size_precision	
+CryptoFuture	symbol	
+CryptoFuture	tick_scheme	
+CryptoFuture	to_dict	(self, /)
+CryptoFuture	ts_event	
+CryptoFuture	ts_init	
+CryptoFuture	type_name	
+CryptoFuture	underlying	
+CryptoFuture	venue	
+CryptoOption	activation_ns	
+CryptoOption	activation_utc	
+CryptoOption	asset_class	
+CryptoOption	exercise_style	
+CryptoOption	expiration_ns	
+CryptoOption	expiration_utc	
+CryptoOption	from_dict	(values)
+CryptoOption	id	
+CryptoOption	info	
+CryptoOption	instrument_class	
+CryptoOption	is_inverse	
+CryptoOption	is_quanto	
+CryptoOption	isin	
+CryptoOption	lot_size	
+CryptoOption	make_price	(self, /, value)
+CryptoOption	make_qty	(self, /, value, round_down=False)
+CryptoOption	margin_init	
+CryptoOption	margin_maint	
+CryptoOption	max_notional	
+CryptoOption	max_price	
+CryptoOption	max_quantity	
+CryptoOption	min_notional	
+CryptoOption	min_price	
+CryptoOption	min_quantity	
+CryptoOption	multiplier	
+CryptoOption	next_ask_price	(self, /, value, num_ticks=0)
+CryptoOption	next_ask_prices	(self, /, value, num_ticks=100)
+CryptoOption	next_bid_price	(self, /, value, num_ticks=0)
+CryptoOption	next_bid_prices	(self, /, value, num_ticks=100)
+CryptoOption	notional_value	(self, /, quantity, price, use_quote_for_inverse=False)
+CryptoOption	option_kind	
+CryptoOption	premium_style	
+CryptoOption	price_increment	
+CryptoOption	price_precision	
+CryptoOption	quote_currency	
+CryptoOption	raw_symbol	
+CryptoOption	settlement_currency	
+CryptoOption	settlement_type	
+CryptoOption	size_increment	
+CryptoOption	size_precision	
+CryptoOption	strike_currency	
+CryptoOption	strike_price	
+CryptoOption	symbol	
+CryptoOption	tick_scheme	
+CryptoOption	to_dict	(self, /)
+CryptoOption	ts_event	
+CryptoOption	ts_init	
+CryptoOption	type_name	
+CryptoOption	underlying	
+CryptoOption	underlying_instrument_id	
+CryptoOption	venue	
+CryptoPerpetual	asset_class	
+CryptoPerpetual	base_currency	
+CryptoPerpetual	from_dict	(values)
+CryptoPerpetual	id	
+CryptoPerpetual	info	
+CryptoPerpetual	instrument_class	
+CryptoPerpetual	is_inverse	
+CryptoPerpetual	is_quanto	
+CryptoPerpetual	isin	
+CryptoPerpetual	lot_size	
+CryptoPerpetual	make_price	(self, /, value)
+CryptoPerpetual	make_qty	(self, /, value, round_down=False)
+CryptoPerpetual	margin_init	
+CryptoPerpetual	margin_maint	
+CryptoPerpetual	max_notional	
+CryptoPerpetual	max_price	
+CryptoPerpetual	max_quantity	
+CryptoPerpetual	min_notional	
+CryptoPerpetual	min_price	
+CryptoPerpetual	min_quantity	
+CryptoPerpetual	multiplier	
+CryptoPerpetual	next_ask_price	(self, /, value, num_ticks=0)
+CryptoPerpetual	next_ask_prices	(self, /, value, num_ticks=100)
+CryptoPerpetual	next_bid_price	(self, /, value, num_ticks=0)
+CryptoPerpetual	next_bid_prices	(self, /, value, num_ticks=100)
+CryptoPerpetual	notional_value	(self, /, quantity, price, use_quote_for_inverse=False)
+CryptoPerpetual	price_increment	
+CryptoPerpetual	price_precision	
+CryptoPerpetual	quote_currency	
+CryptoPerpetual	raw_symbol	
+CryptoPerpetual	settlement_currency	
+CryptoPerpetual	size_increment	
+CryptoPerpetual	size_precision	
+CryptoPerpetual	symbol	
+CryptoPerpetual	tick_scheme	
+CryptoPerpetual	to_dict	(self, /)
+CryptoPerpetual	ts_event	
+CryptoPerpetual	ts_init	
+CryptoPerpetual	type_name	
+CryptoPerpetual	venue	
+Currency	code	
+Currency	currency_type	
+Currency	from_str	(value, strict=False)
+Currency	is_commodity_backed	(code)
+Currency	is_crypto	(code)
+Currency	is_fiat	(code)
+Currency	iso4217	
+Currency	name	
+Currency	precision	
+Currency	register	(currency, overwrite=False)
+FundingRateUpdate	from_dict	(values)
+FundingRateUpdate	from_json	(data)
+FundingRateUpdate	from_msgpack	(data)
+FundingRateUpdate	fully_qualified_name	()
+FundingRateUpdate	get_fields	()
+FundingRateUpdate	get_metadata	(instrument_id)
+FundingRateUpdate	instrument_id	
+FundingRateUpdate	interval	
+FundingRateUpdate	next_funding_ns	
+FundingRateUpdate	rate	
+FundingRateUpdate	to_dict	(self, /)
+FundingRateUpdate	to_json	(self, /)
+FundingRateUpdate	to_msgpack	(self, /)
+FundingRateUpdate	ts_event	
+FundingRateUpdate	ts_init	
+IndexPriceUpdate	from_dict	(values)
+IndexPriceUpdate	from_json	(data)
+IndexPriceUpdate	from_msgpack	(data)
+IndexPriceUpdate	fully_qualified_name	()
+IndexPriceUpdate	get_fields	()
+IndexPriceUpdate	get_metadata	(instrument_id, price_precision)
+IndexPriceUpdate	instrument_id	
+IndexPriceUpdate	to_dict	(self, /)
+IndexPriceUpdate	to_json_bytes	(self, /)
+IndexPriceUpdate	to_msgpack_bytes	(self, /)
+IndexPriceUpdate	ts_event	
+IndexPriceUpdate	ts_init	
+IndexPriceUpdate	value	
+InstrumentId	from_str	(value)
+InstrumentId	is_synthetic	(self, /)
+InstrumentId	parse_parent_components	(self, /)
+InstrumentId	symbol	
+InstrumentId	value	
+InstrumentId	venue	
+LimitOrder	account_id	
+LimitOrder	apply	(self, /, event)
+LimitOrder	avg_px	
+LimitOrder	client_order_id	
+LimitOrder	closing_side	(side)
+LimitOrder	commission	(self, /, currency)
+LimitOrder	commissions	(self, /)
+LimitOrder	contingency_type	
+LimitOrder	create	(init)
+LimitOrder	display_qty	
+LimitOrder	emulation_trigger	
+LimitOrder	event_count	
+LimitOrder	events	(self, /)
+LimitOrder	exec_algorithm_id	
+LimitOrder	exec_algorithm_params	
+LimitOrder	exec_spawn_id	
+LimitOrder	expire_time	
+LimitOrder	expire_time_ns	
+LimitOrder	filled_qty	
+LimitOrder	from_dict	(values)
+LimitOrder	has_price	
+LimitOrder	has_trigger_price	
+LimitOrder	init_event	
+LimitOrder	init_id	
+LimitOrder	instrument_id	
+LimitOrder	is_active_local	
+LimitOrder	is_aggressive	
+LimitOrder	is_buy	
+LimitOrder	is_canceled	
+LimitOrder	is_closed	
+LimitOrder	is_emulated	
+LimitOrder	is_inflight	
+LimitOrder	is_open	
+LimitOrder	is_passive	
+LimitOrder	is_pending_cancel	
+LimitOrder	is_pending_update	
+LimitOrder	is_post_only	
+LimitOrder	is_primary	
+LimitOrder	is_quote_quantity	
+LimitOrder	is_reduce_only	
+LimitOrder	is_sell	
+LimitOrder	is_spawned	
+LimitOrder	last_event	
+LimitOrder	last_trade_id	
+LimitOrder	leaves_qty	
+LimitOrder	linked_order_ids	
+LimitOrder	liquidity_side	
+LimitOrder	opposite_side	(side)
+LimitOrder	order_list_id	
+LimitOrder	order_type	
+LimitOrder	overfill_qty	
+LimitOrder	parent_order_id	
+LimitOrder	position_id	
+LimitOrder	price	
+LimitOrder	quantity	
+LimitOrder	side	
+LimitOrder	signed_decimal_qty	(self, /)
+LimitOrder	slippage	
+LimitOrder	status	
+LimitOrder	strategy_id	
+LimitOrder	symbol	
+LimitOrder	tags	
+LimitOrder	time_in_force	
+LimitOrder	to_dict	(self, /)
+LimitOrder	trade_ids	
+LimitOrder	trader_id	
+LimitOrder	trigger_instrument_id	
+LimitOrder	ts_accepted	
+LimitOrder	ts_closed	
+LimitOrder	ts_init	
+LimitOrder	ts_last	
+LimitOrder	ts_submitted	
+LimitOrder	venue	
+LimitOrder	venue_order_id	
+LimitOrder	venue_order_ids	
+LimitOrder	would_reduce_only	(self, /, side, position_qty)
+MarkPriceUpdate	from_dict	(values)
+MarkPriceUpdate	from_json	(data)
+MarkPriceUpdate	from_msgpack	(data)
+MarkPriceUpdate	fully_qualified_name	()
+MarkPriceUpdate	get_fields	()
+MarkPriceUpdate	get_metadata	(instrument_id, price_precision)
+MarkPriceUpdate	instrument_id	
+MarkPriceUpdate	to_dict	(self, /)
+MarkPriceUpdate	to_json_bytes	(self, /)
+MarkPriceUpdate	to_msgpack_bytes	(self, /)
+MarkPriceUpdate	ts_event	
+MarkPriceUpdate	ts_init	
+MarkPriceUpdate	value	
+MarketOrder	account_id	
+MarketOrder	apply	(self, /, event)
+MarketOrder	avg_px	
+MarketOrder	client_order_id	
+MarketOrder	closing_side	(side)
+MarketOrder	commission	(self, /, currency)
+MarketOrder	commissions	(self, /)
+MarketOrder	contingency_type	
+MarketOrder	create	(init)
+MarketOrder	emulation_trigger	
+MarketOrder	event_count	
+MarketOrder	events	(self, /)
+MarketOrder	exec_algorithm_id	
+MarketOrder	exec_algorithm_params	
+MarketOrder	exec_spawn_id	
+MarketOrder	filled_qty	
+MarketOrder	from_dict	(values)
+MarketOrder	init_event	
+MarketOrder	init_id	
+MarketOrder	instrument_id	
+MarketOrder	is_active_local	
+MarketOrder	is_buy	
+MarketOrder	is_canceled	
+MarketOrder	is_closed	
+MarketOrder	is_emulated	
+MarketOrder	is_inflight	
+MarketOrder	is_open	
+MarketOrder	is_pending_cancel	
+MarketOrder	is_pending_update	
+MarketOrder	is_primary	
+MarketOrder	is_quote_quantity	
+MarketOrder	is_reduce_only	
+MarketOrder	is_sell	
+MarketOrder	is_spawned	
+MarketOrder	last_event	
+MarketOrder	last_trade_id	
+MarketOrder	leaves_qty	
+MarketOrder	linked_order_ids	
+MarketOrder	liquidity_side	
+MarketOrder	opposite_side	(side)
+MarketOrder	order_list_id	
+MarketOrder	order_type	
+MarketOrder	overfill_qty	
+MarketOrder	parent_order_id	
+MarketOrder	position_id	
+MarketOrder	quantity	
+MarketOrder	side	
+MarketOrder	signed_decimal_qty	(self, /)
+MarketOrder	slippage	
+MarketOrder	status	
+MarketOrder	strategy_id	
+MarketOrder	tags	
+MarketOrder	time_in_force	
+MarketOrder	to_dict	(self, /)
+MarketOrder	trade_ids	
+MarketOrder	trader_id	
+MarketOrder	ts_accepted	
+MarketOrder	ts_closed	
+MarketOrder	ts_init	
+MarketOrder	ts_last	
+MarketOrder	ts_submitted	
+MarketOrder	venue_order_id	
+MarketOrder	venue_order_ids	
+MarketOrder	would_reduce_only	(self, /, side, position_qty)
+Money	as_decimal	(self, /)
+Money	as_double	(self, /)
+Money	checked_add	(self, /, other)
+Money	checked_sub	(self, /, other)
+Money	currency	
+Money	from_decimal	(value, currency)
+Money	from_decimal_exact	(value, currency)
+Money	from_raw	(raw, currency)
+Money	from_str	(value)
+Money	from_str_exact	(value)
+Money	is_positive	(self, /)
+Money	is_zero	(self, /)
+Money	raw	
+Money	to_formatted_str	(self, /)
+Money	zero	(currency)
+OrderAccepted	account_id	
+OrderAccepted	causation_id	
+OrderAccepted	client_order_id	
+OrderAccepted	event_id	
+OrderAccepted	from_dict	(values)
+OrderAccepted	instrument_id	
+OrderAccepted	reconciliation	
+OrderAccepted	strategy_id	
+OrderAccepted	to_dict	(self, /)
+OrderAccepted	trader_id	
+OrderAccepted	ts_event	
+OrderAccepted	ts_init	
+OrderAccepted	venue_order_id	
+OrderCancelDenied	account_id	
+OrderCancelDenied	causation_id	
+OrderCancelDenied	client_order_id	
+OrderCancelDenied	event_id	
+OrderCancelDenied	from_dict	(values)
+OrderCancelDenied	instrument_id	
+OrderCancelDenied	reason	
+OrderCancelDenied	strategy_id	
+OrderCancelDenied	to_dict	(self, /)
+OrderCancelDenied	trader_id	
+OrderCancelDenied	ts_event	
+OrderCancelDenied	ts_init	
+OrderCancelDenied	venue_order_id	
+OrderCancelRejected	account_id	
+OrderCancelRejected	causation_id	
+OrderCancelRejected	client_order_id	
+OrderCancelRejected	event_id	
+OrderCancelRejected	from_dict	(values)
+OrderCancelRejected	instrument_id	
+OrderCancelRejected	reason	
+OrderCancelRejected	reconciliation	
+OrderCancelRejected	strategy_id	
+OrderCancelRejected	to_dict	(self, /)
+OrderCancelRejected	trader_id	
+OrderCancelRejected	ts_event	
+OrderCancelRejected	ts_init	
+OrderCancelRejected	venue_order_id	
+OrderCanceled	account_id	
+OrderCanceled	causation_id	
+OrderCanceled	client_order_id	
+OrderCanceled	event_id	
+OrderCanceled	from_dict	(values)
+OrderCanceled	instrument_id	
+OrderCanceled	reason	
+OrderCanceled	reconciliation	
+OrderCanceled	strategy_id	
+OrderCanceled	to_dict	(self, /)
+OrderCanceled	trader_id	
+OrderCanceled	ts_event	
+OrderCanceled	ts_init	
+OrderCanceled	venue_order_id	
+OrderDenied	causation_id	
+OrderDenied	client_order_id	
+OrderDenied	event_id	
+OrderDenied	from_dict	(values)
+OrderDenied	instrument_id	
+OrderDenied	reason	
+OrderDenied	strategy_id	
+OrderDenied	to_dict	(self, /)
+OrderDenied	trader_id	
+OrderDenied	ts_event	
+OrderDenied	ts_init	
+OrderEmulated	causation_id	
+OrderEmulated	client_order_id	
+OrderEmulated	event_id	
+OrderEmulated	from_dict	(values)
+OrderEmulated	instrument_id	
+OrderEmulated	strategy_id	
+OrderEmulated	to_dict	(self, /)
+OrderEmulated	trader_id	
+OrderEmulated	ts_event	
+OrderEmulated	ts_init	
+OrderExpired	account_id	
+OrderExpired	causation_id	
+OrderExpired	client_order_id	
+OrderExpired	event_id	
+OrderExpired	from_dict	(values)
+OrderExpired	instrument_id	
+OrderExpired	reconciliation	
+OrderExpired	strategy_id	
+OrderExpired	to_dict	(self, /)
+OrderExpired	trader_id	
+OrderExpired	ts_event	
+OrderExpired	ts_init	
+OrderExpired	venue_order_id	
+OrderFillVoided	account_id	
+OrderFillVoided	causation_id	
+OrderFillVoided	client_order_id	
+OrderFillVoided	commission_voided	
+OrderFillVoided	correction_id	
+OrderFillVoided	currency	
+OrderFillVoided	event_id	
+OrderFillVoided	from_dict	(values)
+OrderFillVoided	info	
+OrderFillVoided	instrument_id	
+OrderFillVoided	is_reopened	
+OrderFillVoided	last_px	
+OrderFillVoided	liquidity_side	
+OrderFillVoided	order_side	
+OrderFillVoided	order_type	
+OrderFillVoided	position_id	
+OrderFillVoided	reason	
+OrderFillVoided	reconciliation	
+OrderFillVoided	strategy_id	
+OrderFillVoided	to_dict	(self, /)
+OrderFillVoided	trade_id	
+OrderFillVoided	trader_id	
+OrderFillVoided	ts_event	
+OrderFillVoided	ts_init	
+OrderFillVoided	venue_order_id	
+OrderFillVoided	voided_qty	
+OrderFilled	account_id	
+OrderFilled	causation_id	
+OrderFilled	client_order_id	
+OrderFilled	commission	
+OrderFilled	currency	
+OrderFilled	event_id	
+OrderFilled	from_dict	(values)
+OrderFilled	info	
+OrderFilled	instrument_id	
+OrderFilled	is_buy	
+OrderFilled	is_sell	
+OrderFilled	last_px	
+OrderFilled	last_qty	
+OrderFilled	liquidity_side	
+OrderFilled	order_side	
+OrderFilled	order_type	
+OrderFilled	position_id	
+OrderFilled	reconciliation	
+OrderFilled	strategy_id	
+OrderFilled	to_dict	(self, /)
+OrderFilled	trade_id	
+OrderFilled	trader_id	
+OrderFilled	ts_event	
+OrderFilled	ts_init	
+OrderFilled	venue_order_id	
+OrderInitialized	activation_price	
+OrderInitialized	causation_id	
+OrderInitialized	client_order_id	
+OrderInitialized	contingency_type	
+OrderInitialized	display_qty	
+OrderInitialized	emulation_trigger	
+OrderInitialized	event_id	
+OrderInitialized	exec_algorithm_id	
+OrderInitialized	exec_algorithm_params	
+OrderInitialized	exec_spawn_id	
+OrderInitialized	expire_time	
+OrderInitialized	from_dict	(values)
+OrderInitialized	instrument_id	
+OrderInitialized	limit_offset	
+OrderInitialized	linked_order_ids	
+OrderInitialized	order_list_id	
+OrderInitialized	order_side	
+OrderInitialized	order_type	
+OrderInitialized	parent_order_id	
+OrderInitialized	post_only	
+OrderInitialized	price	
+OrderInitialized	quantity	
+OrderInitialized	quote_quantity	
+OrderInitialized	reconciliation	
+OrderInitialized	reduce_only	
+OrderInitialized	strategy_id	
+OrderInitialized	tags	
+OrderInitialized	time_in_force	
+OrderInitialized	to_dict	(self, /)
+OrderInitialized	trader_id	
+OrderInitialized	trailing_offset	
+OrderInitialized	trailing_offset_type	
+OrderInitialized	trigger_instrument_id	
+OrderInitialized	trigger_price	
+OrderInitialized	trigger_type	
+OrderInitialized	ts_event	
+OrderInitialized	ts_init	
+OrderList	client_order_ids	(self, /)
+OrderList	first_client_order_id	
+OrderList	id	
+OrderList	instrument_id	
+OrderList	strategy_id	
+OrderList	ts_init	
+OrderModifyDenied	account_id	
+OrderModifyDenied	causation_id	
+OrderModifyDenied	client_order_id	
+OrderModifyDenied	event_id	
+OrderModifyDenied	from_dict	(values)
+OrderModifyDenied	instrument_id	
+OrderModifyDenied	reason	
+OrderModifyDenied	strategy_id	
+OrderModifyDenied	to_dict	(self, /)
+OrderModifyDenied	trader_id	
+OrderModifyDenied	ts_event	
+OrderModifyDenied	ts_init	
+OrderModifyDenied	venue_order_id	
+OrderModifyRejected	account_id	
+OrderModifyRejected	causation_id	
+OrderModifyRejected	client_order_id	
+OrderModifyRejected	event_id	
+OrderModifyRejected	from_dict	(values)
+OrderModifyRejected	instrument_id	
+OrderModifyRejected	reason	
+OrderModifyRejected	reconciliation	
+OrderModifyRejected	strategy_id	
+OrderModifyRejected	to_dict	(self, /)
+OrderModifyRejected	trader_id	
+OrderModifyRejected	ts_event	
+OrderModifyRejected	ts_init	
+OrderModifyRejected	venue_order_id	
+OrderPendingCancel	account_id	
+OrderPendingCancel	causation_id	
+OrderPendingCancel	client_order_id	
+OrderPendingCancel	event_id	
+OrderPendingCancel	from_dict	(values)
+OrderPendingCancel	instrument_id	
+OrderPendingCancel	reconciliation	
+OrderPendingCancel	strategy_id	
+OrderPendingCancel	to_dict	(self, /)
+OrderPendingCancel	trader_id	
+OrderPendingCancel	ts_event	
+OrderPendingCancel	ts_init	
+OrderPendingCancel	venue_order_id	
+OrderPendingUpdate	account_id	
+OrderPendingUpdate	causation_id	
+OrderPendingUpdate	client_order_id	
+OrderPendingUpdate	event_id	
+OrderPendingUpdate	from_dict	(values)
+OrderPendingUpdate	instrument_id	
+OrderPendingUpdate	reconciliation	
+OrderPendingUpdate	strategy_id	
+OrderPendingUpdate	to_dict	(self, /)
+OrderPendingUpdate	trader_id	
+OrderPendingUpdate	ts_event	
+OrderPendingUpdate	ts_init	
+OrderPendingUpdate	venue_order_id	
+OrderRejected	account_id	
+OrderRejected	causation_id	
+OrderRejected	client_order_id	
+OrderRejected	due_post_only	
+OrderRejected	event_id	
+OrderRejected	from_dict	(values)
+OrderRejected	instrument_id	
+OrderRejected	reason	
+OrderRejected	reconciliation	
+OrderRejected	strategy_id	
+OrderRejected	to_dict	(self, /)
+OrderRejected	trader_id	
+OrderRejected	ts_event	
+OrderRejected	ts_init	
+OrderReleased	causation_id	
+OrderReleased	client_order_id	
+OrderReleased	event_id	
+OrderReleased	from_dict	(values)
+OrderReleased	instrument_id	
+OrderReleased	released_price	
+OrderReleased	strategy_id	
+OrderReleased	to_dict	(self, /)
+OrderReleased	trader_id	
+OrderReleased	ts_event	
+OrderReleased	ts_init	
+OrderSubmitted	account_id	
+OrderSubmitted	causation_id	
+OrderSubmitted	client_order_id	
+OrderSubmitted	event_id	
+OrderSubmitted	from_dict	(values)
+OrderSubmitted	instrument_id	
+OrderSubmitted	strategy_id	
+OrderSubmitted	to_dict	(self, /)
+OrderSubmitted	trader_id	
+OrderSubmitted	ts_event	
+OrderSubmitted	ts_init	
+OrderTriggered	account_id	
+OrderTriggered	causation_id	
+OrderTriggered	client_order_id	
+OrderTriggered	event_id	
+OrderTriggered	from_dict	(values)
+OrderTriggered	instrument_id	
+OrderTriggered	reconciliation	
+OrderTriggered	strategy_id	
+OrderTriggered	to_dict	(self, /)
+OrderTriggered	trader_id	
+OrderTriggered	ts_event	
+OrderTriggered	ts_init	
+OrderTriggered	venue_order_id	
+OrderUpdated	account_id	
+OrderUpdated	causation_id	
+OrderUpdated	client_order_id	
+OrderUpdated	event_id	
+OrderUpdated	from_dict	(values)
+OrderUpdated	instrument_id	
+OrderUpdated	is_quote_quantity	
+OrderUpdated	price	
+OrderUpdated	protection_price	
+OrderUpdated	quantity	
+OrderUpdated	reconciliation	
+OrderUpdated	strategy_id	
+OrderUpdated	to_dict	(self, /)
+OrderUpdated	trader_id	
+OrderUpdated	trigger_price	
+OrderUpdated	ts_event	
+OrderUpdated	ts_init	
+OrderUpdated	venue_order_id	
+Position	account_id	
+Position	adjustments	(self, /)
+Position	apply	(self, /, fill)
+Position	apply_adjustment	(self, /, adjustment)
+Position	avg_px_close	
+Position	avg_px_open	
+Position	base_currency	
+Position	calculate_pnl	(self, /, avg_px_open, avg_px_close, quantity)
+Position	client_order_ids	(self, /)
+Position	closing_order_id	
+Position	commissions	(self, /)
+Position	duration_ns	
+Position	entry	
+Position	event_count	
+Position	events	(self, /)
+Position	from_dict	(values)
+Position	id	
+Position	instrument_class	
+Position	instrument_id	
+Position	is_closed	
+Position	is_inverse	
+Position	is_long	
+Position	is_open	
+Position	is_opposite_side	(self, /, side)
+Position	is_short	
+Position	is_spot_currency	
+Position	last_event	
+Position	last_trade_id	
+Position	multiplier	
+Position	notional_value	(self, /, price)
+Position	opening_order_id	
+Position	peak_qty	
+Position	price_precision	
+Position	purge_events_for_order	(self, /, client_order_id)
+Position	quantity	
+Position	quote_currency	
+Position	realized_pnl	
+Position	realized_return	
+Position	settlement_currency	
+Position	side	
+Position	signed_qty	
+Position	size_precision	
+Position	strategy_id	
+Position	symbol	
+Position	to_dict	(self, /)
+Position	total_pnl	(self, /, last)
+Position	trade_ids	(self, /)
+Position	trader_id	
+Position	ts_closed	
+Position	ts_init	
+Position	ts_last	
+Position	ts_opened	
+Position	unrealized_pnl	(self, /, last)
+Position	venue	
+Position	venue_order_ids	(self, /)
+PositionChanged	account_id	
+PositionChanged	avg_px_close	
+PositionChanged	avg_px_open	
+PositionChanged	create	(position, fill, event_id, ts_init)
+PositionChanged	currency	
+PositionChanged	entry	
+PositionChanged	event_id	
+PositionChanged	from_dict	(values)
+PositionChanged	instrument_id	
+PositionChanged	last_px	
+PositionChanged	last_qty	
+PositionChanged	opening_order_id	
+PositionChanged	peak_quantity	
+PositionChanged	position_id	
+PositionChanged	quantity	
+PositionChanged	realized_pnl	
+PositionChanged	realized_return	
+PositionChanged	side	
+PositionChanged	signed_qty	
+PositionChanged	strategy_id	
+PositionChanged	to_dict	(self, /)
+PositionChanged	trader_id	
+PositionChanged	ts_event	
+PositionChanged	ts_init	
+PositionChanged	ts_opened	
+PositionChanged	unrealized_pnl	
+PositionClosed	account_id	
+PositionClosed	avg_px_close	
+PositionClosed	avg_px_open	
+PositionClosed	closing_order_id	
+PositionClosed	create	(position, fill, event_id, ts_init)
+PositionClosed	currency	
+PositionClosed	duration	
+PositionClosed	entry	
+PositionClosed	event_id	
+PositionClosed	from_dict	(values)
+PositionClosed	instrument_id	
+PositionClosed	last_px	
+PositionClosed	last_qty	
+PositionClosed	opening_order_id	
+PositionClosed	peak_quantity	
+PositionClosed	position_id	
+PositionClosed	quantity	
+PositionClosed	realized_pnl	
+PositionClosed	realized_return	
+PositionClosed	side	
+PositionClosed	signed_qty	
+PositionClosed	strategy_id	
+PositionClosed	to_dict	(self, /)
+PositionClosed	trader_id	
+PositionClosed	ts_closed	
+PositionClosed	ts_event	
+PositionClosed	ts_init	
+PositionClosed	ts_opened	
+PositionClosed	unrealized_pnl	
+PositionOpened	account_id	
+PositionOpened	avg_px_open	
+PositionOpened	create	(position, fill, event_id, ts_init)
+PositionOpened	currency	
+PositionOpened	entry	
+PositionOpened	event_id	
+PositionOpened	from_dict	(values)
+PositionOpened	instrument_id	
+PositionOpened	last_px	
+PositionOpened	last_qty	
+PositionOpened	opening_order_id	
+PositionOpened	position_id	
+PositionOpened	quantity	
+PositionOpened	realized_pnl	
+PositionOpened	side	
+PositionOpened	signed_qty	
+PositionOpened	strategy_id	
+PositionOpened	to_dict	(self, /)
+PositionOpened	trader_id	
+PositionOpened	ts_event	
+PositionOpened	ts_init	
+Price	as_decimal	(self, /)
+Price	as_double	(self, /)
+Price	checked_add	(self, /, other)
+Price	checked_sub	(self, /, other)
+Price	from_decimal	(decimal)
+Price	from_decimal_dp	(decimal, precision)
+Price	from_int	(value)
+Price	from_mantissa_exponent	(mantissa, exponent, precision)
+Price	from_raw	(raw, precision)
+Price	from_str	(value)
+Price	is_positive	(self, /)
+Price	is_zero	(self, /)
+Price	precision	
+Price	raw	
+Price	to_formatted_str	(self, /)
+Price	zero	(precision=0)
+Quantity	as_decimal	(self, /)
+Quantity	as_double	(self, /)
+Quantity	checked_add	(self, /, other)
+Quantity	checked_sub	(self, /, other)
+Quantity	from_decimal	(decimal)
+Quantity	from_decimal_dp	(decimal, precision)
+Quantity	from_int	(value)
+Quantity	from_mantissa_exponent	(mantissa, exponent, precision)
+Quantity	from_raw	(raw, precision)
+Quantity	from_str	(value)
+Quantity	is_positive	(self, /)
+Quantity	is_zero	(self, /)
+Quantity	precision	
+Quantity	raw	
+Quantity	saturating_sub	(self, /, other)
+Quantity	to_formatted_str	(self, /)
+Quantity	zero	(precision=0)
+QuoteTick	ask_price	
+QuoteTick	ask_size	
+QuoteTick	bid_price	
+QuoteTick	bid_size	
+QuoteTick	extract_price	(self, /, price_type)
+QuoteTick	extract_size	(self, /, price_type)
+QuoteTick	from_dict	(values)
+QuoteTick	from_json	(data)
+QuoteTick	from_msgpack	(data)
+QuoteTick	from_raw	(instrument_id, bid_price_raw, ask_price_raw, bid_price_prec, ask_price_prec, bid_size_raw, ask_size_raw, bid_size_prec, ask_size_prec, ts_event, ts_init)
+QuoteTick	fully_qualified_name	()
+QuoteTick	get_fields	()
+QuoteTick	get_metadata	(instrument_id, price_precision, size_precision)
+QuoteTick	instrument_id	
+QuoteTick	to_dict	(self, /)
+QuoteTick	to_json_bytes	(self, /)
+QuoteTick	to_msgpack_bytes	(self, /)
+QuoteTick	ts_event	
+QuoteTick	ts_init	
+StopLimitOrder	account_id	
+StopLimitOrder	apply	(self, /, event)
+StopLimitOrder	avg_px	
+StopLimitOrder	client_order_id	
+StopLimitOrder	closing_side	(side)
+StopLimitOrder	contingency_type	
+StopLimitOrder	create	(init)
+StopLimitOrder	display_qty	
+StopLimitOrder	emulation_trigger	
+StopLimitOrder	event_count	
+StopLimitOrder	events	(self, /)
+StopLimitOrder	exec_algorithm_id	
+StopLimitOrder	exec_algorithm_params	
+StopLimitOrder	exec_spawn_id	
+StopLimitOrder	expire_time	
+StopLimitOrder	filled_qty	
+StopLimitOrder	from_dict	(values)
+StopLimitOrder	has_price	
+StopLimitOrder	has_trigger_price	
+StopLimitOrder	init_event	
+StopLimitOrder	init_id	
+StopLimitOrder	instrument_id	
+StopLimitOrder	is_active_local	
+StopLimitOrder	is_aggressive	
+StopLimitOrder	is_buy	
+StopLimitOrder	is_canceled	
+StopLimitOrder	is_closed	
+StopLimitOrder	is_emulated	
+StopLimitOrder	is_inflight	
+StopLimitOrder	is_open	
+StopLimitOrder	is_passive	
+StopLimitOrder	is_pending_cancel	
+StopLimitOrder	is_pending_update	
+StopLimitOrder	is_post_only	
+StopLimitOrder	is_primary	
+StopLimitOrder	is_quote_quantity	
+StopLimitOrder	is_reduce_only	
+StopLimitOrder	is_sell	
+StopLimitOrder	is_spawned	
+StopLimitOrder	is_triggered	
+StopLimitOrder	last_event	
+StopLimitOrder	last_trade_id	
+StopLimitOrder	leaves_qty	
+StopLimitOrder	linked_order_ids	
+StopLimitOrder	liquidity_side	
+StopLimitOrder	opposite_side	(side)
+StopLimitOrder	order_list_id	
+StopLimitOrder	order_type	
+StopLimitOrder	overfill_qty	
+StopLimitOrder	parent_order_id	
+StopLimitOrder	position_id	
+StopLimitOrder	price	
+StopLimitOrder	quantity	
+StopLimitOrder	side	
+StopLimitOrder	signed_decimal_qty	(self, /)
+StopLimitOrder	slippage	
+StopLimitOrder	status	
+StopLimitOrder	strategy_id	
+StopLimitOrder	tags	
+StopLimitOrder	time_in_force	
+StopLimitOrder	to_dict	(self, /)
+StopLimitOrder	trade_ids	
+StopLimitOrder	trader_id	
+StopLimitOrder	trigger_instrument_id	
+StopLimitOrder	trigger_price	
+StopLimitOrder	trigger_type	
+StopLimitOrder	ts_accepted	
+StopLimitOrder	ts_closed	
+StopLimitOrder	ts_init	
+StopLimitOrder	ts_last	
+StopLimitOrder	ts_submitted	
+StopLimitOrder	ts_triggered	
+StopLimitOrder	venue_order_id	
+StopLimitOrder	venue_order_ids	
+StopLimitOrder	would_reduce_only	(self, /, side, position_qty)
+StopMarketOrder	account_id	
+StopMarketOrder	apply	(self, /, event)
+StopMarketOrder	avg_px	
+StopMarketOrder	client_order_id	
+StopMarketOrder	closing_side	(side)
+StopMarketOrder	commission	(self, /, currency)
+StopMarketOrder	commissions	(self, /)
+StopMarketOrder	contingency_type	
+StopMarketOrder	create	(init)
+StopMarketOrder	display_qty	
+StopMarketOrder	emulation_trigger	
+StopMarketOrder	event_count	
+StopMarketOrder	events	(self, /)
+StopMarketOrder	exec_algorithm_id	
+StopMarketOrder	exec_algorithm_params	
+StopMarketOrder	exec_spawn_id	
+StopMarketOrder	expire_time	
+StopMarketOrder	filled_qty	
+StopMarketOrder	from_dict	(values)
+StopMarketOrder	has_price	
+StopMarketOrder	has_trigger_price	
+StopMarketOrder	init_event	
+StopMarketOrder	init_id	
+StopMarketOrder	instrument_id	
+StopMarketOrder	is_active_local	
+StopMarketOrder	is_aggressive	
+StopMarketOrder	is_buy	
+StopMarketOrder	is_canceled	
+StopMarketOrder	is_closed	
+StopMarketOrder	is_emulated	
+StopMarketOrder	is_inflight	
+StopMarketOrder	is_open	
+StopMarketOrder	is_passive	
+StopMarketOrder	is_pending_cancel	
+StopMarketOrder	is_pending_update	
+StopMarketOrder	is_primary	
+StopMarketOrder	is_quote_quantity	
+StopMarketOrder	is_reduce_only	
+StopMarketOrder	is_sell	
+StopMarketOrder	is_spawned	
+StopMarketOrder	is_triggered	
+StopMarketOrder	last_event	
+StopMarketOrder	last_trade_id	
+StopMarketOrder	leaves_qty	
+StopMarketOrder	linked_order_ids	
+StopMarketOrder	liquidity_side	
+StopMarketOrder	opposite_side	(side)
+StopMarketOrder	order_list_id	
+StopMarketOrder	order_type	
+StopMarketOrder	overfill_qty	
+StopMarketOrder	parent_order_id	
+StopMarketOrder	position_id	
+StopMarketOrder	quantity	
+StopMarketOrder	side	
+StopMarketOrder	signed_decimal_qty	(self, /)
+StopMarketOrder	slippage	
+StopMarketOrder	status	
+StopMarketOrder	strategy_id	
+StopMarketOrder	tags	
+StopMarketOrder	time_in_force	
+StopMarketOrder	to_dict	(self, /)
+StopMarketOrder	trade_ids	
+StopMarketOrder	trader_id	
+StopMarketOrder	trigger_instrument_id	
+StopMarketOrder	trigger_price	
+StopMarketOrder	trigger_type	
+StopMarketOrder	ts_accepted	
+StopMarketOrder	ts_closed	
+StopMarketOrder	ts_init	
+StopMarketOrder	ts_last	
+StopMarketOrder	ts_submitted	
+StopMarketOrder	ts_triggered	
+StopMarketOrder	venue_order_id	
+StopMarketOrder	venue_order_ids	
+StopMarketOrder	would_reduce_only	(self, /, side, position_qty)
+TradeTick	aggressor_side	
+TradeTick	from_dict	(values)
+TradeTick	from_json	(data)
+TradeTick	from_msgpack	(data)
+TradeTick	from_raw	(instrument_id, price_raw, price_prec, size_raw, size_prec, aggressor_side, trade_id, ts_event, ts_init)
+TradeTick	fully_qualified_name	()
+TradeTick	get_fields	()
+TradeTick	get_metadata	(instrument_id, price_precision, size_precision)
+TradeTick	instrument_id	
+TradeTick	price	
+TradeTick	size	
+TradeTick	to_dict	(self, /)
+TradeTick	to_json_bytes	(self, /)
+TradeTick	to_msgpack_bytes	(self, /)
+TradeTick	trade_id	
+TradeTick	ts_event	
+TradeTick	ts_init	

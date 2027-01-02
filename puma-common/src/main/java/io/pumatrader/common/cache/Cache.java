@@ -35,13 +35,17 @@ import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.ExecAlgorithmId;
 import io.pumatrader.model.identifiers.InstrumentId;
+import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.Instrument;
+import io.pumatrader.model.orders.MutableOrder;
 import io.pumatrader.model.orders.Order;
 import io.pumatrader.model.orders.OrderException;
+import io.pumatrader.model.orders.OrderList;
+import io.pumatrader.model.position.MutablePosition;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.types.Currency;
 import io.pumatrader.model.types.FixedPoint;
@@ -92,8 +96,9 @@ public final class Cache implements CacheView {
     private final Map<InstrumentId, BoundedDeque<FundingRateUpdate>> fundingRates =
             new HashMap<>();
     private final Map<BarType, BoundedDeque<Bar>> bars = new HashMap<>();
-    private final Map<ClientOrderId, Order> orders = new HashMap<>();
-    private final Map<PositionId, Position> positions = new HashMap<>();
+    private final Map<ClientOrderId, MutableOrder> orders = new HashMap<>();
+    private final Map<OrderListId, OrderList> orderLists = new HashMap<>();
+    private final Map<PositionId, MutablePosition> positions = new HashMap<>();
     private final TreeSet<ClientId> externalDataClients = new TreeSet<>();
     /** Package-private so the tests can check it, as upstream's tests read {@code cache.index}. */
     final CacheIndex index = new CacheIndex();
@@ -115,14 +120,15 @@ public final class Cache implements CacheView {
     // -- Lifecycle -------------------------------------------------------------------------------
 
     /**
-     * Clears the general store, market data, orders, positions and the index, and with
-     * {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments. External data
+     * Clears the general store, market data, orders, order lists, positions and the index, and
+     * with {@link CacheConfig#dropInstrumentsOnReset} also currencies and instruments. External data
      * clients are kept, as upstream.
      */
     public void reset() {
         checkThread();
         general.clear();
         orders.clear();
+        orderLists.clear();
         positions.clear();
         index.clear();
         quotes.clear();
@@ -678,8 +684,8 @@ public final class Cache implements CacheView {
      * @throws VenueOrderIdOwnershipException if one of the order's venue order IDs belongs to
      *     another order; nothing changes
      */
-    public void addOrder(Order order, @Nullable PositionId positionId, @Nullable ClientId clientId,
-            boolean replaceExisting) {
+    public void addOrder(MutableOrder order, @Nullable PositionId positionId,
+            @Nullable ClientId clientId, boolean replaceExisting) {
         checkThread();
         ClientOrderId clientOrderId = order.clientOrderId();
         if (!replaceExisting && orders.containsKey(clientOrderId)) {
@@ -734,7 +740,7 @@ public final class Cache implements CacheView {
      * @throws VenueOrderIdOwnershipException if the event would give the order a venue order ID
      *     another order owns; nothing changes
      */
-    public Order updateOrder(OrderEvent event) {
+    public MutableOrder updateOrder(OrderEvent event) {
         checkThread();
         ClientOrderId eventClientOrderId = event.clientOrderId();
         ClientOrderId clientOrderId = eventClientOrderId;
@@ -747,7 +753,7 @@ public final class Cache implements CacheView {
             }
             clientOrderId = owner;
         }
-        Order order = orders.get(clientOrderId);
+        MutableOrder order = orders.get(clientOrderId);
         if (order == null) {
             throw OrderException.notFound(clientOrderId);
         }
@@ -776,7 +782,7 @@ public final class Cache implements CacheView {
      * @throws VenueOrderIdOwnershipException if the order's venue order ID belongs to another
      *     order; nothing changes
      */
-    public void replaceOrder(Order order) {
+    public void replaceOrder(MutableOrder order) {
         checkThread();
         ClientOrderId clientOrderId = order.clientOrderId();
         VenueOrderId venueOrderId = order.venueOrderId();
@@ -1385,6 +1391,75 @@ public final class Cache implements CacheView {
         return Collections.unmodifiableList(result);
     }
 
+    // -- Order lists ------------------------------------------------------------------------------
+
+    /**
+     * Adds an order list ({@code add_order_list}). Its orders are added on their own.
+     *
+     * @throws IllegalArgumentException if a list with the same ID is cached
+     */
+    public void addOrderList(OrderList orderList) {
+        checkThread();
+        OrderListId orderListId = orderList.id();
+        if (orderLists.containsKey(orderListId)) {
+            throw new IllegalArgumentException("the 'order_list_id' key " + orderListId
+                    + " was already in the 'order_lists' map");
+        }
+        orderLists.put(orderListId, orderList);
+    }
+
+    @Override
+    public @Nullable OrderList orderList(OrderListId orderListId) {
+        checkThread();
+        return orderLists.get(orderListId);
+    }
+
+    @Override
+    public OrderList tryOrderList(OrderListId orderListId) {
+        OrderList orderList = orderList(orderListId);
+        if (orderList == null) {
+            throw new IllegalStateException("order list not found in cache: " + orderListId);
+        }
+        return orderList;
+    }
+
+    @Override
+    public boolean orderListExists(OrderListId orderListId) {
+        checkThread();
+        return orderLists.containsKey(orderListId);
+    }
+
+    @Override
+    public List<OrderList> orderLists(QueryFilter filter) {
+        checkThread();
+        List<OrderList> matching = new ArrayList<>();
+        for (OrderList list : orderLists.values()) {
+            if (matches(list, filter)) {
+                matching.add(list);
+            }
+        }
+        return sorted(matching, Comparator.comparing(OrderList::id));
+    }
+
+    private boolean matches(OrderList list, QueryFilter filter) {
+        InstrumentId instrumentId = list.instrumentId();
+        AccountId accountId = filter.accountId();
+        return (filter.venue() == null || filter.venue().equals(instrumentId.venue()))
+                && (filter.instrumentId() == null || filter.instrumentId().equals(instrumentId))
+                && (filter.strategyId() == null || filter.strategyId().equals(list.strategyId()))
+                && (accountId == null || hasOrderOn(list, accountId));
+    }
+
+    private boolean hasOrderOn(OrderList list, AccountId accountId) {
+        for (ClientOrderId clientOrderId : list.clientOrderIds()) {
+            Order order = orders.get(clientOrderId);
+            if (order != null && accountId.equals(order.accountId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // -- Positions -------------------------------------------------------------------------------
 
     /**
@@ -1396,7 +1471,7 @@ public final class Cache implements CacheView {
      *
      * @throws IllegalArgumentException if the OMS key is not a valid string
      */
-    public void addPosition(Position position, OmsType omsType) {
+    public void addPosition(MutablePosition position, OmsType omsType) {
         addPosition(position, omsType, true);
     }
 
@@ -1407,11 +1482,12 @@ public final class Cache implements CacheView {
      *
      * @throws IllegalArgumentException if the OMS key is not a valid string
      */
-    public void addPositionWithoutOrder(Position position, OmsType omsType) {
+    public void addPositionWithoutOrder(MutablePosition position, OmsType omsType) {
         addPosition(position, omsType, false);
     }
 
-    private void addPosition(Position position, OmsType omsType, boolean indexOrder) {
+    private void addPosition(MutablePosition position, OmsType omsType,
+            boolean indexOrder) {
         checkThread();
         OmsType oms = resolvePositionOms(position, omsType);
         PositionId positionId = position.id();
@@ -1452,7 +1528,7 @@ public final class Cache implements CacheView {
      *
      * @throws IllegalStateException if no position with its ID is cached
      */
-    public void updatePosition(Position position) {
+    public void updatePosition(MutablePosition position) {
         checkThread();
         if (!positions.containsKey(position.id())) {
             throw new IllegalStateException("Cannot update position " + position.id()
@@ -1470,15 +1546,15 @@ public final class Cache implements CacheView {
      * @throws IllegalStateException if no position with the ID is cached
      * @throws IllegalArgumentException if the position cannot apply the fill; it is then unchanged
      */
-    public Position updatePositionFromFill(PositionId positionId, OrderFilled fill) {
+    public MutablePosition updatePositionFromFill(PositionId positionId, OrderFilled fill) {
         checkThread();
-        Position position = positions.get(positionId);
+        MutablePosition position = positions.get(positionId);
         if (position == null) {
             throw new IllegalStateException("Cannot update position " + positionId
                     + ": not found in cache");
         }
         OrderFilled resolved = fill.positionId() == null ? withPositionId(fill, positionId) : fill;
-        if (position.apply(resolved) == Position.FillOutcome.APPLIED) {
+        if (position.apply(resolved) == MutablePosition.FillOutcome.APPLIED) {
             refreshPositionIndexes(position);
         }
         return position;

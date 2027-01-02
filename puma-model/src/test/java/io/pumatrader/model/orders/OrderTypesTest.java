@@ -128,10 +128,10 @@ class OrderTypesTest {
     @Test
     void fromEventsRejectsEmptyAndWrongFirstEvent() {
         Order order = market().build();
-        assertThatThrownBy(() -> Order.fromEvents(List.of()))
+        assertThatThrownBy(() -> MutableOrder.fromEvents(List.of()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("No order events provided to create OrderAny");
-        assertThatThrownBy(() -> Order.fromEvents(List.of(event(order).submitted())))
+        assertThatThrownBy(() -> MutableOrder.fromEvents(List.of(event(order).submitted())))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("First event must be `OrderInitialized`");
     }
@@ -152,7 +152,7 @@ class OrderTypesTest {
 
     @Test
     void marketOrderUpdate() {
-        Order order = accepted(market().quantity("10").build());
+        MutableOrder order = accepted(market().quantity("10").build());
         order.apply(event(order).quantity("5").updated());
         assertThat(order.quantity()).isEqualTo(qty("5"));
     }
@@ -191,7 +191,7 @@ class OrderTypesTest {
 
     @Test
     void marketProtectionPriceUpdate() {
-        Order order = accepted(market().quantity("10").build());
+        MutableOrder order = accepted(market().quantity("10").build());
         assertThat(order.price()).isNull();
         assertThat(order.hasPrice()).isFalse();
 
@@ -243,7 +243,7 @@ class OrderTypesTest {
 
     @Test
     void limitOrderUpdate() {
-        Order order = accepted(order(OrderType.LIMIT).instrumentId(BTC_USDT).quantity("10")
+        MutableOrder order = accepted(order(OrderType.LIMIT).instrumentId(BTC_USDT).quantity("10")
                 .price("100.00").build());
         order.apply(event(order).price("105.00").quantity("5").updated());
 
@@ -328,7 +328,7 @@ class OrderTypesTest {
 
     @Test
     void stopMarketOrderUpdate() {
-        Order order = accepted(stopMarket().build());
+        MutableOrder order = accepted(stopMarket().build());
         order.apply(event(order).triggerPrice("95.00").quantity("5").updated());
 
         assertThat(order.quantity()).isEqualTo(qty("5"));
@@ -369,7 +369,7 @@ class OrderTypesTest {
 
     @Test
     void stopMarketProtectionPriceUpdate() {
-        Order order = accepted(stopMarket().build());
+        MutableOrder order = accepted(stopMarket().build());
         assertThat(order.price()).isNull();
         assertThat(order.hasPrice()).isFalse();
 
@@ -381,7 +381,7 @@ class OrderTypesTest {
 
     @Test
     void stopMarketUpdatePreservesProtectionPriceWhenOmitted() {
-        Order order = accepted(stopMarket().build());
+        MutableOrder order = accepted(stopMarket().build());
         order.apply(event(order).quantity("10").protectionPrice(px("95.00")).updated());
 
         order.apply(event(order).quantity("5").triggerPrice("105.00").updated());
@@ -427,7 +427,7 @@ class OrderTypesTest {
 
     @Test
     void stopLimitOrderUpdate() {
-        Order order = accepted(stopLimit().build());
+        MutableOrder order = accepted(stopLimit().build());
         order.apply(event(order).price("105.00").triggerPrice("100.00").quantity("5")
                 .updated());
 

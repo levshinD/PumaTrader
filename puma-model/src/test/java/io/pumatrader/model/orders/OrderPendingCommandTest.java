@@ -50,7 +50,7 @@ class OrderPendingCommandTest {
 
     @Test
     void pendingUpdateOrderRestoresStatusOnUpdated() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         assertThat(order.status()).isEqualTo(OrderStatus.ACCEPTED);
@@ -70,7 +70,7 @@ class OrderPendingCommandTest {
 
     @Test
     void pendingCancelSupersedesPendingUpdateWithoutLosingPreviousStatus() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         order.apply(event(order).accepted());
         order.apply(event(order).pendingUpdate());
@@ -93,7 +93,7 @@ class OrderPendingCommandTest {
     void lateFillForHistoricalVenueOrderKeepsCurrentVenueOrderId() {
         VenueOrderId oldId = new VenueOrderId("V-OLD");
         VenueOrderId newId = new VenueOrderId("V-NEW");
-        Order order = market().quantity("10").build();
+        MutableOrder order = market().quantity("10").build();
         order.apply(event(order).venueOrderId(oldId).accepted());
         order.apply(event(order).quantity("10").venueOrderId(newId).updated());
         order.apply(specFill(order).venueOrderId("V-OLD").lastQty("2").tradeId("T-LATE")
@@ -111,7 +111,7 @@ class OrderPendingCommandTest {
 
     @Test
     void pendingUpdateAcceptsDelayedSubmitted() {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).ts(1_000).submitted());
         order.apply(event(order).accepted());
         order.apply(event(order).pendingUpdate());
@@ -134,7 +134,7 @@ class OrderPendingCommandTest {
     @ParameterizedTest
     @CsvSource({"false, SUBMITTED", "true, ACCEPTED"})
     void rejectedEventPreservesStatusRestoration(boolean acceptedFirst, OrderStatus restored) {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         if (acceptedFirst) {
             order.apply(event(order).accepted());
@@ -424,7 +424,7 @@ class OrderPendingCommandTest {
     @ParameterizedTest
     @CsvSource({"false, SUBMITTED", "true, ACCEPTED"})
     void modifyRejectedPreservesPendingCancel(boolean acceptedFirst, OrderStatus restored) {
-        Order order = market().build();
+        MutableOrder order = market().build();
         order.apply(event(order).submitted());
         if (acceptedFirst) {
             order.apply(event(order).accepted());

@@ -66,7 +66,8 @@ class PositionPropertiesTest {
         Instrument instrument = inverse ? INVERSE : LINEAR;
         Quantity qty = quantity(instrument, units);
         Price px = price(halfTicks);
-        Position position = new Position(instrument, fill(instrument, 1, side, qty, px));
+        MutablePosition position =
+                new MutablePosition(instrument, fill(instrument, 1, side, qty, px));
         long partial = Math.min(firstClose, units - 1);
         if (partial > 0) {
             position.apply(fill(instrument, 2, opposite(side), quantity(instrument, partial), px));
@@ -85,7 +86,7 @@ class PositionPropertiesTest {
             @ForAll("units") long units, @ForAll("halfTicks") long entryTicks,
             @ForAll("halfTicks") long exitTicks) {
         Quantity qty = quantity(LINEAR, units);
-        Position position = new Position(LINEAR,
+        MutablePosition position = new MutablePosition(LINEAR,
                 fill(LINEAR, 1, side, qty, price(entryTicks)));
         position.apply(fill(LINEAR, 2, opposite(side), qty, price(exitTicks)));
 
@@ -104,14 +105,14 @@ class PositionPropertiesTest {
     void quantityAndSideAgreeWithSignedQuantity(@ForAll("fills") List<Fill> fills,
             @ForAll boolean inverse) {
         Instrument instrument = inverse ? INVERSE : LINEAR;
-        @Nullable Position position = null;
+        @Nullable MutablePosition position = null;
         int step = 0;
         for (Fill f : fills) {
             step++;
             OrderFilled fill = fill(instrument, step, f.side(), quantity(instrument, f.units()),
                     price(f.halfTicks()));
             if (position == null) {
-                position = new Position(instrument, fill);
+                position = new MutablePosition(instrument, fill);
             } else {
                 position.apply(fill);
             }

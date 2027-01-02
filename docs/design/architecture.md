@@ -106,9 +106,9 @@ An arrow means "depends on". `ModuleLayeringTest` enforces the graph. `puma-test
 | --- | --- | --- |
 | `puma-core` | `Decimal`, `UnixNanos`, `UUID4`, `Check`, clocks and timers | Built |
 | `puma-model` | Value types, instruments, orders, positions, events, market data. No order book yet | Built, except books |
-| `puma-common` | Message bus, cache, component lifecycle and logging; then actors | Built, except actors |
-| `puma-trading` | `Strategy`, order factory | Planned, phase 2 |
-| `puma-python` | Jep host and the `pumatrader` Python package | Planned, phase 2 |
+| `puma-common` | Message bus, cache, component lifecycle, logging, actors, order factory | Built |
+| `puma-trading` | `Strategy` | Built |
+| `puma-python` | Jep host and the `pumatrader` Python package | Built, for what the engine has |
 | `puma-data`, `puma-execution`, `puma-risk`, `puma-portfolio` | The engines | Planned, phase 3 |
 | `puma-backtest`, `puma-persistence` | Backtest loop; Parquet catalog, then the journal in phase 6 | Planned, phase 4 |
 | `puma-live`, `puma-adapter-deribit`, `puma-boot` | Live node; Deribit; Spring Boot wrapper | Planned, phase 5 |
@@ -129,7 +129,7 @@ sequenceDiagram
     Q->>D: process on the engine thread
     D->>C: addQuote
     D->>B: publishQuote
-    B->>S: onQuoteTick
+    B->>S: onQuote
 ```
 
 The cache is updated **before** the quote is published, so a strategy that reads the cache never sees an older quote than the one it was given. It can see a newer one; see [handler rules](runtime.md#what-a-handler-may-assume).

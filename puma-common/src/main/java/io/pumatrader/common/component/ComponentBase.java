@@ -11,14 +11,18 @@
 package io.pumatrader.common.component;
 
 import io.pumatrader.common.cache.Cache;
+import io.pumatrader.common.cache.CacheView;
 import io.pumatrader.common.logging.ComponentLogger;
 import io.pumatrader.common.logging.LogSink;
+import io.pumatrader.common.msgbus.CallbackQueue;
 import io.pumatrader.common.msgbus.MessageBus;
 import io.pumatrader.core.UuidSource;
 import io.pumatrader.core.time.Clock;
 import io.pumatrader.model.identifiers.ComponentId;
 import io.pumatrader.model.identifiers.TraderId;
 import java.util.Objects;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -34,10 +38,24 @@ public abstract class ComponentBase implements Component {
     private ComponentState state = ComponentState.PRE_INITIALIZED;
     private @Nullable TraderId traderId;
     private @Nullable Clock clock;
-    private @Nullable Cache cache;
+    private @Nullable CacheView cache;
     private @Nullable MessageBus msgbus;
     private @Nullable UuidSource uuids;
     private @Nullable ComponentLogger log;
+    /** Counts the state transitions, so a queued callback can tell that one has happened. */
+    private int lifecycle;
+    /** Counts the times the registry has removed or replaced the component. */
+    private int removals;
+    private boolean removed;
+    private boolean staleDelivery;
+
+    /**
+     * A component whose ID depends on its class, for a component that takes its name from it.
+     * The class is all the function sees, because the component is not built yet.
+     */
+    protected ComponentBase(Function<Class<?>, ComponentId> componentId) {
+        this.componentId = Objects.requireNonNull(componentId.apply(getClass()), "componentId");
+    }
 
     /** A component with {@code componentId}, in {@code PRE_INITIALIZED}. */
     protected ComponentBase(ComponentId componentId) {
@@ -88,8 +106,8 @@ public abstract class ComponentBase implements Component {
         return registered(clock, "clock");
     }
 
-    /** The cache. @throws IllegalStateException if not registered */
-    protected final Cache cache() {
+    /** The cache, read-only. @throws IllegalStateException if not registered */
+    protected final CacheView cache() {
         return registered(cache, "cache");
     }
 
@@ -130,12 +148,16 @@ public abstract class ComponentBase implements Component {
     @Override
     public final void start() {
         transition(ComponentTrigger.START);
+        beforeStart();
         onStart();
         transition(ComponentTrigger.START_COMPLETED);
     }
 
     @Override
     public final void stop() {
+        if (defersStop()) {
+            return;
+        }
         transition(ComponentTrigger.STOP);
         onStop();
         transition(ComponentTrigger.STOP_COMPLETED);
@@ -190,6 +212,64 @@ public abstract class ComponentBase implements Component {
 
     private void transition(ComponentTrigger trigger) {
         state = state.transition(trigger);
+        lifecycle++;
+    }
+
+    // -- Delivery --------------------------------------------------------------------------------
+
+    /**
+     * Passes {@code message} to {@code handler}: at once, or through the bus's
+     * {@link CallbackQueue} when it is on ({@code deliver_actor}).
+     *
+     * <p>A queued message belongs to the component's registration, so it is dropped if the
+     * registry has removed or replaced the component by the time it runs. If the component's
+     * state has changed since it arrived, the handler still runs, with {@link #skipsHooks()}
+     * true. A message that arrives after the removal is logged and not queued.
+     *
+     * @param route what the message is, for the log
+     */
+    protected final <T> void deliver(String route, T message, Consumer<? super T> handler) {
+        CallbackQueue callbacks = msgbus().callbacks();
+        if (!callbacks.isQueued()) {
+            handler.accept(message);
+            return;
+        }
+        if (removed) {
+            log().error("Actor " + componentId + " not found for " + route + " handling");
+            return;
+        }
+        int arrivalLifecycle = lifecycle;
+        int arrivalRemovals = removals;
+        callbacks.add(() -> {
+            if (removals != arrivalRemovals) {
+                return;
+            }
+            staleDelivery = lifecycle != arrivalLifecycle;
+            try {
+                handler.accept(message);
+            } finally {
+                staleDelivery = false;
+            }
+        });
+    }
+
+    /**
+     * Whether data and timer hooks must be skipped: the component is not running, or its state
+     * has changed since the queued message being delivered arrived ({@code stale_delivery}).
+     */
+    protected final boolean skipsHooks() {
+        return staleDelivery || notRunning();
+    }
+
+    /** Called by the registry when it takes the component in. */
+    final void onRegistered() {
+        removed = false;
+    }
+
+    /** Called by the registry when it removes or replaces the component. */
+    final void onRemoved() {
+        removed = true;
+        removals++;
     }
 
     /** Releases nothing; a component that subscribes overrides this. */
@@ -197,6 +277,21 @@ public abstract class ComponentBase implements Component {
     public void releaseSubscriptions() {}
 
     // -- Hooks -----------------------------------------------------------------------------------
+
+    /**
+     * Runs on start, before {@link #onStart()}. For work of the framework that a user's
+     * {@code onStart} must not be able to skip; a base class that uses it makes it final.
+     */
+    protected void beforeStart() {}
+
+    /**
+     * Whether a stop must not go ahead now. Runs first in {@link #stop()}, in any state. A base
+     * class that returns true stops the component itself later, or already has; it makes this
+     * method final.
+     */
+    protected boolean defersStop() {
+        return false;
+    }
 
     /** Runs on start. The default logs upstream's warning that it was not overridden. */
     protected void onStart() {

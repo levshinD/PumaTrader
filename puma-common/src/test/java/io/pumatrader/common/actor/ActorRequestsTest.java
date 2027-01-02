@@ -16,6 +16,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import io.pumatrader.common.messages.data.DataResponseEnvelope;
 import io.pumatrader.core.UUID4;
 import io.pumatrader.core.UuidSource;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
@@ -161,6 +162,33 @@ class ActorRequestsTest {
     }
 
     // -- Added -----------------------------------------------------------------------------------
+
+    @Test
+    void aCompletionIsTakenOnceAndOnlyInItsOwnGeneration() {
+        UUID4 id = uuids.next();
+        List<UUID4> ran = new ArrayList<>();
+        var response = DataResponseEnvelope.terminal(id, null);
+        lifecycle.register(id);
+        lifecycle.onCompletion(id, ran::add);
+        ActorRequests.Scope scope = begin(id);
+
+        Objects.requireNonNull(lifecycle.takeCompletion(response, scope)).accept(id);
+        assertThat(ran).containsExactly(id);
+        assertThat(lifecycle.takeCompletion(response, scope)).isNull();
+        assertThat(lifecycle.hasNoGroups()).isTrue();
+
+        // The same ID registered again after a clear keeps its completion from the old scope.
+        lifecycle.clear();
+        lifecycle.register(id);
+        lifecycle.onCompletion(id, ran::add);
+        assertThat(lifecycle.takeCompletion(response, scope)).isNull();
+        lifecycle.leave(scope);
+        assertThat(lifecycle.takeCompletion(response, begin(id))).isNotNull();
+
+        lifecycle.onCompletion(id, ran::add);
+        lifecycle.clear();
+        assertThat(lifecycle.hasNoGroups()).isTrue();
+    }
 
     @Test
     void clearReturnsPendingRequestsButNotGroupsInRegistrationOrder() {

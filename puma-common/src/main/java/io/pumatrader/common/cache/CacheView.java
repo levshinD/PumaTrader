@@ -28,12 +28,14 @@ import io.pumatrader.model.identifiers.ClientId;
 import io.pumatrader.model.identifiers.ClientOrderId;
 import io.pumatrader.model.identifiers.ExecAlgorithmId;
 import io.pumatrader.model.identifiers.InstrumentId;
+import io.pumatrader.model.identifiers.OrderListId;
 import io.pumatrader.model.identifiers.PositionId;
 import io.pumatrader.model.identifiers.StrategyId;
 import io.pumatrader.model.identifiers.Venue;
 import io.pumatrader.model.identifiers.VenueOrderId;
 import io.pumatrader.model.instruments.Instrument;
 import io.pumatrader.model.orders.Order;
+import io.pumatrader.model.orders.OrderList;
 import io.pumatrader.model.position.Position;
 import io.pumatrader.model.types.Currency;
 import io.pumatrader.model.types.Money;
@@ -49,9 +51,10 @@ import org.jspecify.annotations.Nullable;
  * <p>Lookups return null when there is nothing cached. Lists are unmodifiable copies; histories
  * are newest first, and every other list is sorted.
  *
- * <p>Orders and positions are the cached instances, not copies. Only the cache changes them
- * (through {@link Cache#updateOrder} and {@link Cache#updatePositionFromFill}): a component that
- * applies an event to one directly leaves the index out of step.
+ * <p>Orders and positions are read-only views of the cached instances, not copies: one that a
+ * component keeps shows later events. Only the cache changes them (through
+ * {@link Cache#updateOrder} and {@link Cache#updatePositionFromFill}). Never cast one to its
+ * mutable type: a change made directly leaves the cache's index out of step.
  */
 public interface CacheView {
 
@@ -325,6 +328,26 @@ public interface CacheView {
     @Nullable Quantity execSpawnTotalFilledQty(ClientOrderId execSpawnId, boolean activeOnly);
 
     @Nullable Quantity execSpawnTotalLeavesQty(ClientOrderId execSpawnId, boolean activeOnly);
+
+    // -- Order lists ------------------------------------------------------------------------------
+
+    /** The cached order list with this ID, or null. */
+    @Nullable OrderList orderList(OrderListId orderListId);
+
+    /**
+     * The cached order list with this ID.
+     *
+     * @throws IllegalStateException "order list not found in cache: {id}" if there is none
+     */
+    OrderList tryOrderList(OrderListId orderListId);
+
+    boolean orderListExists(OrderListId orderListId);
+
+    /**
+     * The order lists that pass the filter, sorted by ID. The instrument is the one that stands
+     * for the list; an account matches when one of the list's cached orders has it.
+     */
+    List<OrderList> orderLists(QueryFilter filter);
 
     // -- Positions -------------------------------------------------------------------------------
 

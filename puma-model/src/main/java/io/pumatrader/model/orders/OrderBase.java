@@ -45,7 +45,7 @@ import org.jspecify.annotations.Nullable;
  * The state and behaviour the four order types share: an {@link OrderCore} behind upstream's
  * {@code Order} accessors. Each type adds its own prices and how an update changes them.
  */
-abstract sealed class OrderBase implements Order
+abstract sealed class OrderBase implements MutableOrder
         permits MarketOrder, LimitOrder, StopMarketOrder, StopLimitOrder {
 
     final OrderCore core;
@@ -199,6 +199,11 @@ abstract sealed class OrderBase implements Order
     @Override
     public @Nullable ContingencyType contingencyType() {
         return core.contingencyType();
+    }
+
+    @Override
+    public final void setOrderListId(OrderListId id) {
+        core.setOrderListId(java.util.Objects.requireNonNull(id, "id"));
     }
 
     @Override

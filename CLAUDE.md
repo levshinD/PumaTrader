@@ -78,43 +78,14 @@ Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and 
 
 - The repo root holds `LICENSE` (the LGPL-3.0 text) and `NOTICE` (naming NautilusTrader and
   Nautech Systems Pty Ltd as the original authors).
-- Every **ported** Java file starts with this header, with the real Rust path filled in:
-
-```java
-// -------------------------------------------------------------------------------------------------
-//  PumaTrader. Derived from NautilusTrader, Copyright (C) 2015-2026 Nautech Systems Pty Ltd.
-//  Modifications Copyright (C) 2026 PumaTrader contributors.
-//  Ported from: nautilus_trader/crates/<crate>/src/<path>.rs @ 3bc9d273
-//
-//  Licensed under the GNU Lesser General Public License Version 3.0 (the "License");
-//  You may not use this file except in compliance with the License.
-//  You may obtain a copy of the License at https://www.gnu.org/licenses/lgpl-3.0.en.html
-// -------------------------------------------------------------------------------------------------
-```
-
-- New files with no upstream source use the same header without the "Derived from" and "Ported from" lines.
+- Every Java and Python file starts with a header from `docs/headers/`: `ported-file.txt` for ports
+  (fill in the real Rust path), `new-file.txt` otherwise. `checkHeaders` enforces it.
 - Never remove or change upstream copyright notices.
 - Do not use "nautilus" in any module, package or artifact name (NautilusTrader trademark policy).
 
 ## Modules
 
-| Module | Contents |
-| --- | --- |
-| `puma-core` | `UnixNanos`, UUIDs, `Clock`, timers, correctness checks |
-| `puma-model` | Identifiers, value types, instruments, orders, events, positions, order book |
-| `puma-common` | Message bus, cache, actor and component lifecycle, logging |
-| `puma-data` | Data engine, subscriptions, bar aggregation |
-| `puma-execution` | Execution engine, matching engine, reconciliation |
-| `puma-risk` | Risk engine |
-| `puma-portfolio` | Accounts, margin, PnL |
-| `puma-trading` | `Strategy` base class, order factory |
-| `puma-python` | Jep host and the bindings behind the `pumatrader` Python package |
-| `puma-backtest` | Backtest engine, simulated exchange, fill and fee models |
-| `puma-live` | Kernel, live node, Disruptor wiring, startup reconciliation |
-| `puma-persistence` | Parquet catalog reader, event journal |
-| `puma-adapter-deribit` | Deribit JSON-RPC client, subscriptions, order operations, rate limiter |
-| `puma-boot` | Thin Spring Boot wrapper: config, health checks, metrics |
-| `puma-testkit` | Stubs, scenario builder, parity harness |
+What each module holds, its status and the dependency graph: `docs/design/architecture.md`.
 
 - Dependencies point downward only: `model` → `core`, `common` → `model`, and so on. ArchUnit tests enforce this.
 - `puma-model` and `puma-core` depend on no other module and on no framework.
@@ -123,7 +94,6 @@ Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and 
 ## Build and test
 
 - Java 25 (Temurin) and Gradle with the Kotlin DSL and a version catalog (`gradle/libs.versions.toml`).
-  Pin the toolchain in the build: `java { toolchain { languageVersion = JavaLanguageVersion.of(25) } }`.
 
 ```bash
 ./gradlew build                      # compile, Error Prone + NullAway, all tests
@@ -133,6 +103,8 @@ Upstream Rust tests are part of the spec. Port the ones that pin behaviour, and 
 ./gradlew parityTest                 # backtest parity against NautilusTrader
 ```
 
+- The build needs [uv](https://docs.astral.sh/uv/), Python 3.13 and a C compiler: Gradle creates the
+  engine's own Python environment in `puma-python/.venv` from the hashed `requirements.txt`.
 - The oracle is the NautilusTrader v2 release candidate in a separate Python 3.13 environment under
   `oracle/`, set up with `uv pip install --pre nautilus_trader`. Never install it into the Jep environment.
 

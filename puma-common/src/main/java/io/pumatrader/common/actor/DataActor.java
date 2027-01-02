@@ -101,6 +101,7 @@ public abstract class DataActor extends ComponentBase {
     private final ActorSubscriptions subscriptions = new ActorSubscriptions();
     private final ActorRequests requests = new ActorRequests();
     private @Nullable Handlers handlers;
+    private @Nullable Consumer<UUID4> nextCompletion;
 
     /** The bus handlers, one per family, made once when the actor registers. */
     private record Handlers(
@@ -117,6 +118,12 @@ public abstract class DataActor extends ComponentBase {
     protected DataActor(DataActorConfig config) {
         super(config.componentId());
         this.config = config;
+    }
+
+    /** An actor whose config depends on its class, which is all {@code config} sees. */
+    protected DataActor(Function<Class<?>, DataActorConfig> config) {
+        super(type -> config.apply(type).componentId());
+        this.config = config.apply(getClass());
     }
 
     /** An actor with the {@linkplain DataActorConfig#defaults() default config}. */
@@ -148,16 +155,22 @@ public abstract class DataActor extends ComponentBase {
         super.register(traderId, clock, cache, msgbus, uuids, logSink);
         String id = componentId().value();
         handlers = new Handlers(
-                Handler.of(id + ".quotes", this::handleQuote),
-                Handler.of(id + ".trades", this::handleTrade),
-                Handler.of(id + ".bars", this::handleBar),
-                Handler.of(id + ".mark_prices", this::handleMarkPrice),
-                Handler.of(id + ".index_prices", this::handleIndexPrice),
-                Handler.of(id + ".funding_rates", this::handleFundingRate),
-                Handler.of(id + ".instruments", this::handleInstrument),
-                Handler.of(id + ".responses", this::handleResponse));
-        clock.registerDefaultHandler(this::handleTimeEvent);
+                handler(id + ".quotes", "quote", this::handleQuote),
+                handler(id + ".trades", "trade", this::handleTrade),
+                handler(id + ".bars", "bar", this::handleBar),
+                handler(id + ".mark_prices", "mark price", this::handleMarkPrice),
+                handler(id + ".index_prices", "index price", this::handleIndexPrice),
+                handler(id + ".funding_rates", "funding rate", this::handleFundingRate),
+                handler(id + ".instruments", "instrument", this::handleInstrument),
+                handler(id + ".responses", "response", this::handleResponse));
+        Consumer<TimeEvent> timeEvents = this::handleTimeEvent;
+        clock.registerDefaultHandler(event -> deliver("time event", event, timeEvents));
         initialize();
+    }
+
+    /** A bus handler that delivers to {@code consumer}, through the callback queue when on. */
+    private <T> Handler<T> handler(String id, String route, Consumer<T> consumer) {
+        return Handler.of(id, message -> deliver(route, message, consumer));
     }
 
     // -- Hooks -----------------------------------------------------------------------------------
@@ -171,6 +184,12 @@ public abstract class DataActor extends ComponentBase {
                     + "subscribing/requesting data");
         }
     }
+
+    /**
+     * Runs before {@link #onTimeEvent}, for timers of the framework that a user's hook must not be
+     * able to replace. A base class that uses it makes it final.
+     */
+    protected void beforeTimeEvent(TimeEvent event) {}
 
     /** Receives a time event from the clock's default handler. */
     protected void onTimeEvent(TimeEvent event) {}
@@ -227,9 +246,15 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a time event to {@link #onTimeEvent} while running. */
     public final void handleTimeEvent(TimeEvent event) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
+        try {
+            beforeTimeEvent(event);
+        } catch (RuntimeException e) {
+            logHookError(e);
+        }
+        // Managed work can stop the actor; the hook still belongs to the same event.
         try {
             onTimeEvent(event);
         } catch (RuntimeException e) {
@@ -239,7 +264,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a quote to {@link #onQuote} while running. */
     public final void handleQuote(QuoteTick quote) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -251,7 +276,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a trade to {@link #onTrade} while running. */
     public final void handleTrade(TradeTick trade) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -263,7 +288,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a bar to {@link #onBar} while running. */
     public final void handleBar(Bar bar) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -275,7 +300,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a mark price to {@link #onMarkPrice} while running. */
     public final void handleMarkPrice(MarkPriceUpdate markPrice) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -287,7 +312,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes an index price to {@link #onIndexPrice} while running. */
     public final void handleIndexPrice(IndexPriceUpdate indexPrice) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -299,7 +324,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes a funding rate to {@link #onFundingRate} while running. */
     public final void handleFundingRate(FundingRateUpdate fundingRate) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -311,7 +336,7 @@ public abstract class DataActor extends ComponentBase {
 
     /** Passes an instrument to {@link #onInstrument} while running. */
     public final void handleInstrument(Instrument instrument) {
-        if (notRunning()) {
+        if (skipsHooks()) {
             return;
         }
         try {
@@ -346,7 +371,7 @@ public abstract class DataActor extends ComponentBase {
                 deliverPayload(payload);
             }
             if (requests.complete(envelope, scope)) {
-                runResponseHook(envelope);
+                runResponseHook(envelope, scope);
             }
         } finally {
             requests.leave(scope);
@@ -387,7 +412,7 @@ public abstract class DataActor extends ComponentBase {
             }
             try {
                 if (requests.complete(envelope, scope)) {
-                    runResponseHook(envelope);
+                    runResponseHook(envelope, scope);
                 }
             } finally {
                 requests.leave(scope);
@@ -395,16 +420,24 @@ public abstract class DataActor extends ComponentBase {
         }
     }
 
-    private void runResponseHook(DataResponseEnvelope envelope) {
+    private void runResponseHook(DataResponseEnvelope envelope, ActorRequests.Scope scope) {
         try {
             onDataResponse(envelope);
         } catch (RuntimeException e) {
             logHookError(e);
         }
+        Consumer<UUID4> completion = requests.takeCompletion(envelope, scope);
+        if (completion != null) {
+            try {
+                completion.accept(envelope.correlationId());
+            } catch (RuntimeException e) {
+                logHookError(e);
+            }
+        }
     }
 
-    /** Upstream's {@code log_error}: the error's message alone. */
-    private void logHookError(RuntimeException e) {
+    /** Logs what a hook threw, as upstream's {@code log_error}: the error's message alone. */
+    protected final void logHookError(RuntimeException e) {
         String message = e.getMessage();
         log().error(message != null ? message : e.toString());
     }
@@ -1052,6 +1085,7 @@ public abstract class DataActor extends ComponentBase {
     public final UUID4 requestGroup(List<UUID4> requestIds, @Nullable UUID4 requestId) {
         checkRegistered();
         UUID4 id = requests.registerGroup(requestIds, requestId, uuids()::next);
+        attachCompletion(id);
         drainRequestGroups();
         return id;
     }
@@ -1071,8 +1105,29 @@ public abstract class DataActor extends ComponentBase {
         UUID4 id = command.requestId();
         msgbus().registerResponseHandler(id, handlers().responses());
         requests.register(id);
+        attachCompletion(id);
         send(command);
         return id;
+    }
+
+    /**
+     * Sets what the next request or group runs, with its ID, when it completes: after
+     * {@link #onDataResponse} for its completing envelope, whether it failed or not, and even if
+     * that hook throws. It never runs if the requests are cleared first. What it throws is logged.
+     *
+     * <p>It is set beforehand because a request may be answered before it returns its ID. A caller
+     * whose request is refused must set it back to null.
+     */
+    protected final void setNextCompletion(@Nullable Consumer<UUID4> completion) {
+        nextCompletion = completion;
+    }
+
+    private void attachCompletion(UUID4 requestId) {
+        Consumer<UUID4> completion = nextCompletion;
+        if (completion != null) {
+            nextCompletion = null;
+            requests.onCompletion(requestId, completion);
+        }
     }
 
     /** Normalizes and checks a request's instrument list, unwrapped as upstream's. */
