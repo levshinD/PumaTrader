@@ -112,7 +112,8 @@ What each module holds, its status and the dependency graph: `docs/design/archit
 
 - Any change to matching, fills, fees, accounting, the order state machine or the event order must
   pass `parityTest`. Fills, timestamps, commissions and final PnL must match NautilusTrader exactly
-  on the reference Deribit catalog.
+  on the reference Deribit catalog. Until phase 4 the task is not implemented and always fails: say so
+  in the PR instead of running it.
 - Parity runs use deterministic fill settings: `prob_fill_on_limit = 1.0` and `prob_slippage = 0.0`.
 - A parity difference is a bug in one of the two engines. Find which before changing either expected result.
 
